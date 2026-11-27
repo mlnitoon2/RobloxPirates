@@ -1,0 +1,166 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local StaticData = require(ReplicatedStorage.StaticData)
+local PlayerDataService = require(script.Parent.PlayerDataService)
+local RequestService = require(script.Parent.RequestService)
+
+local SmartBloxService = {}
+
+function SmartBloxService.start()
+    local smartBlox = ReplicatedStorage:FindFirstChild("SmartBlox")
+    local serverModule = smartBlox and smartBlox:FindFirstChild("SmartBloxServer")
+    ReplicatedStorage:SetAttribute("PiratesSFSAvailable", false)
+    if not serverModule then
+        return
+    end
+    local ok, err = pcall(function()
+        local Server = require(serverModule)
+        local Object = require(smartBlox.Types.SmartBloxObject)
+        local Array = require(smartBlox.Types.SmartBloxArray)
+        local Event = require(smartBlox.Types.Enums.SmartBloxEvent)
+        local function encode(row)
+            local o = Object.new()
+            for k, v in pairs(row) do
+                if type(v) == "number" then
+                    if v % 1 == 0 and v >= -2147483648 and v <= 2147483647 then
+                        o:putInt(k, v)
+                    else
+                        o:putDouble(k, v)
+                    end
+                elseif type(v) == "string" then
+                    o:putUtfString(k, v)
+                elseif type(v) == "boolean" then
+                    o:putBool(k, v)
+                end
+            end
+            return o
+        end
+        local function array(rows)
+            local a = Array.new()
+            for _, r in ipairs(rows) do
+                a:addSFSObject(encode(r))
+            end
+            return a
+        end
+        local function snapshot(player, data)
+            local o = Object.new()
+            o:putLong("user_id", player.UserId)
+            o:putUtfString("display_name", data.display_name)
+            o:putInt("safe", data.world.safe and 1 or 0)
+            local rafts, materials, blueprints = Array.new(), Array.new(), Array.new()
+            for _, r in ipairs(data.rafts) do
+                local row = encode({
+                    user_raft_id = r.user_raft_id,
+                    raft = r.raft_id,
+                    pos_x = r.pos_x,
+                    pos_y = r.pos_y,
+                    current_bp = r.current_bp,
+                    state = r.state,
+                })
+                local parts = Array.new()
+                for _, p in ipairs(r.components) do
+                    parts:addSFSObject(
+                        encode({
+                            user_raft_component_id = p.user_raft_component_id,
+                            component = p.component_id,
+                            current_bp = p.current_bp,
+                            flipped = p.flipped,
+                            state = p.state,
+                            time_remaining_secs = math.max(0, (p.finish_at or 0) - os.time()),
+                            pos_x = p.pos_x,
+                            pos_y = p.pos_y,
+                        })
+                    )
+                end
+                row:putSFSArray("components", parts)
+                rafts:addSFSObject(row)
+            end
+            for k, v in pairs(data.materials) do
+                materials:addSFSObject(encode({ material = tonumber(k), amount = v }))
+            end
+            for _, v in ipairs(data.blueprints) do
+                blueprints:addSFSObject(encode({ blueprint = v }))
+            end
+            o:putSFSArray("rafts", rafts)
+            o:putSFSArray("materials", materials)
+            o:putSFSArray("blueprints", blueprints)
+            o:putSFSArray("gridObjects", Array.new())
+            return o
+        end
+        Server.Init()
+        Server:addRequestHandler(Event.USER_LOGIN, function(player, params)
+            return RequestService.isAuthenticated(player)
+                and params:getUtfString("username") == player.Name
+                and params:getUtfString("password") == player.Name
+        end)
+        Server:addRequestHandler("gs_player", function(user)
+            local data = PlayerDataService.getProfile(user.Player)
+            if RequestService.isAuthenticated(user.Player) and data and RequestService.allow(user.Player) then
+                return snapshot(user.Player, data)
+            end
+            return encode({ success = false, message = "Not authenticated or rate limited" })
+        end)
+        local libs = {
+            lib_go_data = { "grid_objects", "gridobject_data" },
+            lib_bp_data = { "blueprints", "blueprint_data" },
+            lib_mat_data = { "materials", "material_data" },
+            lib_store_item_data = { "store_items", "store_item_data" },
+            lib_zone_data = { "zones", "zone_data" },
+            lib_discovery_data = { "discoveries", "discovery_data" },
+        }
+        for command, entry in pairs(libs) do
+            Server:addRequestHandler(command, function(user)
+                if not RequestService.isAuthenticated(user.Player) or not RequestService.allow(user.Player) then
+                    return encode({ success = false })
+                end
+                local o = Object.new()
+                o:putSFSArray(entry[2], array(StaticData[entry[1]]))
+                return o
+            end)
+        end
+        local commands = {
+            "gs_build_add",
+            "gs_build_update",
+            "gs_build_remove",
+            "gs_build_repair",
+            "gs_build_complete",
+            "gs_use_clock",
+            "dive_start",
+            "dive_collect",
+            "purchase_item",
+            "zone_goto",
+            "gs_map_move",
+            "gs_quest_read",
+            "set_auto_safe_enabled",
+            "discovery_goto",
+            "daring_advance",
+        }
+        for _, cmd in ipairs(commands) do
+            Server:addRequestHandler(cmd, function(user, params)
+                if not RequestService.isAuthenticated(user.Player) then
+                    return encode({ success = false, message = "Not authenticated" })
+                end
+                local p = {}
+                for _, key in ipairs(params:getKeys()) do
+                    p[key] = params:getInt(key)
+                    if p[key] == nil then
+                        p[key] = params:getBool(key)
+                    end
+                    if p[key] == nil then
+                        p[key] = params:getUtfString(key)
+                    end
+                end
+                local result = RequestService.handle(user.Player, cmd, p)
+                -- Native client consumes PlayerState replication; original SFS response
+                -- payloads beyond the snapshot still require full protocol reconstruction.
+                return encode({ success = result.success, message = result.message or "", revision = result.revision or 0 })
+            end)
+        end
+    end)
+    ReplicatedStorage:SetAttribute("PiratesSFSAvailable", ok)
+    if not ok then
+        warn("SmartBlox initialization failed:", err)
+    end
+end
+
+return SmartBloxService

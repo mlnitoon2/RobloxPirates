@@ -1,76 +1,111 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local PlayerState = require(ReplicatedStorage.Libraries.PlayerState.PlayerStateClient)
+
 local ProfileClient = {}
 ProfileClient.__index = ProfileClient
 
 function ProfileClient.new()
-    return setmetatable(
-        { data = nil, changed = Instance.new("BindableEvent"), busy = false },
-        ProfileClient
-    )
+    return setmetatable({
+        data = nil,
+        changed = Instance.new("BindableEvent"),
+        busy = false,
+    }, ProfileClient)
 end
 
-function ProfileClient:accept(data)
-    if type(data) ~= "table" then
+function ProfileClient:accept(profile)
+    if type(profile) ~= "table" or type(profile.revision) ~= "number" then
         return
     end
-    if self.data and (data.revision or 0) <= (self.data.revision or 0) then
+
+    if self.data and profile.revision <= self.data.revision then
         return
     end
-    self.data = data
-    self.changed:Fire(data)
+
+    self.data = profile
+    self.changed:Fire(profile)
 end
 
 function ProfileClient:connect()
-    local libraries = ReplicatedStorage:WaitForChild("Libraries", 10)
-    local packageRoot = libraries and libraries:WaitForChild("PlayerState", 10)
-    local module = packageRoot and packageRoot:FindFirstChild("PlayerStateClient")
-    if not module then
-        return false, "PlayerState client missing"
-    end
-    self.state = require(module)
     self.remote = ReplicatedStorage:WaitForChild("GameRequest", 10)
+
     if not self.remote then
-        return false, "GameRequest missing"
+        return false, "Game request service unavailable"
     end
-    local ok, message = self:request("gs_player", {})
-    if not ok then
-        return false, message
+
+    local deadline = os.clock() + 10
+
+    while not PlayerState.IsReady() and os.clock() < deadline do
+        task.wait(0.05)
     end
+
+    if not PlayerState.IsReady() then
+        return false, "Player data is loading"
+    end
+
     if not self.connection then
-        self.connection = self.state.OnChanged("Pirates", function(value)
-            self:accept(value)
+        self.connection = PlayerState.OnChanged("Pirates", function(profile)
+            self:accept(profile)
         end)
     end
-    local replica = self.state.Get("Pirates")
-    if replica then
-        self:accept(replica)
+
+    self:accept(PlayerState.Get("Pirates"))
+
+    if not self.data or not self.connection then
+        return false, "Player data unavailable"
     end
-    return true
+
+    return self:request("gs_player", {})
 end
 
-function ProfileClient:request(command, params)
+function ProfileClient:request(command, parameters)
     if self.busy or not self.remote then
         return false, "Please wait"
     end
+
     self.busy = true
-    local ok, result = pcall(function()
-        return self.remote:InvokeServer(command, params or {})
+
+    local success, response = pcall(function()
+        return self.remote:InvokeServer(command, parameters or {})
     end)
-    self.busy = false
-    if not ok or type(result) ~= "table" then
+
+    if not success or type(response) ~= "table" then
+        self.busy = false
         return false, "Request failed"
     end
-    if not result.success then
-        return false, result.message or "Request rejected"
+
+    if not response.success then
+        self.busy = false
+        return false, response.message or "Request rejected"
     end
-    self:accept(result.data)
-    return true, "", result.result
+
+    -- Wait for the acknowledged revision to arrive through PlayerState Replica.
+    local deadline = os.clock() + 5
+
+    while (not self.data or self.data.revision < response.revision) and os.clock() < deadline do
+        task.wait(0.05)
+    end
+
+    if PlayerState.IsReady() then
+        self:accept(PlayerState.Get("Pirates"))
+    end
+
+    self.busy = false
+
+    if not self.data or self.data.revision < response.revision then
+        return false, "Action accepted; waiting for player data to synchronize"
+    end
+
+    return true, "", response.result
 end
 
 function ProfileClient:destroy()
     if self.connection then
         self.connection:Disconnect()
+        self.connection = nil
     end
+
     self.changed:Destroy()
 end
+
 return ProfileClient

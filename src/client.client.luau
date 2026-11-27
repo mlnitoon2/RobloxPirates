@@ -1,11 +1,12 @@
 local Players = game:GetService("Players")
-local RS = game:GetService("ReplicatedStorage")
-local UIS = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
-local Hydra = require(RS:WaitForChild("Hydra"))
-local Pirates = RS:WaitForChild("Pirates")
+
+local Hydra = require(ReplicatedStorage:WaitForChild("Hydra"))
+local Pirates = ReplicatedStorage:WaitForChild("Pirates")
 local OceanView = require(Pirates.OceanView)
-local W = require(Pirates.Widgets)
+local Widgets = require(Pirates.Widgets)
 local DiveView = require(Pirates.DiveView)
 local FleetView = require(Pirates.FleetView)
 local Catalogue = require(Pirates.Catalogue)
@@ -16,8 +17,8 @@ local GameClient = require(Pirates.GameClient)
 local BattleView = require(Pirates.BattleView)
 local gameClient = GameClient.new()
 local profile = ProfileClient.new()
-local catalogue = Catalogue.new(require(RS.StaticData))
-local resources = Hydra.Resources.new(require(RS.Generated), require(RS.AssetIds))
+local catalogue = Catalogue.new(require(ReplicatedStorage.StaticData))
+local resources = Hydra.Resources.new(require(ReplicatedStorage.Generated), require(ReplicatedStorage.AssetIds))
 local canvas = Hydra.Canvas.new(Players.LocalPlayer:WaitForChild("PlayerGui"), 640, 400)
 local root = canvas.root
 local ocean = OceanView.new(23)
@@ -27,6 +28,7 @@ local mode, selected, picked = "Build", nil, nil
 local showGrid = false
 local drag
 local dirty = false
+
 local function draw()
     if not fleet or not profile.data then
         return
@@ -39,6 +41,7 @@ local function draw()
         mode == "Build" and (selected and selected.name or "Select blueprint") or mode
     )
 end
+
 local function clear()
     if titleMenu then
         titleMenu:destroy()
@@ -55,10 +58,11 @@ local function clear()
     if scene then
         scene:Destroy()
     end
-    scene = W.frame(root, "Scene", 0, 0, 640, 400, nil, 1)
+    scene = Widgets.frame(root, "Scene", 0, 0, 640, 400, nil, 1)
     board = nil
     drag = nil
 end
+
 local function hideScene()
     local hidden = {}
     for _, child in ipairs(scene:GetChildren()) do
@@ -76,6 +80,7 @@ local function hideScene()
         dirty = true
     end
 end
+
 local function request(command, params)
     local ok, message, result = profile:request(command, params)
     if not ok and info then
@@ -83,16 +88,17 @@ local function request(command, params)
     end
     return ok, result
 end
+
 local function showOcean()
     clear()
     scene.BackgroundColor3 = Color3.fromRGB(21, 92, 125)
     scene.BackgroundTransparency = 0
-    board = W.frame(scene, "Ocean", 0, 0, 640, 400, nil, 2)
+    board = Widgets.frame(scene, "Ocean", 0, 0, 640, 400, nil, 2)
     fleet = FleetView.new(board, resources, catalogue)
     fleet:load(profile.data)
     local owned = catalogue:owned(profile.data)
     selected = owned[1] and catalogue.objects[owned[1].object_id] or nil
-    info = W.text(scene, "HUD", "", 70, 10, 500, 28, 240)
+    info = Widgets.text(scene, "HUD", "", 70, 10, 500, 28, 240)
     local function panel(kind)
         if overlay or dive or battleOverlay then
             return
@@ -108,20 +114,20 @@ local function showOcean()
             dirty = true
         end)
     end
-    W.button(scene, "Blueprints", "Blueprints", 75, 346, 135, 42, function()
+    Widgets.button(scene, "Blueprints", "Blueprints", 75, 346, 135, 42, function()
         panel("Blueprints")
     end)
-    modeButton = W.button(scene, "Mode", "Build", 218, 346, 78, 42, function()
-        local modes = { "Build", "Move", "Remove", "Repair" }
+    modeButton = Widgets.button(scene, "Mode", "Build", 218, 346, 78, 42, function()
+        local modes = { "Build", "Move", "Remove", "Repair", "Complete", "Clock" }
         mode = modes[(table.find(modes, mode) or 1) % #modes + 1]
         picked = nil
         modeButton.Text = mode
         dirty = true
     end)
-    W.button(scene, "Inventory", "Inventory", 302, 346, 84, 42, function()
+    Widgets.button(scene, "Inventory", "Inventory", 302, 346, 84, 42, function()
         panel("Inventory")
     end)
-    W.button(scene, "Dive", "Dive", 392, 346, 65, 42, function()
+    Widgets.button(scene, "Dive", "Dive", 392, 346, 65, 42, function()
         if dive or overlay or battleOverlay or profile.busy then
             return
         end
@@ -148,11 +154,11 @@ local function showOcean()
             request("dive_collect", params)
         end)
     end)
-    W.button(scene, "ZoomOut", "−", 462, 346, 47, 42, function()
+    Widgets.button(scene, "ZoomOut", "−", 462, 346, 47, 42, function()
         ocean:ZoomAt(0.85, ocean.position)
         dirty = true
     end)
-    W.button(scene, "ZoomIn", "+", 514, 346, 47, 42, function()
+    Widgets.button(scene, "ZoomIn", "+", 514, 346, 47, 42, function()
         ocean:ZoomAt(1.18, ocean.position)
         dirty = true
     end)
@@ -171,9 +177,10 @@ local function showOcean()
             dirty = true
         end,
     })
-    W.text(scene, "Hint", "Tap to build or select • Drag to pan", 12, 311, 616, 24, 240)
+    Widgets.text(scene, "Hint", "Tap to build or select • Drag to pan", 12, 311, 616, 24, 240)
     draw()
 end
+
 local function showTitle()
     clear()
     local original = resources:menu("menus/title.xml")
@@ -182,10 +189,10 @@ local function showTitle()
     if original and art then
         titleMenu = Hydra.MenuRedux.mount(scene, resources, original, {}, 640, 400)
     end
-    local title = W.text(scene, "Title", "ROBLOX PIRATES", 0, 95, 640, 68, 245)
+    local title = Widgets.text(scene, "Title", "ROBLOX PIRATES", 0, 95, 640, 68, 245)
     title.TextSize = 36
     title.Visible = not art
-    local status = W.text(scene, "LoginStatus", "", 0, 296, 640, 32, 245)
+    local status = Widgets.text(scene, "LoginStatus", "", 0, 296, 640, 32, 245)
     local busy = false
     Hud.button(
         scene,
@@ -217,6 +224,7 @@ local function showTitle()
     )
 end
 local connections = {}
+
 local function connect(signal, callback)
     local connection = signal:Connect(callback)
     table.insert(connections, connection)
@@ -228,7 +236,7 @@ connect(profile.changed.Event, function(data)
         dirty = true
     end
 end)
-connect(UIS.InputBegan, function(input, processed)
+connect(UserInputService.InputBegan, function(input, processed)
     if processed or not fleet or dive or overlay or battleOverlay then
         return
     end
@@ -247,12 +255,12 @@ connect(UIS.InputBegan, function(input, processed)
     drag = { input = input, last = p, start = p, moved = false, panOnly = t
         == Enum.UserInputType.MouseButton2 }
 end)
-connect(UIS.InputChanged, function(input)
+connect(UserInputService.InputChanged, function(input)
     if not fleet or dive or overlay or battleOverlay then
         return
     end
     if input.UserInputType == Enum.UserInputType.MouseWheel then
-        local p = canvas:point(UIS:GetMouseLocation())
+        local p = canvas:point(UserInputService:GetMouseLocation())
         if p.Y >= 42 and p.Y <= 310 then
             ocean:ZoomAt(input.Position.Z > 0 and 1.12 or 1 / 1.12, p)
             dirty = true
@@ -278,7 +286,7 @@ connect(UIS.InputChanged, function(input)
         drag.last = p
     end
 end)
-connect(UIS.InputEnded, function(input)
+connect(UserInputService.InputEnded, function(input)
     if not drag or input ~= drag.input then
         return
     end
@@ -319,11 +327,17 @@ connect(UIS.InputEnded, function(input)
             picked = { parent = r.id, id = id }
             info.Text = "Select destination"
         end
-    elseif r and (mode == "Remove" or mode == "Repair") then
-        request(
-            mode == "Remove" and "gs_build_remove" or "gs_build_repair",
-            { parent_id = id ~= 0 and r.id or 0, object_id = id ~= 0 and id or r.id }
-        )
+    elseif r and (mode == "Remove" or mode == "Repair" or mode == "Complete" or mode == "Clock") then
+        local commands = {
+            Remove = "gs_build_remove",
+            Repair = "gs_build_repair",
+            Complete = "gs_build_complete",
+            Clock = "gs_use_clock",
+        }
+        request(commands[mode], {
+            parent_id = id ~= 0 and r.id or 0,
+            object_id = id ~= 0 and id or r.id,
+        })
     end
 end)
 connect(RunService.PreRender, function()

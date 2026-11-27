@@ -1,10 +1,10 @@
 # RobloxPirates
 
-![Estimated client progress](https://img.shields.io/badge/Client_port-39%25-orange)
+![Estimated client progress](https://img.shields.io/badge/Client_port-42%25-orange)
 
-**Estimated client port progress: 39%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
+**Estimated client port progress: 42%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
 
-Roblox reconstruction of Raft Pirates, built with HydraLuau. This is an interactive offline preview, not a finished game.
+Roblox reconstruction of Raft Pirates, built with HydraLuau. This is an in-development Roblox client and server, not a finished game.
 
 ## Setup and asset installation
 
@@ -33,7 +33,11 @@ Connect the plugin and press Play. HydraLuau is vendored at a recorded commit so
 - Original atlas metadata for seven sheets and 6 menus / 4 templates; missing image IDs fall back to clearly identified debug graphics in the preview.
 - Generic Menu Redux and AE playback supplied by HydraLuau, including the actual extracted diving robot tracks. Optional raft artwork rendering, parallax diving layers, sound hooks, and offline inventory/map/shop inspection panels.
 
-Pass 5 replaces preview build objects and prices with the imported private-server catalogue. Original server-backed transactions, world state, tutorial, combat, progression, full dynamic menu events and multiplayer are not implemented. Shop and inventory use PlayerState-backed data when the static pack is installed. Static menu data is included but not a verified recreation. PlayerState is required for persistence; the original combat backend and complete SmartBlox responses remain unfinished.
+Pass 5 replaces preview build objects and prices with the imported private-server catalogue. Server-backed construction, purchases, world state and tutorial progression are partially implemented. Full combat, progression, dynamic menus and multiplayer remain incomplete. Shop and inventory use PlayerState-backed data when the static pack is installed. Static menu data is included but not a verified recreation. PlayerState is required for persistence; the original combat backend and complete SmartBlox responses remain unfinished.
+
+## Pass 6
+
+Direct PlayerState require and Init lifecycle on the server. PlayerDataService uses the documented Get, GetPath, Clone and Set APIs. Native remotes acknowledge revisions only; clients read the PlayerState Replica. Request validation and SmartBlox protocol handling live in separate server-only modules. Build completion and clock actions are exposed in the client. Descriptive service names and readable module layout are enforced separately from formatting.
 
 ## Pass 5
 

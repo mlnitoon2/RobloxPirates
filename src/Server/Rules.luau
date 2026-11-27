@@ -1,9 +1,11 @@
 -- Pure domain logic adapted from RaftPrivate's construction, world and tutorial modules.
 local Rules = {}
 local MAX_BALANCE = 2147483647
+
 local function integer(v, low, high)
     return type(v) == "number" and v == v and v >= low and v <= high and v % 1 == 0
 end
+
 local function index(rows, key)
     local result = {}
     for _, row in ipairs(rows) do
@@ -11,6 +13,7 @@ local function index(rows, key)
     end
     return result
 end
+
 function Rules.catalogue(data)
     local result = {
         objects = index(data.grid_objects, "object_id"),
@@ -43,6 +46,7 @@ function Rules.catalogue(data)
     end
     return result
 end
+
 local function findRaft(data, id)
     for i, raft in ipairs(data.rafts) do
         if raft.user_raft_id == id then
@@ -50,6 +54,7 @@ local function findRaft(data, id)
         end
     end
 end
+
 local function findObject(data, parent, id)
     if parent == 0 then
         return findRaft(data, id)
@@ -63,9 +68,11 @@ local function findObject(data, parent, id)
         end
     end
 end
+
 local function balance(data, id)
     return data.materials[tostring(id)] or 0
 end
+
 local function change(data, id, amount)
     local n = balance(data, id) + amount
     if n < 0 or n > MAX_BALANCE then
@@ -74,6 +81,7 @@ local function change(data, id, amount)
     data.materials[tostring(id)] = n
     return true
 end
+
 local function advanceQuest(data, c, event, questId)
     local q = c.quests[data.quest_index + 1]
     if not q then
@@ -94,6 +102,7 @@ local function advanceQuest(data, c, event, questId)
     data.quest_index += 1
     data.quest_unread = true
 end
+
 local function footprint(c, id, x, y, flip)
     local f = c.footprints[id]
     local cells = {}
@@ -103,8 +112,9 @@ local function footprint(c, id, x, y, flip)
     end
     return cells
 end
+
 local function canPlace(c, raft, id, x, y, flip, ignore)
-    if not raft or raft.state == 2 or not integer(x, 0, 5) or not integer(y, 0, 5) then
+    if not raft or raft.state ~= 0 or not integer(x, 0, 5) or not integer(y, 0, 5) then
         return false
     end
     local cells = footprint(c, id, x, y, flip)
@@ -126,6 +136,7 @@ local function canPlace(c, raft, id, x, y, flip, ignore)
     end
     return true
 end
+
 local function regen(world, now)
     if world.regen_at <= 0 or world.actions >= 100 then
         world.regen_at = now
@@ -135,11 +146,13 @@ local function regen(world, now)
     world.actions = math.min(100, world.actions + n)
     world.regen_at = world.actions == 100 and now or world.regen_at + n * 60
 end
+
 local function tile(map, x, y)
     local tx = math.clamp(math.floor((x + 100) * map.width / 200), 0, map.width - 1)
     local ty = math.clamp(math.floor((y + 100) * map.height / 200), 0, map.height - 1)
     return ty * map.width + tx
 end
+
 local function travel(data, c, id)
     local z, m = c.zones[id], c.maps[tostring(id)]
     if not z or not m then
@@ -152,24 +165,27 @@ local function travel(data, c, id)
     w.safe = table.find(m.safe, tile(m, w.x, w.y)) ~= nil
     return true
 end
+
 function Rules.initialize(data, c, now, displayName)
-    if data.display_name == "" then
-        data.display_name = displayName
-    end
+    data.display_name = displayName
     if data.world.regen_at == 0 then
         travel(data, c, 1)
     end
     regen(data.world, now)
 end
+
 local function diveKey(parent, id)
     return tostring(parent) .. ":" .. tostring(id)
 end
+
 local function success(extra)
     return true, extra or {}
 end
+
 local function fail(message)
     return false, message
 end
+
 function Rules.apply(data, c, cmd, p, now)
     local parent, id = p.parent_id, p.object_id
     if cmd == "gs_build_add" then
@@ -206,7 +222,7 @@ function Rules.apply(data, c, cmd, p, now)
                 if r.pos_x == x and r.pos_y == y then
                     return fail("Position occupied")
                 end
-                if r.state ~= 2 and math.abs(r.pos_x - x) + math.abs(r.pos_y - y) == 1 then
+                if r.state == 0 and math.abs(r.pos_x - x) + math.abs(r.pos_y - y) == 1 then
                     adjacent = true
                 end
             end
@@ -307,6 +323,9 @@ function Rules.apply(data, c, cmd, p, now)
             then
                 return fail("Invalid flip")
             end
+            if obj.state ~= 0 then
+                return fail("Component unavailable")
+            end
             local target = findRaft(data, p.new_parent_id)
             local flip = p.flipped == nil and obj.flipped == 1
                 or p.flipped == 1
@@ -336,7 +355,7 @@ function Rules.apply(data, c, cmd, p, now)
             if (obj.finish_at or 0) <= 0 then
                 return fail("No construction in progress")
             end
-            if cmd == "gs_use_clock" then
+            if cmd == "gs_use_clock" and now < obj.finish_at then
                 if not change(data, 9, -1) then
                     return fail("No Time Pieces")
                 end

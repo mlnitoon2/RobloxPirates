@@ -1,6 +1,6 @@
 # RobloxPirates — complete Windows setup
 
-This guide describes the current Pass 4 build, not a finished 1:1 game. No separate native Raft Pirates server, external TCP port, or real Roblox password is needed to run the local preview. Roblox Studio integration and actual media uploads have not been tested by the project yet.
+This guide describes the current Pass 6 build, not a finished 1:1 game. No separate native Raft Pirates server, external TCP port, or real Roblox password is needed to run the local preview. Roblox Studio integration and actual media uploads have not been tested by the project yet.
 
 ## 1. Prerequisites
 
@@ -145,7 +145,7 @@ Import the eight static tables (not the SQLite saves):
 py tools/import_server_static.py "$HOME\Downloads\RaftPrivate(1).zip"
 ```
 
-Or extract the supplied RobloxPirates-pass5-static.zip into the repository root. The server requires the original static tables and PlayerState. It will reject login if either is missing rather than fall back to fake persistence. PlayerState owns session locking, reconciliation, autosaving and shutdown saving. SmartBlox is optional for the existing Roblox-native GameRequest transport.
+Or extract the supplied RobloxPirates-pass5-static.zip into the repository root. The server requires the original static tables and PlayerState at the documented require path. Startup fails explicitly if either is missing; it does not fall back to fake persistence. PlayerState.Init runs once per join, and gameplay remotes return acknowledgements while PlayerState Replica synchronizes the saved data. PlayerState owns session locking, reconciliation, autosaving and shutdown saving. SmartBlox is optional for the existing Roblox-native GameRequest transport.
 
 ## 5. Open in Roblox Studio
 
