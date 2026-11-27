@@ -15,5 +15,6 @@ return {
     TileMap = require(script.TileMap),
     StateMachine = require(script.StateMachine),
     TimerDispatch = require(script.TimerDispatch),
+    FrameScheduler = require(script.FrameScheduler),
     Signal = require(script.Signal),
 }

@@ -189,6 +189,7 @@ function Rules.apply(data,c,cmd,p,now)
         elseif cmd=="gs_build_repair" then
             local def=c.objects[obj.component_id or obj.raft_id]
             if not def then return fail("Missing definition") end
+            if (obj.finish_at or 0)>0 then return fail("Construction in progress") end
             obj.current_bp=def.battle_points;obj.state=0
         else
             if (obj.finish_at or 0)<=0 then return fail("No construction in progress") end
@@ -216,7 +217,7 @@ function Rules.apply(data,c,cmd,p,now)
     elseif cmd=="purchase_item" then
         if type(p.itemname)~="string" or #p.itemname>100 then return fail("Invalid item") end
         local item=c.store[p.itemname]
-        if not item or item.currency_id==11 then return fail("Item unavailable") end -- no platform-money grants
+        if not item or item.currency_id==11 or not integer(item.price,0,MAX_BALANCE) then return fail("Item unavailable") end -- no platform-money grants
         if balance(data,item.currency_id)<item.price then return fail("Insufficient materials") end
         local bought
         if item.group_name=="blueprints" then

@@ -8,7 +8,7 @@ end
 
 function ProfileClient:accept(data)
     if type(data)~="table" then return end
-    if self.data and (data.revision or 0)<(self.data.revision or 0) then return end
+    if self.data and (data.revision or 0)<=(self.data.revision or 0) then return end
     self.data=data
     self.changed:Fire(data)
 end

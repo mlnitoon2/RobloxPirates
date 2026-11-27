@@ -15,10 +15,14 @@ function Sprite:setCell(cell)
         gui.Visible = false
         return false
     end
-    gui.Image = self.resources:image(cell.image)
-    gui.ImageRectOffset = Vector2.new(cell.x or 0,cell.y or 0)
-    gui.ImageRectSize = Vector2.new(cell.w,cell.h)
-    gui.Visible = gui.Image ~= ""
+    local uri=self.resources:image(cell.image)
+    if gui.Image~=uri then gui.Image=uri end
+    if self.lastCell~=cell then
+        gui.ImageRectOffset=Vector2.new(cell.x or 0,cell.y or 0)
+        gui.ImageRectSize=Vector2.new(cell.w,cell.h)
+        self.lastCell=cell
+    end
+    gui.Visible=uri~=""
     return gui.Visible
 end
 function Sprite:pose(x,y,sx,sy,rotation,opacity,z,color)

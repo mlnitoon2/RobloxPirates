@@ -117,10 +117,14 @@ local function showTitle()
         if ok then showOcean() else status.Text=message or "Login failed";busy=false end
     end)
 end
-profile.changed.Event:Connect(function(data)
+local connections={}
+local function connect(signal,callback)
+    local connection=signal:Connect(callback);table.insert(connections,connection);return connection
+end
+connect(profile.changed.Event,function(data)
     if fleet then fleet:load(data);dirty=true end
 end)
-UIS.InputBegan:Connect(function(input,processed)
+connect(UIS.InputBegan,function(input,processed)
     if processed or not fleet or dive or overlay or battleOverlay then return end
     local t=input.UserInputType
     if t~=Enum.UserInputType.MouseButton1 and t~=Enum.UserInputType.Touch and t~=Enum.UserInputType.MouseButton2 then return end
@@ -128,7 +132,7 @@ UIS.InputBegan:Connect(function(input,processed)
     if p.X<0 or p.X>640 or p.Y<42 or p.Y>310 then return end
     drag={input=input,last=p,start=p,moved=false,panOnly=t==Enum.UserInputType.MouseButton2}
 end)
-UIS.InputChanged:Connect(function(input)
+connect(UIS.InputChanged,function(input)
     if not fleet or dive or overlay or battleOverlay then return end
     if input.UserInputType==Enum.UserInputType.MouseWheel then
         local p=canvas:point(UIS:GetMouseLocation())
@@ -140,7 +144,7 @@ UIS.InputChanged:Connect(function(input)
         drag.last=p
     end
 end)
-UIS.InputEnded:Connect(function(input)
+connect(UIS.InputEnded,function(input)
     if not drag or input~=drag.input then return end
     local d=drag;drag=nil
     if not fleet or dive or overlay or battleOverlay or d.moved or d.panOnly or profile.busy then return end
@@ -157,13 +161,21 @@ UIS.InputEnded:Connect(function(input)
         request(mode=="Remove" and "gs_build_remove" or "gs_build_repair",{parent_id=id~=0 and r.id or 0,object_id=id~=0 and id or r.id})
     end
 end)
-RunService.RenderStepped:Connect(function()
+connect(RunService.PreRender,function()
     if dirty and fleet and not overlay and not dive and not battleOverlay then dirty=false;draw() end
     if gameClient.battle.phase=="Idle" or battleOverlay or dive or overlay or not fleet then return end
     local restore=hideScene()
     battleOverlay=BattleView.open(scene,resources,gameClient,function() battleOverlay=nil;restore() end)
 end)
 script.Destroying:Connect(function()
-    profile:destroy();gameClient:destroy();clear()
+    for _,connection in ipairs(connections) do connection:Disconnect() end
+    if battleOverlay then battleOverlay.close() end
+    if overlay then overlay.close() end
+    if dive then dive.close() end
+    profile:destroy();gameClient:destroy()
+    if titleMenu then titleMenu:destroy() end
+    if hud then hud.destroy() end
+    if fleet then fleet:destroy() end
+    canvas:destroy()
 end)
 showTitle()

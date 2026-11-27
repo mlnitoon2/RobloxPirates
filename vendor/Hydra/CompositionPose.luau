@@ -29,6 +29,24 @@ local function multiply(a,b)
         a[1]*b[5]+a[3]*b[6]+a[5],a[2]*b[5]+a[4]*b[6]+a[6]}
 end
 local identity={1,0,0,1,0,0}
+local metadata=setmetatable({}, {__mode="k"})
+local function prepare(comp)
+    if metadata[comp] then return metadata[comp] end
+    local order,parents,names={},{},{}
+    for i,l in ipairs(comp.layers) do order[i]=i;names[l.name]=names[l.name] or i end
+    for i,l in ipairs(comp.layers) do
+        local index,name=string.match(l.parent or "","^(%-?%d+):(.+)$")
+        local n=tonumber(index)
+        if n and comp.layers[n+1] and comp.layers[n+1].name==name then parents[i]=n+1
+        elseif name then parents[i]=names[name] end
+    end
+    table.sort(order,function(a,b)
+        if comp.layers[a].order==comp.layers[b].order then return a<b end
+        return comp.layers[a].order>comp.layers[b].order
+    end)
+    local value={order=order,parents=parents};metadata[comp]=value
+    return value
+end
 function Pose.evaluate(layer,t)
     local k=layer.keys
     local x,y=sample(k.position,t,{0,0})
@@ -49,15 +67,10 @@ function Pose.draws(comp,group,time)
         if depth>32 or stack[c] then return end
         stack[c]=true
         local layers=c.layers
-        local poses,parents,order,state={},{},{},{}
-        for i,l in ipairs(layers) do
-            poses[i]=Pose.evaluate(l,t)
-            order[i]=i
-            local index,name=string.match(l.parent or "","^(%-?%d+):(.+)$")
-            local n=tonumber(index)
-            if n and layers[n+1] and layers[n+1].name==name then parents[i]=n+1
-            elseif name then for j,p in ipairs(layers) do if p.name==name then parents[i]=j;break end end end
-        end
+        local poses,state={},{}
+        local cached=prepare(c)
+        local parents,order=cached.parents,cached.order
+        for i,l in ipairs(layers) do poses[i]=Pose.evaluate(l,t) end
         local function resolve(i)
             if state[i] then return state[i]==2 end
             state[i]=1
@@ -74,7 +87,6 @@ function Pose.draws(comp,group,time)
             state[i]=2
             return true
         end
-        table.sort(order,function(a,b) if layers[a].order==layers[b].order then return a<b end return layers[a].order>layers[b].order end)
         for _,i in ipairs(order) do
             local l,p=layers[i],poses[i]
             if resolve(i) and p.opacity>0 then

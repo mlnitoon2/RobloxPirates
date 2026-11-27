@@ -3,16 +3,18 @@ local Pose=require(script.Parent.CompositionPose)
 local ParticleSystem=require(script.Parent.ParticleSystem)
 local SoundEngine=require(script.Parent.SoundEngine)
 local Sprite=require(script.Parent.Sprite)
-local RunService=game:GetService("RunService")
+local Scheduler=require(script.Parent.FrameScheduler)
 local AEAnim={}
 AEAnim.__index=AEAnim
 function AEAnim.new(parent,resources,composition,group)
     assert(composition.layers or (composition.frames and #composition.frames>0),"empty animation")
     local self=setmetatable({parent=parent,resources=resources,comp=composition,group=group,sprites={},queue={},remaps={},effects={},text={},textLabels={},sound=SoundEngine.new(resources),visible=true,time=0,speed=1,playing=false,loop=false,origin=Vector2.zero,scale=1,z=1},AEAnim)
+    self.parentConnection=parent.Destroying:Connect(function() self:destroy() end)
     self:seek(0)
     return self
 end
 function AEAnim:seek(t,dt)
+    if self.destroyed then return end
     local c=self.comp
     self.time=math.clamp(t,0,c.duration)
     local frame,effects
@@ -107,12 +109,13 @@ function AEAnim:clearEffects()
     table.clear(self.effects)
 end
 function AEAnim:play(loop)
+    if self.destroyed then return end
     if self.tail then self.tail:Disconnect();self.tail=nil end
     self.loop=loop==nil and (self.comp.marker or -1)>=0 or loop==true
     if self.time>=self.comp.duration then self:seek(0) end
     if self.connection then self.connection:Disconnect() end
     self.playing=true
-    self.connection=RunService.RenderStepped:Connect(function(dt)
+    self.connection=Scheduler.connect(function(dt)
         local t=self.time+dt*self.speed
         local duration=self.comp.duration
         if t>=duration then
@@ -122,13 +125,13 @@ function AEAnim:play(loop)
             else
                 self:seek(duration,dt);self:pause()
                 for _,state in pairs(self.effects) do if state.particle then state.particle:stop(false) end end
-                self.tail=RunService.RenderStepped:Connect(function(delta)
+                self.tail=Scheduler.connect(function(delta)
                     local alive=false
                     for _,state in pairs(self.effects) do if state.particle then state.particle:tick(delta);if #state.particle.particles>0 then alive=true end end end
                     if not alive and self.tail then self.tail:Disconnect();self.tail=nil end
                 end)
                 if self.finished then self.finished(self.comp.name) end
-                if #self.queue>0 then self:setAnimation(table.remove(self.queue,1));self:play() end
+                if not self.destroyed and #self.queue>0 then self:setAnimation(table.remove(self.queue,1));self:play() end
                 return
             end
         end
@@ -166,6 +169,9 @@ function AEAnim:pause()
     if self.connection then self.connection:Disconnect();self.connection=nil end
 end
 function AEAnim:destroy()
+    if self.destroyed then return end
+    self.destroyed=true
+    if self.parentConnection then self.parentConnection:Disconnect();self.parentConnection=nil end
     self:pause()
     self:clearEffects()
     self.sound:destroy()

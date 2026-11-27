@@ -88,7 +88,7 @@ local ok,err=pcall(function()
         return encode({success=false,message="Not authenticated or rate limited"})
     end)
     local libs={
-        lib_go_data={"grid_objects","grid_object_data"},lib_bp_data={"blueprints","blueprint_data"},
+        lib_go_data={"grid_objects","gridobject_data"},lib_bp_data={"blueprints","blueprint_data"},
         lib_mat_data={"materials","material_data"},lib_store_item_data={"store_items","store_item_data"},
         lib_zone_data={"zones","zone_data"},lib_discovery_data={"discoveries","discovery_data"},
     }

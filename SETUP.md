@@ -123,7 +123,7 @@ vendor/SmartBlox/
 
 If supplied as a Studio model, export the actual source as Rojo-compatible scripts, maintaining the hierarchy. A ModuleScript folder with child modules needs init.luau. The client and server use SmartBloxClient.Init(), SmartBloxServer.Init(), USER_LOGIN, login(), send(), addRequestHandler(), and the typed object API described upstream.
 
-The project still opens and authenticates without the package; it stays in local-preview mode rather than silently pretending that SFS2X is connected. Installing the missing dependency enables the documented integration, not a full original multiplayer server. The current server only exposes a fixture gs_player response.
+SmartBlox is optional for the native Roblox UI, which uses the GameRequest RemoteFunction and PlayerState replica. The PlayerState model and static data are mandatory. Installing SmartBlox enables its login, library/snapshot adapter and partial gameplay acknowledgements, not a complete original multiplayer server.
 
 AuthLogin is a Roblox RemoteFunction. The client calls InvokeServer(LocalPlayer.Name, LocalPlayer.Name). The server checks both placeholders against the actual Player supplied by Roblox and identifies sessions by UserId. These are not real passwords and must never be used for external authentication.
 
@@ -156,17 +156,17 @@ rojo build -o RobloxPirates.rbxlx
 rojo serve
 ```
 
-Leave rojo serve running. Open RobloxPirates.rbxlx in Studio, open the Rojo plugin and connect to localhost:34872. Confirm the Explorer shows ReplicatedStorage.Hydra, Pirates, Generated, AssetIds and SmartBlox; StarterPlayerScripts.PiratesClient; ServerScriptService.PiratesServer.
+Leave rojo serve running. Open RobloxPirates.rbxlx in Studio, insert the PlayerState model and apply section 4a if it is not already in that place, then open the Rojo plugin and connect to localhost:34872. Confirm the Explorer shows ReplicatedStorage.Hydra, Pirates, Generated, AssetIds and SmartBlox; StarterPlayerScripts.PiratesClient; ServerScriptService.PiratesServer.
 
-Click **Play** (not Run, which has no LocalPlayer). Click Set Sail. AuthLogin is created on the server. The title opens the client preview on successful login. With the original SmartBlox package installed and initialized successfully, ReplicatedStorage's PiratesSFSAvailable attribute is true; otherwise it is false and the preview remains local.
+Click **Play** (not Run, which has no LocalPlayer). Click Set Sail. AuthLogin is created on the server. The title opens the client preview on successful login. With the original SmartBlox package installed and initialized successfully, ReplicatedStorage's PiratesSFSAvailable attribute is true; otherwise it is false and the native Roblox GameRequest transport remains available.
 
-For multiplayer networking tests, use Studio's Server & Clients test mode. For the current build, these tests only cover login and the initial packet adapter; full multiplayer gameplay is not implemented.
+For multiplayer networking tests, use Studio's Server & Clients test mode. Test login, building, purchases, salvage and PlayerState isolation for each client. Full multiplayer combat remains incomplete.
 
 ## 6. Publish and test
 
 Use File > Publish to Roblox As to publish to the intended experience; keep it private during development. Ensure the same owner owns the uploaded art or has granted asset permissions. Launch the published experience after moderation. Check Studio Output or Developer Console for missing asset permissions, errors or failed login.
 
-The current raft and shop preview uses temporary game-data values. Battle packets and a preliminary packet-driven battle screen are implemented, but the complete combat scene, authoritative game server and original account progression are incomplete. Do not treat this build as release-ready.
+The raft, blueprints and shop now use the imported private-server definitions. Battle packets and a preliminary packet-driven battle screen are implemented, but the complete combat scene, authoritative game server and original account progression are incomplete. Do not treat this build as release-ready.
 
 ## 7. Code formatting and verification
 

@@ -39,6 +39,7 @@ function ProfileService:snapshot(player)
     return self.state.Get(player,"Pirates")
 end
 function ProfileService:request(player,cmd,params)
+    if player.Parent~=Players then return {success=false,message="Player disconnected"} end
     if type(cmd)~="string" or #cmd>64 or type(params)~="table" or not self:allow(player) then return {success=false,message="Invalid or rate-limited request"} end
     local n=0
     for key,value in pairs(params) do

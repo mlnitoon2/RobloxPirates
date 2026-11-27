@@ -4,7 +4,7 @@
 
 **Estimated client port progress: 39%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
 
-Client-only Roblox reconstruction of Raft Pirates, built with HydraLuau. This is an interactive offline preview, not a finished game.
+Roblox reconstruction of Raft Pirates, built with HydraLuau. This is an interactive offline preview, not a finished game.
 
 ## Setup and asset installation
 
@@ -33,15 +33,17 @@ Connect the plugin and press Play. HydraLuau is vendored at a recorded commit so
 - Original atlas metadata for seven sheets and 6 menus / 4 templates; missing image IDs fall back to clearly identified debug graphics in the preview.
 - Generic Menu Redux and AE playback supplied by HydraLuau, including the actual extracted diving robot tracks. Optional raft artwork rendering, parallax diving layers, sound hooks, and offline inventory/map/shop inspection panels.
 
-The three build objects and prices/statistics are preview fixtures, not recovered server data. Original server-backed transactions, world state, tutorial, combat, progression, full dynamic menu events and multiplayer are not implemented. Shop and inventory are offline previews. Static menu data is included but not a verified recreation. A minimal authentication server and optional SmartBlox transport hook are included; no persistent data store or authoritative gameplay server is included.
+Pass 5 replaces preview build objects and prices with the imported private-server catalogue. Original server-backed transactions, world state, tutorial, combat, progression, full dynamic menu events and multiplayer are not implemented. Shop and inventory use PlayerState-backed data when the static pack is installed. Static menu data is included but not a verified recreation. PlayerState is required for persistence; the original combat backend and complete SmartBlox responses remain unfinished.
 
 ## Pass 5
+
+The native UI now sends GameRequest RemoteFunction actions and reads the PlayerState Replica; it no longer creates or changes fake local inventories. Fleet rendering uses the original asset paths and footprints. The client reuses grid visuals and coalesces camera redraws. A one-time/manual StyLua formatting workflow is included.
 
 PlayerState is the only authoritative player database. Static library data from the supplied private server is converted separately by `tools/import_server_static.py`. Install the original PlayerState Creator Store model, set its DefaultData module to require Pirates.DefaultData, and apply the configuration in [SETUP.md](SETUP.md). The server fails closed when the dependency or static data is missing. No SQLite player records or private server binaries are committed. The server validates and rate-limits every mutation, stages a clone and replaces the profile root once per accepted operation.
 
 ## Pass 4
 
-Roblox-native AuthLogin RemoteFunction, SmartBlox documented API adapter, Player packet model, battle synchronization/positioning/dice state machine and preliminary packet-driven battle controls/dice display. SmartBlox's public repository has no module source; the library must be supplied separately. The client can authenticate and run its local preview without it. The small server script authenticates Roblox identity and provides a fixture player snapshot only; game systems are not server-authoritative yet.
+Roblox-native AuthLogin RemoteFunction, SmartBlox documented API adapter, Player packet model, battle synchronization/positioning/dice state machine and preliminary packet-driven battle controls/dice display. SmartBlox's public repository has no module source; the library must be supplied separately. SmartBlox is optional for the native Roblox UI transport; PlayerState and original static data are required. The Pass 5 server replaces the fixture snapshot and local mutations with authoritative PlayerState writes.
 
 ## Pass 3
 
