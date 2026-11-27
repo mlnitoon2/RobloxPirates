@@ -1,8 +1,8 @@
 # Raft Pirates — Roblox port
 
-![Estimated client progress](https://img.shields.io/badge/Client_port-57%25-orange)
+![Estimated client progress](https://img.shields.io/badge/Client_port-59%25-orange)
 
-**Estimated client port progress: 57%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
+**Estimated client port progress: 59%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
 
 Raft Pirates, reconstructed for Roblox using HydraLuau. The repository remains named RobloxPirates. In-game branding retains the original Raft Pirates title. This is an in-development Roblox client and server, not a finished game.
 
@@ -37,7 +37,7 @@ Pass 5 replaces preview build objects and prices with the imported private-serve
 
 ## Pass 9
 
-Restored original Raft Pirates title and branding. Normal HUD elements are mounted from the original XML when the full generated data and asset IDs are installed; safety, quest indicators, tutorial arrow and native menu actions are wired to PlayerState. Added blueprint footprint artwork and collision-aware construction placement preview. Menu dispatch is now cached and indexed through Hydra. Full live PvP and exact original HUD modes still require reconstruction and testing.
+Restored original Raft Pirates title and branding. Normal HUD elements are mounted from the original XML when the full generated data and asset IDs are installed; safety, quest indicators, tutorial arrow and native menu actions are wired to PlayerState. Added blueprint footprint artwork and collision-aware construction placement preview. Menu dispatch is now cached and indexed through Hydra. Opt-in same-server live challenges now use synchronized two-player sessions, server-generated paired dice and original command names. This is a provisional adaptation of the snapshot damage rules, not recovered original live-combat logic; live damage and rewards are not persisted. Exact original HUD modes still require reconstruction and testing.
 
 ## Pass 8
 

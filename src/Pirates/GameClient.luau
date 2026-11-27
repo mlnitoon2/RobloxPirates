@@ -78,6 +78,9 @@ end
 function GameClient.new()
     local self = setmetatable({ network = Network.new(), player = Player.new() }, GameClient)
     self.battle = Battle.new(function(cmd, params)
+        if self.liveBattle then
+            return self:requestLiveBattle(cmd, params)
+        end
         if self.nativeBattle then
             return self:requestBattle(cmd, params)
         end
@@ -95,10 +98,40 @@ function GameClient.new()
     self.network:on("gs_player", function(o)
         self.player:initWithSFSObject(o)
     end)
+    local livePackets = ReplicatedStorage:WaitForChild("LiveBattlePackets", 10)
+    if livePackets then
+        self.liveConnection = livePackets.OnClientEvent:Connect(function(command, packet)
+            self.liveBattle = true
+            if command == "gs_live_profile" then
+                self.player:initWithProfile(packet.player_object)
+                return
+            end
+            if command == "gs_opponent" then
+                self.opponent = Player.new()
+                self.opponent:initWithProfile(packet.player_object)
+            end
+            self:handleBattleData(command, packet)
+            if self.battle.phase == "Idle" then self.liveBattle = false end
+        end)
+    end
     self.update = RunService.Heartbeat:Connect(function(dt)
         self.battle:tick(dt)
     end)
     return self
+end
+
+function GameClient:requestLiveBattle(command, parameters)
+    local remote = ReplicatedStorage:FindFirstChild("LiveBattleRequest")
+    if not remote then return false, "Live battle unavailable" end
+
+    local ok, response = pcall(function() return remote:InvokeServer(command, parameters) end)
+    if not ok or type(response) ~= "table" or not response.success then
+        local message = type(response) == "table" and response.message or "Battle request failed"
+        self.battle.message = message
+        return false, message
+    end
+
+    return true
 end
 
 function GameClient:requestBattle(command, parameters)
@@ -194,5 +227,6 @@ end
 
 function GameClient:destroy()
     self.update:Disconnect()
+    if self.liveConnection then self.liveConnection:Disconnect() end
 end
 return GameClient

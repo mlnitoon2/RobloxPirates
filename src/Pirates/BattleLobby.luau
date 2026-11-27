@@ -10,7 +10,7 @@ function BattleLobby.open(parent, gameClient, playerProfile, onClose)
     local status = Widgets.text(
         frame,
         "Status",
-        "Battles use a snapshot of another player's raft.",
+        "Choose a pirate to challenge.",
         15,
         46,
         610,
@@ -62,11 +62,19 @@ function BattleLobby.open(parent, gameClient, playerProfile, onClose)
                 opponent.displayName .. " • " .. opponent.battlePoints .. " BP",
                 0,
                 y,
-                380,
+                340,
                 44,
                 240
             )
-            Widgets.button(list, "Attack", "Attack", 420, y + 4, 150, 36, function()
+            Widgets.button(list, "Challenge", "Challenge", 350, y + 4, 115, 36, function()
+                if closed or busy then return end
+                busy = true
+                local accepted, message = gameClient:requestLiveBattle("invite_battle", {opponentUserId = opponent.userId})
+                busy = false
+                if closed then return end
+                if accepted then close() else status.Text = message end
+            end)
+            Widgets.button(list, "Snapshot", "Snapshot", 470, y + 4, 110, 36, function()
                 if closed or busy then
                     return
                 end

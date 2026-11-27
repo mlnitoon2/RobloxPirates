@@ -162,6 +162,7 @@ function Battle:handle(command, p)
         if self.phase == "Idle" then
             self:reset()
             self.phase = "Encounter"
+            self.message = p.opponent_name and ("Challenge from " .. p.opponent_name) or ""
         end
         return true
     end

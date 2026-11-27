@@ -1,0 +1,128 @@
+local LiveBattleRules = {}
+
+-- Combat sessions contain only public raft data. IDs are unique within a
+-- match even when both persistent profiles use the same local object IDs.
+local function copyFleet(profile, nextId)
+    local fleet = { display_name = profile.display_name, rafts = {} }
+
+    for _, raft in profile.rafts do
+        nextId += 1
+        local copy = table.clone(raft)
+        copy.user_raft_id = nextId
+        copy.components = {}
+
+        for _, component in raft.components do
+            table.insert(copy.components, table.clone(component))
+        end
+
+        table.insert(fleet.rafts, copy)
+    end
+
+    return fleet, nextId
+end
+
+local function findRaft(fleet, id)
+    for _, raft in fleet.rafts do
+        if raft.user_raft_id == id and raft.state == 0 and raft.current_bp > 0 then
+            return raft
+        end
+    end
+end
+
+function LiveBattleRules.new(attackerProfile, defenderProfile)
+    local attackFleet, nextId = copyFleet(attackerProfile, 0)
+    local defenseFleet = copyFleet(defenderProfile, nextId)
+
+    return {
+        fleets = { attackFleet, defenseFleet },
+        phase = "position",
+        sync = 0,
+        ready = {},
+        submissions = {},
+    }
+end
+
+function LiveBattleRules.position(match, x, y)
+    if match.phase ~= "position" or type(x) ~= "number" or type(y) ~= "number"
+        or x % 1 ~= 0 or y % 1 ~= 0 or math.abs(x) > 12 or math.abs(y) > 12 then
+        return false
+    end
+
+    match.position = { x = x, y = y }
+    match.phase = "select"
+    match.sync += 1
+    return true
+end
+
+function LiveBattleRules.select(match, attackId, defenseId)
+    if match.phase ~= "select" then return false end
+
+    local attacker = findRaft(match.fleets[1], attackId)
+    local defender = findRaft(match.fleets[2], defenseId)
+    if not attacker or not defender then return false end
+
+    match.targets = { attacker, defender }
+    match.phase = "fight"
+    match.sync += 1
+    return true
+end
+
+function LiveBattleRules.ready(match, side)
+    if match.phase ~= "fight" or match.ready[side] then return false end
+    match.ready[side] = true
+    return true
+end
+
+function LiveBattleRules.submit(match, side, count, roll)
+    if match.phase ~= "fight" or not match.ready[side] or match.submissions[side]
+        or type(count) ~= "number" or count % 1 ~= 0 or count < 1 or count > 8 then
+        return false
+    end
+
+    match.submissions[side] = count
+    if not match.submissions[1] or not match.submissions[2] then
+        return true
+    end
+
+    -- Provisional simultaneous-combat adaptation. The supplied private
+    -- server only establishes paired d6 rolls and 10 BP per winning pip,
+    -- not how to resolve different dice counts in a true live encounter.
+    local diceCount = math.min(match.submissions[1], match.submissions[2])
+    local results = {}
+    local damage = { 0, 0 }
+
+    for index = 1, diceCount do
+        local attackRoll, defenseRoll = roll(), roll()
+        damage[1] += math.max(0, defenseRoll - attackRoll) * 10
+        damage[2] += math.max(0, attackRoll - defenseRoll) * 10
+        results[index] = { attack_roll = attackRoll, defense_roll = defenseRoll }
+    end
+
+    local targets = {}
+
+    for sideIndex, raft in match.targets do
+        raft.current_bp = math.max(0, raft.current_bp - damage[sideIndex])
+        if raft.current_bp == 0 then raft.state = 2 end
+        targets[sideIndex] = {
+            user_raft_id = raft.user_raft_id,
+            current_bp = raft.current_bp,
+            state = raft.state,
+        }
+    end
+
+    results[1].target_raft = targets[2]
+    results[1].other_target_raft = targets[1]
+
+    if match.targets[1].state == 2 or match.targets[2].state == 2 then
+        match.phase = "over"
+        match.winner = match.targets[1].state == match.targets[2].state and 0
+            or (match.targets[2].state == 2 and 1 or 2)
+    end
+
+    match.ready = {}
+    match.submissions = {}
+    match.sync += 1
+    return true, results
+end
+
+return LiveBattleRules

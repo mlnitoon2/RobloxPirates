@@ -18,6 +18,7 @@ jobs:
           /tmp/luau-build/luau tests/rules.luau
           /tmp/luau-build/luau tests/static_data.luau
           /tmp/luau-build/luau tests/snapshot_battle.luau
+          /tmp/luau-build/luau tests/live_battle.luau
           python -m py_compile tools/*.py
           python tools/roblox_style.py
       - name: Validate Rojo build

@@ -8,6 +8,7 @@ local PlayerDataService = require(ServerScriptService.PiratesServerModules.Playe
 local RequestService = require(ServerScriptService.PiratesServerModules.RequestService)
 local SmartBloxService = require(ServerScriptService.PiratesServerModules.SmartBloxService)
 local BattleService = require(ServerScriptService.PiratesServerModules.BattleService)
+local LiveBattleService = require(ServerScriptService.PiratesServerModules.LiveBattleService)
 
 assert(
     #StaticData.grid_objects > 0 and #StaticData.blueprints > 0,
@@ -32,6 +33,7 @@ end
 
 local function onPlayerRemoving(player: Player)
     loadingPlayers[player] = nil
+    LiveBattleService.removePlayer(player)
     BattleService.removePlayer(player)
     RequestService.removePlayer(player)
     PlayerDataService.removePlayer(player)
@@ -47,4 +49,5 @@ end
 
 RequestService.start()
 BattleService.start()
+LiveBattleService.start()
 SmartBloxService.start()

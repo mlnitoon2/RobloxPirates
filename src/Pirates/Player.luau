@@ -138,14 +138,11 @@ end
 
 function Player:HandleBattleOutcome(results)
     for _, row in ipairs(results or {}) do
-        local target = row.target_raft
-        local raft = target and self.rafts[target.user_raft_id]
-        if raft then
-            if target.current_bp ~= nil then
-                raft.bp = math.max(0, target.current_bp)
-            end
-            if target.state ~= nil then
-                raft.state = target.state
+        for _, target in {row.target_raft, row.other_target_raft} do
+            local raft = target and self.rafts[target.user_raft_id]
+            if raft then
+                if target.current_bp ~= nil then raft.bp = math.max(0, target.current_bp) end
+                if target.state ~= nil then raft.state = target.state end
             end
         end
         local part = row.target_component
