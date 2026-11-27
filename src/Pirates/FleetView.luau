@@ -1,0 +1,91 @@
+local Raft=require(script.Parent.Raft)
+local RaftRenderer=require(script.Parent.RaftRenderer)
+local W=require(script.Parent.Widgets)
+local FleetView={}
+FleetView.__index=FleetView
+function FleetView.new(parent,resources,catalogue)
+    return setmetatable({parent=parent,resources=resources,catalogue=catalogue,rafts={},renderers={},debug={}},FleetView)
+end
+function FleetView:load(data)
+    local nextRafts={}
+    for _,row in ipairs(data.rafts) do
+        local r=Raft.new(row.user_raft_id,Vector2.new(row.pos_x*6,row.pos_y*6),row.current_bp)
+        r.definition=self.catalogue.objects[row.raft_id];r.maxBP=r.definition and r.definition.bp or row.current_bp
+        r.state=row.state
+        for _,p in ipairs(row.components) do
+            local definition=self.catalogue.objects[p.component_id]
+            if definition then
+                if p.flipped==1 then
+                    definition=table.clone(definition);definition.cells={}
+                    for _,point in ipairs(self.catalogue.objects[p.component_id].cells) do table.insert(definition.cells,Vector2.new(point.Y,point.X)) end
+                end
+                local position=Vector2.new(p.pos_x,p.pos_y)
+                -- Snapshots reflect server state even when a raft is destroyed.
+                r.grid:addObject(p.user_raft_component_id,definition.cells,position)
+                r.components[p.user_raft_component_id]={id=p.user_raft_component_id,definition=definition,position=position,bp=p.current_bp,state=p.state,flipped=p.flipped,finish_at=p.finish_at}
+            end
+        end
+        nextRafts[r.id]=r
+    end
+    for id,renderer in pairs(self.renderers) do
+        if not nextRafts[id] then renderer:destroy();self.renderers[id]=nil end
+    end
+    self.rafts=nextRafts
+end
+function FleetView:draw(ocean,grid)
+    local seen={}
+    local points=0
+    for id,r in pairs(self.rafts) do
+        local renderer=self.renderers[id]
+        if not renderer then renderer=RaftRenderer.new(self.parent,self.resources);self.renderers[id]=renderer end
+        renderer.showGrid=grid
+        local artwork,covered=renderer:draw(r,ocean)
+        points+=r:GetBattlePoints()
+        local size=ocean.unit*ocean.zoom
+        for y=0,5 do
+            for x=0,5 do
+                local pos=Vector2.new(x,y)
+                local partId=r.grid:getObjectAt(pos)
+                if grid or not artwork or (partId~=0 and not covered[partId]) then
+                    local key=id..":"..x..":"..y
+                    seen[key]=true
+                    local cell=self.debug[key]
+                    if not cell then
+                        cell=W.frame(self.parent,"GridCell",0,0,20,20,Color3.fromRGB(115,81,50),10)
+                        cell.AnchorPoint=Vector2.new(.5,.5);cell.Rotation=45
+                        self.debug[key]=cell
+                    end
+                    local center=ocean:WorldToScreen(r.position+pos)
+                    cell.Position=UDim2.fromOffset(center.X,center.Y)
+                    cell.Size=UDim2.fromOffset(size*.8,size*.8)
+                    cell.BackgroundColor3=partId~=0 and Color3.fromRGB(100,130,140) or Color3.fromRGB(115,81,50)
+                    cell.BackgroundTransparency=grid and .45 or 0
+                    cell.ZIndex=10+x+y
+                end
+            end
+        end
+    end
+    for key,cell in pairs(self.debug) do if not seen[key] then cell:Destroy();self.debug[key]=nil end end
+    return points
+end
+function FleetView:hit(world)
+    local x,y=math.floor(world.X+.5),math.floor(world.Y+.5)
+    for _,r in pairs(self.rafts) do
+        local p=Vector2.new(x,y)-r.position
+        if p.X>=0 and p.X<6 and p.Y>=0 and p.Y<6 then return r,p,r.grid:getObjectAt(p) end
+    end
+    return nil,Vector2.new(math.floor(x/6),math.floor(y/6)),0
+end
+function FleetView:diver()
+    for _,r in pairs(self.rafts) do
+        for id,c in pairs(r.components) do
+            if c.definition.id==3 and c.state==0 then return r.id,id end
+        end
+    end
+end
+function FleetView:destroy()
+    for _,r in pairs(self.renderers) do r:destroy() end
+    for _,cell in pairs(self.debug) do cell:Destroy() end
+    table.clear(self.renderers);table.clear(self.debug)
+end
+return FleetView

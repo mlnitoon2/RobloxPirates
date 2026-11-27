@@ -12,9 +12,9 @@ function Network:login()
     local auth=RS:WaitForChild("AuthLogin",15)
     if not auth then self.status="failed";return false,"Login service unavailable" end
     local ok,result=pcall(function() return auth:InvokeServer(name,name) end)
-    if not ok or type(result)~="table" or not result.success then self.status="failed";return false,"Login failed" end
+    if not ok or type(result)~="table" or not result.success then self.status="failed";return false,type(result)=="table" and result.message or "Login failed" end
     self.profile=result
-    self.status="local"
+    self.status="roblox"
     local folder=RS:FindFirstChild("SmartBlox")
     if not folder or not folder:FindFirstChild("SmartBloxClient") then return true end
     local deadline=os.clock()+10
@@ -34,7 +34,7 @@ function Network:login()
         assert(Client:isConnected(),"SmartBlox login timeout")
         self.status="connected"
     end)
-    if not connected then self.client=nil;self.object=nil;self.status="local";warn("SmartBlox:",err) end
+    if not connected then self.client=nil;self.object=nil;self.status="roblox";warn("SmartBlox:",err) end
     return true
 end
 function Network:on(command,handler)

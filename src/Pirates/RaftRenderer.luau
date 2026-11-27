@@ -17,7 +17,7 @@ function RaftRenderer:draw(raft,ocean)
     end
     local center=ocean:WorldToScreen(raft.position+Vector2.new(2.5,2.5))
     local scale=ocean.unit*6*ocean.zoom/192
-    local base=self.resources:raw("gfx/rafts/raft_core.png")
+    local base=self.resources:raw(raft.definition and raft.definition.asset or "gfx/rafts/raft_core.png")
     local visible=drawCell("core",base,center,scale,5)
     if not visible then visible=drawCell("wood",self.resources:raw("gfx/rafts/raft_wood.png"),center,scale,5) end
     if self.showGrid then
@@ -28,31 +28,33 @@ function RaftRenderer:draw(raft,ocean)
     for id,c in pairs(raft.components) do
         local p=ocean:WorldToScreen(raft.position+c.position)
         local cell
-        if c.definition.name=="Cannon" then
-            cell=self.resources:cell("xml_resources/texture_raft_cannons.xml","raft_cannon_01")
-        elseif c.definition.name=="Dive unit" then
-            local group=(self.resources.data.animations or {})["xml_bin/anim_core_dive_unit.bin"]
-            local comp=group and group.idle
+        local asset=c.definition.asset
+        if asset and asset:match("%.bin$") then
+            local group=(self.resources.data.animations or {})[asset]
+            local comp=group and (group.idle or group.Idle or group["idle_front"])
+            if not comp and group then
+                local names={}
+                for name in pairs(group) do table.insert(names,name) end
+                table.sort(names)
+                comp=group[names[1]]
+            end
             if comp then
                 seenAnimations[id]=true
                 local a=self.animations[id]
                 if not a then
                     a=Hydra.AEAnim.new(self.parent,self.resources,comp,group)
-                    self.animations[id]=a
-                    a:play(true)
+                    self.animations[id]=a;a:play()
                 end
-                -- Same non-raft animation scaling as the reconstructed GridSprite.
-                a.scale=ocean.zoom*.5;a.origin=p-Vector2.new(comp.width*a.scale/2,comp.height*a.scale/2+12*ocean.zoom)
+                a.scale=ocean.zoom*.5
+                a.origin=p-Vector2.new(comp.width*a.scale/2,comp.height*a.scale/2+12*ocean.zoom)
                 a.z=40+(c.position.X+c.position.Y)*10
                 a:seek(a.time)
-                for _,s in ipairs(a.sprites) do if s.gui.Visible then covered[id]=true;break end end
+                for _,sprite in ipairs(a.sprites) do if sprite.gui.Visible then covered[id]=true;break end end
             end
-            if not covered[id] then cell=self.resources:cell("xml_resources/texture_core_dive_unit.xml","c_dive_01") end
-        elseif c.definition.name=="Wood" then
-            cell=self.resources:cell("xml_resources/rp_footprint.xml","footprint_000")
+        elseif asset then
+            cell=self.resources:raw(asset)
+            if cell and cell.w>0 and drawCell("part"..id,cell,p,ocean.zoom,40+(c.position.X+c.position.Y)*10) then covered[id]=true end
         end
-        local width=c.definition.name=="Dive unit" and ocean.unit*3 or ocean.unit*1.5
-        if cell and drawCell("part"..id,cell,p,width*ocean.zoom/(cell.ow or cell.w),40+(c.position.X+c.position.Y)*10) then covered[id]=true end
     end
     for key,s in pairs(self.sprites) do if not seen[key] then s:destroy();self.sprites[key]=nil end end
     for key,a in pairs(self.animations) do if not seenAnimations[key] then a:destroy();self.animations[key]=nil end end
