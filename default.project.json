@@ -17,6 +17,13 @@
       },
       "SmartBlox": {
         "$path": "vendor/SmartBlox"
+      },
+      "StaticData": {
+        "$path": "src/StaticData"
+      },
+      "Libraries": {
+        "$className": "Folder",
+        "$ignoreUnknownInstances": true
       }
     },
     "StarterPlayer": {
@@ -30,6 +37,9 @@
       "$className": "ServerScriptService",
       "PiratesServer": {
         "$path": "src/server.server.luau"
+      },
+      "PiratesServerModules": {
+        "$path": "src/Server"
       }
     }
   }

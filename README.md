@@ -1,8 +1,8 @@
 # RobloxPirates
 
-![Estimated client progress](https://img.shields.io/badge/Client_port-32%25-orange)
+![Estimated client progress](https://img.shields.io/badge/Client_port-39%25-orange)
 
-**Estimated client port progress: 32%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
+**Estimated client port progress: 39%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
 
 Client-only Roblox reconstruction of Raft Pirates, built with HydraLuau. This is an interactive offline preview, not a finished game.
 
@@ -34,6 +34,10 @@ Connect the plugin and press Play. HydraLuau is vendored at a recorded commit so
 - Generic Menu Redux and AE playback supplied by HydraLuau, including the actual extracted diving robot tracks. Optional raft artwork rendering, parallax diving layers, sound hooks, and offline inventory/map/shop inspection panels.
 
 The three build objects and prices/statistics are preview fixtures, not recovered server data. Original server-backed transactions, world state, tutorial, combat, progression, full dynamic menu events and multiplayer are not implemented. Shop and inventory are offline previews. Static menu data is included but not a verified recreation. A minimal authentication server and optional SmartBlox transport hook are included; no persistent data store or authoritative gameplay server is included.
+
+## Pass 5
+
+PlayerState is the only authoritative player database. Static library data from the supplied private server is converted separately by `tools/import_server_static.py`. Install the original PlayerState Creator Store model, set its DefaultData module to require Pirates.DefaultData, and apply the configuration in [SETUP.md](SETUP.md). The server fails closed when the dependency or static data is missing. No SQLite player records or private server binaries are committed. The server validates and rate-limits every mutation, stages a clone and replaces the profile root once per accepted operation.
 
 ## Pass 4
 

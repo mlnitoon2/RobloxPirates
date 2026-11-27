@@ -127,6 +127,26 @@ The project still opens and authenticates without the package; it stays in local
 
 AuthLogin is a Roblox RemoteFunction. The client calls InvokeServer(LocalPlayer.Name, LocalPlayer.Name). The server checks both placeholders against the actual Player supplied by Roblox and identifies sessions by UserId. These are not real passwords and must never be used for external authentication.
 
+## 4a. PlayerState and original server static data (required since Pass 5)
+
+Install the [official PlayerState model](https://create.roblox.com/store/asset/81270276118852/PlayerState-Player-Data-Manager) into Studio. Move the complete model to ReplicatedStorage.Libraries.PlayerState, preserving its original modules and bundled libraries. Rojo's Libraries folder preserves manually installed children. No unofficial substitute is bundled.
+
+Replace the model's DefaultData ModuleScript source with:
+
+```lua
+return require(game:GetService("ReplicatedStorage").Pirates.DefaultData)
+```
+
+In the existing PlayerStateConfig, preserve all unrelated defaults and set Server.Profile.Template to DefaultData as documented. Set Server.DataStore.Name to RunService:IsStudio() and "RaftPirates_DEV_v1" or "RaftPirates_PROD_v1", Scope to RunService:IsStudio() and "Testing" or "Production", Server.Leaderboard.Enabled to false. Define local RunService = game:GetService("RunService") at the top. Testing uses ProfileStore.Mock; live data is separate. Do not enable legacy migration or use a live profile for Studio tests. The starter 99,999 material values are copied from the development server; review them before publishing.
+
+Import the eight static tables (not the SQLite saves):
+
+```powershell
+py tools/import_server_static.py "$HOME\Downloads\RaftPrivate(1).zip"
+```
+
+Or extract the supplied RobloxPirates-pass5-static.zip into the repository root. The server requires the original static tables and PlayerState. It will reject login if either is missing rather than fall back to fake persistence. PlayerState owns session locking, reconciliation, autosaving and shutdown saving. SmartBlox is optional for the existing Roblox-native GameRequest transport.
+
 ## 5. Open in Roblox Studio
 
 From PowerShell:
