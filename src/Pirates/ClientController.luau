@@ -93,10 +93,10 @@ function ClientController.start(ownerScript: LocalScript)
         dragGesture = nil
     end
 
-    local function hideScene()
+    local function hideScene(keepOcean: boolean?)
         local hidden = {}
         for _, child in ipairs(scene:GetChildren()) do
-            if child:IsA("GuiObject") and child.Visible then
+            if child:IsA("GuiObject") and child.Visible and not (keepOcean and child == board) then
                 child.Visible = false
                 table.insert(hidden, child)
             end
@@ -137,9 +137,7 @@ function ClientController.start(ownerScript: LocalScript)
             local view = (kind == "Shop" or kind == "Blueprints" or kind == "Inventory")
                     and StoreView
                 or PanelView
-            local restore = view == StoreView and function()
-                needsRedraw = true
-            end or hideScene()
+            local restore = hideScene(view == StoreView)
             overlay = view.open(scene, resources, kind, playerProfile, catalogue, function()
                 overlay = nil
                 restore()

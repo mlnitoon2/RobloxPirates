@@ -1,6 +1,6 @@
-local W = {}
+local Widgets = {}
 
-function W.frame(parent, name, x, y, w, h, color, z)
+function Widgets.frame(parent, name, x, y, w, h, color, z)
     local g = Instance.new("Frame")
     g.Name = name
     g.Position = UDim2.fromOffset(x, y)
@@ -13,7 +13,7 @@ function W.frame(parent, name, x, y, w, h, color, z)
     return g
 end
 
-function W.text(parent, name, text, x, y, w, h, z)
+function Widgets.text(parent, name, text, x, y, w, h, z)
     local g = Instance.new("TextLabel")
     g.Name = name
     g.Text = text
@@ -28,7 +28,7 @@ function W.text(parent, name, text, x, y, w, h, z)
     return g
 end
 
-function W.button(parent, name, text, x, y, w, h, fn)
+function Widgets.button(parent, name, text, x, y, w, h, fn)
     local g = Instance.new("TextButton")
     g.Name = name
     g.Text = text
@@ -47,4 +47,4 @@ function W.button(parent, name, text, x, y, w, h, fn)
     g.Activated:Connect(fn)
     return g
 end
-return W
+return Widgets

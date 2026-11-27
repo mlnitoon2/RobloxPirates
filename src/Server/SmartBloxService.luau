@@ -260,6 +260,10 @@ function SmartBloxService.start()
                         state = 0,
                         time_remaining_secs = 0,
                     })
+                elseif cmd == "gs_build_update" then
+                    return encode({ success = true })
+                elseif cmd == "zone_goto" then
+                    return encode({ zoneid = profile.world.zone, success = 1, map_x = profile.world.x, map_y = profile.world.y, safe_water = profile.world.safe })
                 elseif cmd == "ping_sonar" then
                     local response = Object.new()
                     response:putSFSArray("infos", array(result.result.infos or {}))

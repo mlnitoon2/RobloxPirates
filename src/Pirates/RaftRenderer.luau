@@ -90,7 +90,7 @@ function RaftRenderer:draw(raft, ocean)
             timer.Text = math.max(0, (c.finish_at or 0) - os.time()) .. "s"
         elseif c.state == 2 then
             local damaged =
-                self.resources:cell("xml_resources/texture_busted_raft.xml", "busted_raft_001")
+                self.resources:cell("xml_resources/texture_busted_raft.xml", "busted_raft_01")
             if drawCell("destroyed" .. id, damaged, p, scale, 80) then
                 covered[id] = true
             end
