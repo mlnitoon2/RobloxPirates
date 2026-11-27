@@ -305,6 +305,7 @@ function AEAnim:SetVisible(value)
 end
 function AEAnim:setMuted(value)
     self.muted = value == true
+    self.sound:setMuted(self.muted)
 end
 function AEAnim:pause()
     self.playing = false

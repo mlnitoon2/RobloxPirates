@@ -13,6 +13,7 @@ function ParticleSystem.new(parent, resources, info, texture, seed, limit)
             rng = seed and Random.new(seed) or Random.new(),
             limit = limit or 512,
             particles = {},
+            spritePool = {},
             position = Vector2.zero,
             previous = Vector2.zero,
             age = -2,
@@ -35,7 +36,8 @@ function ParticleSystem:stop(clear)
     self.age = -2
     if clear then
         for _, p in ipairs(self.particles) do
-            p.sprite:destroy()
+            p.sprite.gui.Visible = false
+            table.insert(self.spritePool, p.sprite)
         end
         table.clear(self.particles)
     end
@@ -82,7 +84,7 @@ function ParticleSystem:spawn()
         color[n] =
             vary(i.colorStart[n], i.colorEnd[n], n == 4 and i.alphaVariation or i.colorVariation)
     end
-    local sprite = Sprite.new(self.parent, self.resources)
+    local sprite = table.remove(self.spritePool) or Sprite.new(self.parent, self.resources)
     sprite:setCell(self.cell)
     table.insert(
         self.particles,
@@ -124,7 +126,8 @@ function ParticleSystem:tick(dt)
         local p = self.particles[n]
         p.age += dt
         if p.age >= p.lifetime then
-            p.sprite:destroy()
+            p.sprite.gui.Visible = false
+            table.insert(self.spritePool, p.sprite)
             table.remove(self.particles, n)
         else
             local radial = p.position - p.origin
@@ -154,5 +157,9 @@ function ParticleSystem:tick(dt)
 end
 function ParticleSystem:destroy()
     self:stop(true)
+    for _, sprite in self.spritePool do
+        sprite:destroy()
+    end
+    table.clear(self.spritePool)
 end
 return ParticleSystem

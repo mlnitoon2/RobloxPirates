@@ -17,6 +17,7 @@ jobs:
           /tmp/luau-build/luau tests/battle.luau
           /tmp/luau-build/luau tests/rules.luau
           python -m py_compile tools/*.py
+          python tools/roblox_style.py
       - name: Validate Rojo build
         run: |
           cargo install rojo --locked

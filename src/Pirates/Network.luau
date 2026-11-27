@@ -1,5 +1,6 @@
 local Players = game:GetService("Players")
-local RS = game:GetService("ReplicatedStorage")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 local Network = {}
 Network.__index = Network
 function Network.new()
@@ -14,7 +15,7 @@ function Network:login()
     end
     self.status = "authenticating"
     local name = Players.LocalPlayer.Name
-    local auth = RS:WaitForChild("AuthLogin", 15)
+    local auth = ReplicatedStorage:WaitForChild("AuthLogin", 15)
     if not auth then
         self.status = "failed"
         return false, "Login service unavailable"
@@ -28,15 +29,15 @@ function Network:login()
     end
     self.profile = result
     self.status = "roblox"
-    local folder = RS:FindFirstChild("SmartBlox")
+    local folder = ReplicatedStorage:FindFirstChild("SmartBlox")
     if not folder or not folder:FindFirstChild("SmartBloxClient") then
         return true
     end
     local deadline = os.clock() + 10
-    while RS:GetAttribute("PiratesSFSAvailable") == nil and os.clock() < deadline do
+    while ReplicatedStorage:GetAttribute("PiratesSFSAvailable") == nil and os.clock() < deadline do
         task.wait(0.05)
     end
-    if RS:GetAttribute("PiratesSFSAvailable") ~= true then
+    if ReplicatedStorage:GetAttribute("PiratesSFSAvailable") ~= true then
         return true, "SmartBlox unavailable"
     end
     local connected, err = pcall(function()
