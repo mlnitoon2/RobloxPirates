@@ -1,0 +1,166 @@
+# RobloxPirates — complete Windows setup
+
+This guide describes the current Pass 4 build, not a finished 1:1 game. No separate native Raft Pirates server, external TCP port, or real Roblox password is needed to run the local preview. Roblox Studio integration and actual media uploads have not been tested by the project yet.
+
+## 1. Prerequisites
+
+- Windows, Git, Roblox Studio and Python 3.10+ (Python launcher: `py`).
+- [Rojo 7](https://github.com/rojo-rbx/rojo/releases) CLI on PATH and the matching Studio plugin. Install the plugin via `rojo plugin install` if supported by your CLI or follow [Rojo installation](https://rojo.space/docs/v7/getting-started/installation/).
+- Optional: LLVM clang-format for C++ tools and [StyLua](https://github.com/JohnnyMorganz/StyLua) for Luau.
+- A Roblox experience owned by the user/group that will own the media. Only use assets you have rights to upload.
+
+Open PowerShell in a workspace directory:
+
+```powershell
+git clone https://github.com/mlnitoon2/RobloxPirates.git
+cd RobloxPirates
+rojo --version
+py --version
+py -m pip install Pillow requests
+```
+
+HydraLuau is already vendored. Do not clone HydraLegacy or install Visual Studio unless you are building the separate native C++ exporter. To develop HydraLuau itself, clone it beside this repo and run `.\tools\sync-hydra.ps1` after updating it.
+
+## 2. Install the complete converted resource pack
+
+Use the Pass 4 resource bundle supplied with the pass (RobloxPirates-pass4-resources.zip). It contains generated Luau metadata, the staged base-resolution PNG/audio files, conversion reports and the original-archive conversion scripts; it does not contain a complete copy of this Git repository. The bundle is distributed separately, not stored in Git.
+
+From the RobloxPirates directory, replacing the download path as needed:
+
+```powershell
+Remove-Item .\src\Generated -Recurse -Force
+Expand-Archive "$HOME\Downloads\RobloxPirates-pass4-resources.zip" -DestinationPath . -Force
+Test-Path .\src\Generated\init.luau
+Test-Path .\src\upload-files.json
+Test-Path .\staging
+```
+
+All three Test-Path commands should return True. This replaces the small checked-in metadata subset with the complete converted set. Rojo syncs the generated ModuleScripts, not PNGs, PVR files or audio.
+
+### Alternatively regenerate from the source archive
+
+The bundle includes the Python tools. Run these from the repository root, replacing the source path with your authorized original APK or ZIP that contains an assets/ directory directly at its root.
+
+```powershell
+$archive = "$HOME\Downloads\android-comsixwavesraftpirates-0.apk(9).zip"
+Remove-Item .\src\Generated -Recurse -Force
+py tools/convert_archive.py $archive src/Generated --stage staging
+py tools/extend_resources.py $archive src/Generated
+py tools/extend_maps.py $archive src/Generated
+```
+
+Read `src/conversion-report.json`. The original base-resolution archive conversion covers 96 menus, 59 templates, 90 AE animation binaries (355 compositions), 63 atlases, 23 particle definitions, two bitmap fonts, five languages and five TMX maps. High-resolution @2x variants are not necessary for the 640x400 runtime and are not included in the default upload plan. Four non-animation .bin files have no decoder and two atlas image references are missing from the supplied archive. Those must be reconstructed or replaced with authorized equivalents separately; do not invent asset IDs.
+
+## 3. Upload media automatically (recommended)
+
+The full set includes image atlases, standalone images, unpacked rotated cells and sound/music. Animation data, menu data, maps, localization and bitmap font metrics are code modules and do not need separate Roblox asset uploads.
+
+1. Open [Roblox Creator Dashboard](https://create.roblox.com/), create or select your experience, and identify the owning **user ID** or **group ID** (not the place or universe ID).
+2. In the Creator Dashboard's Open Cloud/API keys section, create an API key for that owner with Assets read/write permissions (asset:read / asset:write where shown). Restrict its allowed IP addresses as appropriate. Never paste it into Studio, GitHub, a ModuleScript or chat. Follow [Roblox's official Assets API guide](https://create.roblox.com/docs/cloud/guides/usage-assets).
+3. Run the following dry run, substituting your numeric Roblox user ID. For a group-owned experience, use `--group-id` instead of `--user-id`.
+
+```powershell
+py tools/upload_assets.py --user-id 123456789
+```
+
+The dry run validates the staged files and prints the upload plan without creating anything. To authorize actual uploads, set the key in your current PowerShell session and explicitly use --upload. Enter your own key locally.
+
+```powershell
+$secureKey = Read-Host "Open Cloud API key" -AsSecureString
+$env:ROBLOX_API_KEY = [System.Net.NetworkCredential]::new("", $secureKey).Password
+py tools/upload_assets.py --user-id 123456789 --kind image --upload --max-new 25
+```
+
+Repeat the same image command until the image queue is complete. Then run audio:
+
+```powershell
+py tools/upload_assets.py --user-id 123456789 --kind audio --upload --max-new 10
+```
+
+Repeat according to your account's upload quota. Roblox may reject, moderate, delay or impose upload limits on files, especially audio. Stop on quota/auth errors. Review a failed operation and use --retry-failed only after fixing the cause; an uncertain POST is intentionally not automatically retried. The script stores content-hash checkpoints in asset-upload-state.json and logical resource IDs in ids.json. Keep those files locally; resuming the same owner avoids unnecessary duplicate uploads. Existing authorized asset IDs can also be entered into ids.json.
+
+After uploads finish:
+
+```powershell
+py tools/asset_ids.py ids.json --upload-files src/upload-files.json
+Remove-Item Env:ROBLOX_API_KEY
+```
+
+This writes src/AssetIds.luau. The runtime uses rbxassetid:// IDs and atlas cropping, not your local filesystem. Some uploaded audio requires explicit experience permission in Creator Dashboard; grant the owning experience access, and check moderation before publishing. Do not upload assets without appropriate rights. The API key is not needed in-game.
+
+### Manual alternative
+
+```powershell
+py tools/upload_plan.py src/upload-files.json uploads.csv
+```
+
+Use the CSV's file column to locate files inside staging. Upload authorized images and audio in Studio Asset Manager or Creator Dashboard. Fill asset_id with the numeric **image** ID (not the decal wrapper ID) or audio ID. Then:
+
+```powershell
+py tools/upload_plan.py src/upload-files.json uploads.csv --apply ids.json
+py tools/asset_ids.py ids.json --upload-files src/upload-files.json
+```
+
+## 4. SmartBloxServer (SFS2X-compatible Roblox networking)
+
+Upstream: https://github.com/MSM-Extensions/SmartBloxServer
+
+At the inspected upstream commit d308b2456f13b07c481fe775060ca45b9bca79e2, GitHub contains only a README and LICENSE and no release files. The documented API is integrated, but the actual modules have to be obtained from the upstream maintainer or an authorized copy. Do not download an unrelated model.
+
+Place the actual modules in vendor/SmartBlox (mapped by Rojo to ReplicatedStorage.SmartBlox). Expected hierarchy:
+
+```text
+vendor/SmartBlox/
+  SmartBloxClient.luau
+  SmartBloxServer.luau
+  Types/
+    SmartBloxObject.luau
+    SmartBloxArray.luau
+    Enums/
+      SmartBloxEvent.luau
+    ... upstream dependencies
+```
+
+If supplied as a Studio model, export the actual source as Rojo-compatible scripts, maintaining the hierarchy. A ModuleScript folder with child modules needs init.luau. The client and server use SmartBloxClient.Init(), SmartBloxServer.Init(), USER_LOGIN, login(), send(), addRequestHandler(), and the typed object API described upstream.
+
+The project still opens and authenticates without the package; it stays in local-preview mode rather than silently pretending that SFS2X is connected. Installing the missing dependency enables the documented integration, not a full original multiplayer server. The current server only exposes a fixture gs_player response.
+
+AuthLogin is a Roblox RemoteFunction. The client calls InvokeServer(LocalPlayer.Name, LocalPlayer.Name). The server checks both placeholders against the actual Player supplied by Roblox and identifies sessions by UserId. These are not real passwords and must never be used for external authentication.
+
+## 5. Open in Roblox Studio
+
+From PowerShell:
+
+```powershell
+rojo build -o RobloxPirates.rbxlx
+rojo serve
+```
+
+Leave rojo serve running. Open RobloxPirates.rbxlx in Studio, open the Rojo plugin and connect to localhost:34872. Confirm the Explorer shows ReplicatedStorage.Hydra, Pirates, Generated, AssetIds and SmartBlox; StarterPlayerScripts.PiratesClient; ServerScriptService.PiratesServer.
+
+Click **Play** (not Run, which has no LocalPlayer). Click Set Sail. AuthLogin is created on the server. The title opens the client preview on successful login. With the original SmartBlox package installed and initialized successfully, ReplicatedStorage's PiratesSFSAvailable attribute is true; otherwise it is false and the preview remains local.
+
+For multiplayer networking tests, use Studio's Server & Clients test mode. For the current build, these tests only cover login and the initial packet adapter; full multiplayer gameplay is not implemented.
+
+## 6. Publish and test
+
+Use File > Publish to Roblox As to publish to the intended experience; keep it private during development. Ensure the same owner owns the uploaded art or has granted asset permissions. Launch the published experience after moderation. Check Studio Output or Developer Console for missing asset permissions, errors or failed login.
+
+The current raft and shop preview uses temporary game-data values. Battle packets are modeled but the battle screen, game server and original account progression are incomplete. Do not treat this build as release-ready.
+
+## 7. Code formatting and verification
+
+Both projects include .clang-format and stylua.toml. clang-format applies to C/C++ (HydraLuau's exporter), not Luau. For HydraLuau run:
+
+```powershell
+Get-ChildItem .\tools\exporter -Recurse -Include *.cpp,*.h | ForEach-Object { clang-format -i $_.FullName }
+stylua --syntax Luau src tests demo.client.luau
+```
+
+For RobloxPirates, format authored scripts only (not the generated data or vendored upstream libraries):
+
+```powershell
+stylua --syntax Luau src/Pirates src/client.client.luau src/server.server.luau tests
+```
+
+GitHub Actions compiles Luau, runs pure logic tests and attempts a Rojo build. The workflow is not a substitute for real Studio integration testing.

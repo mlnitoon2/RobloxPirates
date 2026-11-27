@@ -51,7 +51,9 @@ The separate generated resource pack from the supplied APK contains 96 menus, 59
 
 ## Import assets
 
-Use HydraLuau's tools/convert.py to convert a local original resource tree into src/Generated. See the HydraLuau README for instructions. The provided metadata uses nonrotated base-resolution cells; regenerate with image staging to include rotated cells. Upload authorized media in Roblox Studio/Creator Dashboard, then enter the resulting IDs into src/AssetIds.luau using the original path as the key. Asset IDs are intentionally empty initially. Rojo doesn't upload image/audio media. No game artwork is bundled. Only publish assets you have rights to use.
+See [SETUP.md](SETUP.md) for exact commands, including the resumable Open Cloud uploader. The Pass 4 resource pack combines the generated modules, converter scripts and staged media.
+
+Use HydraLuau's tools/convert.py to convert a local original resource tree into src/Generated. See the HydraLuau README for instructions. The checked-in subset is insufficient for original visuals; use the full pack for rotated cells and original data. Upload authorized media in Roblox Studio/Creator Dashboard, then enter the resulting IDs into src/AssetIds.luau using the original path as the key. Asset IDs are intentionally empty initially. Rojo doesn't upload image/audio media. No game artwork is bundled. Only publish assets you have rights to use.
 
 This port has not been run inside Studio; please report runtime errors and layout differences.
 
