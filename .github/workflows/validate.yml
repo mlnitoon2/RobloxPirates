@@ -1,0 +1,21 @@
+name: Validate
+on: [push, pull_request]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Luau tools
+        run: |
+          git clone --depth=1 https://github.com/luau-lang/luau.git /tmp/luau
+          cmake -S /tmp/luau -B /tmp/luau-build -DCMAKE_BUILD_TYPE=Release -DLUAU_BUILD_TESTS=OFF -DLUAU_BUILD_WEB=OFF
+          cmake --build /tmp/luau-build --target Luau.Repl.CLI Luau.Compile.CLI -j2
+      - name: Syntax and core tests
+        run: |
+          find src vendor tests -name '*.luau' -print0 | xargs -0 -n1 /tmp/luau-build/luau-compile --binary >/dev/null
+          /tmp/luau-build/luau tests/store.luau
+          python -m py_compile tools/*.py
+      - name: Validate Rojo build
+        run: |
+          cargo install rojo --locked
+          rojo build -o /tmp/RobloxPirates.rbxlx

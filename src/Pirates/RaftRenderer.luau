@@ -2,23 +2,28 @@ local Hydra=require(game:GetService("ReplicatedStorage").Hydra)
 local RaftRenderer={}
 RaftRenderer.__index=RaftRenderer
 function RaftRenderer.new(parent,resources)
-    return setmetatable({parent=parent,resources=resources,sprites={}},RaftRenderer)
+    return setmetatable({parent=parent,resources=resources,sprites={},animations={},showGrid=false},RaftRenderer)
 end
 function RaftRenderer:draw(raft,ocean)
-    for _,s in ipairs(self.sprites) do s:destroy() end
-    table.clear(self.sprites)
-    local function drawCell(cell,center,scale,z)
+    local seen,seenAnimations={},{}
+    local function drawCell(key,cell,center,scale,z)
         if not cell or cell.w<=0 or cell.h<=0 then return false end
-        local s=Hydra.Sprite.new(self.parent,self.resources)
-        table.insert(self.sprites,s)
+        seen[key]=true
+        local s=self.sprites[key]
+        if not s then s=Hydra.Sprite.new(self.parent,self.resources);self.sprites[key]=s end
         if not s:setCell(cell) then return false end
         s:pose(center.X-(cell.ow or cell.w)*scale/2,center.Y-(cell.oh or cell.h)*scale/2,scale,scale,0,1,z)
         return true
     end
     local center=ocean:WorldToScreen(raft.position+Vector2.new(2.5,2.5))
-    local base=self.resources:raw("gfx/rafts/raft_wood.png")
-    local scale=ocean.unit*12*ocean.zoom/(base.w>0 and base.w or 384)
-    local visible=drawCell(base,center,scale,5)
+    local scale=ocean.unit*6*ocean.zoom/192
+    local base=self.resources:raw("gfx/rafts/raft_core.png")
+    local visible=drawCell("core",base,center,scale,5)
+    if not visible then visible=drawCell("wood",self.resources:raw("gfx/rafts/raft_wood.png"),center,scale,5) end
+    if self.showGrid then
+        drawCell("grid",self.resources:raw("gfx/rafts/raft_grid.png"),center,scale,6)
+        drawCell("topgrid",self.resources:raw("gfx/rafts/raft_topgrid.png"),center,scale,7)
+    end
     local covered={}
     for id,c in pairs(raft.components) do
         local p=ocean:WorldToScreen(raft.position+c.position)
@@ -26,17 +31,36 @@ function RaftRenderer:draw(raft,ocean)
         if c.definition.name=="Cannon" then
             cell=self.resources:cell("xml_resources/texture_raft_cannons.xml","raft_cannon_01")
         elseif c.definition.name=="Dive unit" then
-            cell=self.resources:cell("xml_resources/texture_core_dive_unit.xml","c_dive_01")
+            local group=(self.resources.data.animations or {})["xml_bin/anim_core_dive_unit.bin"]
+            local comp=group and group.idle
+            if comp then
+                seenAnimations[id]=true
+                local a=self.animations[id]
+                if not a then
+                    a=Hydra.AEAnim.new(self.parent,self.resources,comp,group)
+                    self.animations[id]=a
+                    a:play(true)
+                end
+                -- Same non-raft animation scaling as the reconstructed GridSprite.
+                a.scale=ocean.zoom*.5;a.origin=p-Vector2.new(comp.width*a.scale/2,comp.height*a.scale/2+12*ocean.zoom)
+                a.z=40+(c.position.X+c.position.Y)*10
+                a:seek(a.time)
+                for _,s in ipairs(a.sprites) do if s.gui.Visible then covered[id]=true;break end end
+            end
+            if not covered[id] then cell=self.resources:cell("xml_resources/texture_core_dive_unit.xml","c_dive_01") end
         elseif c.definition.name=="Wood" then
             cell=self.resources:cell("xml_resources/rp_footprint.xml","footprint_000")
         end
         local width=c.definition.name=="Dive unit" and ocean.unit*3 or ocean.unit*1.5
-        if cell and drawCell(cell,p,width*ocean.zoom/(cell.ow or cell.w),40+c.position.X+c.position.Y) then covered[id]=true end
+        if cell and drawCell("part"..id,cell,p,width*ocean.zoom/(cell.ow or cell.w),40+(c.position.X+c.position.Y)*10) then covered[id]=true end
     end
+    for key,s in pairs(self.sprites) do if not seen[key] then s:destroy();self.sprites[key]=nil end end
+    for key,a in pairs(self.animations) do if not seenAnimations[key] then a:destroy();self.animations[key]=nil end end
     return visible,covered
 end
 function RaftRenderer:destroy()
-    for _,s in ipairs(self.sprites) do s:destroy() end
-    table.clear(self.sprites)
+    for _,a in pairs(self.animations) do a:destroy() end
+    for _,s in pairs(self.sprites) do s:destroy() end
+    table.clear(self.animations);table.clear(self.sprites)
 end
 return RaftRenderer

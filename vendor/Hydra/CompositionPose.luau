@@ -43,6 +43,7 @@ function Pose.evaluate(layer,t)
 end
 function Pose.draws(comp,group,time)
     local draws={}
+    local effects={}
     local stack={}
     local function visit(c,t,outer,alpha,depth)
         if depth>32 or stack[c] then return end
@@ -88,6 +89,8 @@ function Pose.draws(comp,group,time)
                         else ct=math.min(ct,child.duration) end
                         visit(child,ct,p.matrix,p.opacity,depth+1)
                     end
+                elseif l.type==4 or l.type==5 or string.match(l.name,"%.psi$") then
+                    table.insert(effects,{layer=l,matrix=p.matrix,opacity=p.opacity,time=t,key=tostring(c)..":"..i..":"..depth})
                 elseif l.type~=4 and l.type~=5 and not string.match(l.name,"%.psi$") and l.path~="" and l.path~="gfx/fx/particle_fire.png" and l.path~="gfx/fx/particle_puff.png" then
                     local m=p.matrix
                     table.insert(draws,{name=l.name,path=l.path,sprite=p.sprite,a=m[1],b=m[2],c=m[3],d=m[4],tx=m[5],ty=m[6],opacity=p.opacity,cropX=p.cropX,cropY=p.cropY,cropW=p.cropW,cropH=p.cropH})
@@ -97,6 +100,6 @@ function Pose.draws(comp,group,time)
         stack[c]=nil
     end
     visit(comp,time,identity,100,0)
-    return draws
+    return draws,effects
 end
 return Pose

@@ -8,5 +8,10 @@ return {
     ParticleSystem = require(script.ParticleSystem),
     CompositionPose = require(script.CompositionPose),
     Variable = require(script.Variable),
+    BitmapFont = require(script.BitmapFont),
+    NineSlice = require(script.NineSlice),
+    Localization = require(script.Localization),
+    MessageBus = require(script.MessageBus),
+    TileMap = require(script.TileMap),
     Signal = require(script.Signal),
 }

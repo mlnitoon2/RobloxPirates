@@ -1,20 +1,22 @@
 -- Supports both baked frames and compact Rev1.5 property tracks.
 local Pose=require(script.Parent.CompositionPose)
+local ParticleSystem=require(script.Parent.ParticleSystem)
+local SoundEngine=require(script.Parent.SoundEngine)
 local Sprite=require(script.Parent.Sprite)
 local RunService=game:GetService("RunService")
 local AEAnim={}
 AEAnim.__index=AEAnim
 function AEAnim.new(parent,resources,composition,group)
     assert(composition.layers or (composition.frames and #composition.frames>0),"empty animation")
-    local self=setmetatable({parent=parent,resources=resources,comp=composition,group=group,sprites={},queue={},remaps={},time=0,speed=1,playing=false,loop=false,origin=Vector2.zero,scale=1,z=1},AEAnim)
+    local self=setmetatable({parent=parent,resources=resources,comp=composition,group=group,sprites={},queue={},remaps={},effects={},sound=SoundEngine.new(resources),time=0,speed=1,playing=false,loop=false,origin=Vector2.zero,scale=1,z=1},AEAnim)
     self:seek(0)
     return self
 end
-function AEAnim:seek(t)
+function AEAnim:seek(t,dt)
     local c=self.comp
     self.time=math.clamp(t,0,c.duration)
-    local frame
-    if c.layers then frame=Pose.draws(c,self.group,self.time)
+    local frame,effects
+    if c.layers then frame,effects=Pose.draws(c,self.group,self.time)
     else
         local index=self.time>=c.duration and #c.frames or math.clamp(math.floor(self.time*c.fps+1e-5)+1,1,#c.frames)
         frame=c.frames[index]
@@ -36,6 +38,48 @@ function AEAnim:seek(t)
         end
     end
     for i=#frame+1,#self.sprites do self.sprites[i].gui.Visible=false end
+    if dt then self:updateEffects(effects or {},dt) end
+end
+function AEAnim:updateEffects(effects,dt)
+    local seen={}
+    for _,e in ipairs(effects) do
+        local l=e.layer
+        local key=e.key
+        seen[key]=true
+        local state=self.effects[key] or {};self.effects[key]=state
+        local active=e.time>=l.start and (l.endTime<=l.start or e.time<l.endTime)
+        if state.lastTime and e.time<state.lastTime then
+            state.active=false
+            if state.particle then state.particle:stop(true) end
+        end
+        state.lastTime=e.time
+        if l.type==4 then
+            if active and not state.active and not self.muted then self.sound:play(l.path) end
+        else
+            if not state.particle then
+                local info=(self.resources.data.particles or {})[l.name]
+                if not info then info=(self.resources.data.particles or {})["particles/"..l.name] end
+                if info then state.particle=ParticleSystem.new(self.parent,self.resources,info,l.path);state.particle.scale=self.scale;state.particle.z=self.z end
+            end
+            if state.particle then
+                local pos=self.origin+Vector2.new(e.matrix[5],e.matrix[6])*self.scale
+                if active and not state.active then state.particle:fireAt(pos)
+                elseif not active and state.active then state.particle:stop(false) end
+                state.particle:setPosition(pos,false);state.particle:tick(dt)
+            end
+        end
+        state.active=active
+    end
+    for key,state in pairs(self.effects) do
+        if not seen[key] then
+            state.active=false
+            if state.particle then state.particle:stop(false);state.particle:tick(dt) end
+        end
+    end
+end
+function AEAnim:clearEffects()
+    for _,state in pairs(self.effects) do if state.particle then state.particle:destroy() end end
+    table.clear(self.effects)
 end
 function AEAnim:play(loop)
     self.loop=loop==nil and (self.comp.marker or -1)>=0 or loop==true
@@ -50,17 +94,18 @@ function AEAnim:play(loop)
                 local marker=math.clamp(self.comp.marker or 0,0,duration)
                 t=marker<duration and marker+(t-duration)%(duration-marker) or duration
             else
-                self:seek(duration);self:pause()
+                self:seek(duration,dt);self:pause()
                 if self.finished then self.finished(self.comp.name) end
                 if #self.queue>0 then self:setAnimation(table.remove(self.queue,1));self:play() end
                 return
             end
         end
-        self:seek(t)
+        self:seek(t,dt)
     end)
 end
 function AEAnim:setAnimation(name)
     local comp=assert(self.group and self.group[name],"Unknown composition: "..tostring(name))
+    self:clearEffects()
     self.comp=comp
     self:seek(0)
 end
@@ -82,6 +127,8 @@ function AEAnim:pause()
 end
 function AEAnim:destroy()
     self:pause()
+    self:clearEffects()
+    self.sound:destroy()
     for _,s in ipairs(self.sprites) do s:destroy() end
     table.clear(self.sprites)
 end

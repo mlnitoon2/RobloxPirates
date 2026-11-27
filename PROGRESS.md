@@ -1,16 +1,16 @@
-# Port progress estimate
+# Estimated client port progress: 23%
 
-**15% of the Raft Pirates client scope ported.** This excludes server implementation. It estimates functional systems rather than counting generated files or native function names.
+Weighted implementation scope; excludes servers. Not measured behavioral parity.
 
 | Area | Weight | Coverage estimate |
 |---|---:|---:|
-| Ocean, camera, rendering | 15 | 30% |
-| Building and raft model | 15 | 30% |
+| Ocean, camera, rendering | 15 | 45% |
+| Building and raft model | 15 | 45% |
 | Diving | 10 | 45% |
-| UI, HUD, inventory, shop and map | 20 | 5% |
-| Startup and asset integration | 10 | 5% |
+| UI, HUD, inventory, shop and map | 20 | 15% |
+| Startup and asset integration | 10 | 10% |
 | Battle and discovery | 15 | 0% |
-| Quests, progression and economy | 10 | 0% |
+| Quests, progression and economy | 10 | 10% |
 | Client protocol integration | 5 | 0% |
 
-Weighted estimate: 15%. Actual playability and behavior are not yet Studio-verified.
+Weighted estimate: 23%. Actual art, dynamic menu logic, data from the original server, combat and Studio behavior are still incomplete. Offline purchase prices, inventory counts and travel are explicit preview fixtures.

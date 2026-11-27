@@ -9,6 +9,9 @@ local W=require(Pirates.Widgets)
 local DiveView=require(Pirates.DiveView)
 local RaftRenderer=require(Pirates.RaftRenderer)
 local PanelView=require(Pirates.PanelView)
+local StoreDB=require(Pirates.StoreDB)
+local ClientSession=require(Pirates.ClientSession)
+local Hud=require(Pirates.Hud)
 local resources=Hydra.Resources.new(require(RS.Generated),require(RS.AssetIds))
 local canvas=Hydra.Canvas.new(Players.LocalPlayer:WaitForChild("PlayerGui"),640,400)
 local root=canvas.root
@@ -23,17 +26,28 @@ local catalogue={
     {name="Dive unit",type=1,cells={Vector2.zero,Vector2.new(0,1)},bp=10,color=Color3.fromRGB(111,130,133)}
 }
 raft:AddObject(1,catalogue[3],Vector2.new(1,1))
-local nextId=2
+local store=StoreDB.new()
+store:load({store_currency_data={{storecur_id=1,currency_name="gears",starting_amount=0}},
+    store_group_data={{storegroup_id=1,group_name="preview"}},
+    store_item_data={
+        {storeitem_id=1,currency_id=1,price=2,amount=1,item_name="wood",item_title="Wood",group_name="preview",object_id=1},
+        {storeitem_id=2,currency_id=1,price=5,amount=1,item_name="cannon",item_title="Cannon",group_name="preview",object_id=2},
+        {storeitem_id=3,currency_id=1,price=8,amount=1,item_name="dive",item_title="Dive unit",group_name="preview",object_id=3},
+    }})
+local session=ClientSession.new(catalogue,store)
+local pickedId=nil
+local showGrid=false
+local hud
 local selection=1
 local mode="Build"
 local dive=nil
 local overlay=nil
 local renderer=nil
-local gearCount=0
-local board,info,modeButton
+local board,debugBoard,info,modeButton
 local drag
 local function clear()
     if titleMenu then titleMenu:destroy();titleMenu=nil end
+    if hud then hud.destroy();hud=nil end
     if renderer then renderer:destroy();renderer=nil end
     if scene then scene:Destroy() end
     scene=W.frame(root,"Scene",0,0,640,400,nil,1)
@@ -50,37 +64,41 @@ local function diamond(parent,center,w,h,color,z)
 end
 local function draw()
     if not board then return end
-    if renderer then renderer:destroy() end
-    board:ClearAllChildren()
-    renderer=RaftRenderer.new(board,resources)
+    debugBoard:ClearAllChildren()
+    renderer.showGrid=showGrid
     local artwork,covered=renderer:draw(raft,ocean)
     local size=ocean.unit*ocean.zoom
     for y=0,5 do
         for x=0,5 do
             local p=Vector2.new(x,y)
-            local center=ocean:WorldToScreen(p)
+            local center=ocean:WorldToScreen(raft.position+p)
             local id=raft.grid:getObjectAt(p)
             local col=id~=0 and raft.components[id].definition.color or Color3.fromRGB(115,81,50)
-            if not artwork or (id~=0 and not covered[id]) then diamond(board,center,size*2,size,col,10+x+y) end
+            if showGrid or not artwork or (id~=0 and not covered[id]) then diamond(debugBoard,center,size*2,size,col,10+x+y) end
             local c=raft.components[id]
             if c and c.position==p and not covered[id] then
-                local txt=W.text(board,"Part",c.definition.name,center.X-35,center.Y-24,70,22,35+x+y)
+                local txt=W.text(debugBoard,"Part",c.definition.name,center.X-35,center.Y-24,70,22,35+x+y)
                 txt.TextSize=11
             end
         end
     end
-    info.Text=string.format("BP %d   |   Gears %d   |   %s",raft:GetBattlePoints(),gearCount,mode=="Build" and catalogue[selection].name or "Remove")
+    info.Text=string.format("BP %d   |   Gears %d   |   %s",raft:GetBattlePoints(),session.balances[1],mode=="Build" and (catalogue[selection].name.." ×"..(session.inventory[selection] or 0)) or mode)
 end
 local function showOcean()
     clear()
     scene.BackgroundColor3=Color3.fromRGB(21,92,125);scene.BackgroundTransparency=0
     board=W.frame(scene,"Ocean",0,0,640,400,nil,2)
+    debugBoard=W.frame(scene,"Grid",0,0,640,400,nil,3)
+    renderer=RaftRenderer.new(board,resources)
     info=W.text(scene,"HUD","",12,10,616,28,240)
-    W.button(scene,"Wood","Wood",12,346,78,42,function() selection=1;mode="Build";modeButton.Text="Remove";draw() end)
-    W.button(scene,"Cannon","Cannon",96,346,78,42,function() selection=2;mode="Build";modeButton.Text="Remove";draw() end)
-    W.button(scene,"Diver","Dive unit",180,346,88,42,function() selection=3;mode="Build";modeButton.Text="Remove";draw() end)
-    modeButton=W.button(scene,"Mode","Remove",274,346,82,42,function() mode=mode=="Build" and "Remove" or "Build";modeButton.Text=mode=="Build" and "Remove" or "Build";draw() end)
-    W.button(scene,"Dive","Dive",362,346,84,42,function()
+    W.button(scene,"Wood","Wood",75,346,65,42,function() selection=1;mode="Build";modeButton.Text="Build";draw() end)
+    W.button(scene,"Cannon","Cannon",145,346,68,42,function() selection=2;mode="Build";modeButton.Text="Build";draw() end)
+    W.button(scene,"Diver","Dive unit",218,346,74,42,function() selection=3;mode="Build";modeButton.Text="Build";draw() end)
+    modeButton=W.button(scene,"Mode","Build",297,346,78,42,function()
+        local modes={"Build","Move","Remove","Repair"}
+        mode=modes[(table.find(modes,mode) or 1)%#modes+1];pickedId=nil;modeButton.Text=mode;draw()
+    end)
+    W.button(scene,"Dive","Dive",380,346,72,42,function()
         if dive then return end
         local hidden={}
         for _,child in ipairs(scene:GetChildren()) do
@@ -88,23 +106,21 @@ local function showOcean()
         end
         dive=DiveView.open(scene,canvas,resources,function(gears)
             for _,child in ipairs(hidden) do child.Visible=true end
-            gearCount+=gears;dive=nil;draw()
+            session:awardDive(gears);dive=nil;draw()
         end)
     end)
-    W.button(scene,"ZoomOut","−",514,346,49,42,function() ocean:ZoomAt(.85,ocean.position);draw() end)
-    W.button(scene,"ZoomIn","+",569,346,49,42,function() ocean:ZoomAt(1.18,ocean.position);draw() end)
+    W.button(scene,"ZoomOut","−",457,346,47,42,function() ocean:ZoomAt(.85,ocean.position);draw() end)
+    W.button(scene,"ZoomIn","+",509,346,47,42,function() ocean:ZoomAt(1.18,ocean.position);draw() end)
     local function openPanel(kind)
         if overlay or dive then return end
         local hidden={}
         for _,child in ipairs(scene:GetChildren()) do if child:IsA("GuiObject") and child.Visible then child.Visible=false;table.insert(hidden,child) end end
-        overlay=PanelView.open(scene,resources,kind,raft,gearCount,function()
+        overlay=PanelView.open(scene,resources,kind,raft,session,function()
             for _,child in ipairs(hidden) do child.Visible=true end
-            overlay=nil
+            overlay=nil;draw()
         end)
     end
-    for i,kind in ipairs({"Shop","Inventory","Map"}) do
-        W.button(scene,kind,kind,15+(i-1)*85,42,80,28,function() openPanel(kind) end)
-    end
+    hud=Hud.mount(scene,resources,{MainMenu=function() openPanel("Shop") end,PirateMap=function() openPanel("Map") end,QuestMenu=function() openPanel("Quests") end,EventNotification=function() showGrid=not showGrid;draw() end})
     W.text(scene,"Hint","Tap a cell to build/remove • Drag to pan",12,311,616,24,240)
     draw()
 end
@@ -121,7 +137,7 @@ local function showTitle()
     title.Visible=not titleArt
     local subtitle=W.text(scene,"Subtitle","Client reconstruction preview",0,164,640,35,245)
     subtitle.Visible=not titleArt
-    W.button(scene,"SetSail","SET SAIL",230,240,180,48,showOcean)
+    Hud.button(scene,resources,"SetSail","btn_set_sail","SET SAIL",230,240,180,48,showOcean)
 end
 UIS.InputBegan:Connect(function(input,processed)
     if processed or dive or overlay or not board or not board.Parent then return end
@@ -146,10 +162,18 @@ UIS.InputEnded:Connect(function(input)
     if not drag or input~=drag.input then return end
     local d=drag;drag=nil
     if dive or overlay or d.moved or d.panOnly then return end
-    local w=ocean:ScreenToWorld(d.start)
+    local w=ocean:ScreenToWorld(d.start)-raft.position
     local p=Vector2.new(math.floor(w.X+.5),math.floor(w.Y+.5))
-    if mode=="Remove" then raft:RemoveObject(raft.grid:getObjectAt(p))
-    elseif raft:AddObject(nextId,catalogue[selection],p) then nextId+=1 end
+    local id=raft.grid:getObjectAt(p)
+    local message
+    if mode=="Remove" then session:remove(raft,id)
+    elseif mode=="Repair" then local _,m=session:repair(raft,id);message=m
+    elseif mode=="Move" then
+        if pickedId then
+            if raft:MoveObject(pickedId,p) then pickedId=nil else message="Invalid placement" end
+        elseif id~=0 then pickedId=id;message="Select destination" end
+    else local _,m=session:place(raft,selection,p);message=m end
     draw()
+    if message then info.Text=message end
 end)
 showTitle()
