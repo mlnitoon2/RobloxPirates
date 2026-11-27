@@ -1,0 +1,50 @@
+local Network=require(script.Parent.Network)
+local Player=require(script.Parent.Player)
+local Battle=require(script.Parent.BattleModeState)
+local RunService=game:GetService("RunService")
+local GameClient={}
+GameClient.__index=GameClient
+local commands={"gs_encounter","gs_start_battle","gs_opponent","gs_error","gs_battle_position","gs_battle_select_raft","gs_battle_attack","gs_battle_defend","gs_battle_client_ready","gs_swap_stance","gs_battle_retreat","gs_battle_over","gs_battle_plunder","gs_encounter_response","gs_battle_opponent_time"}
+local function decodeBattle(o)
+    local p={}
+    for _,key in ipairs({"sync_counter","attack_x","attack_y","attack_raft","defend_raft","opponent_time"}) do p[key]=o:getInt(key) end
+    for _,key in ipairs({"attacker","attack_position_okay","is_boss"}) do p[key]=o:getBool(key) end
+    p.message=o:getUtfString("message")
+    local rows=o:getSFSArray("results")
+    if rows then
+        p.results={}
+        for i=1,rows:size() do
+            local row=rows:getSFSObject(i)
+            if row then
+                local r={attack_roll=row:getInt("attack_roll"),defense_roll=row:getInt("defense_roll")}
+                local target=row:getSFSObject("target_raft")
+                if target then r.target_raft={user_raft_id=target:getInt("user_raft_id"),current_bp=target:getInt("current_bp"),state=target:getInt("state")} end
+                local component=row:getSFSObject("target_component")
+                if component then r.target_component={user_raft=component:getInt("user_raft"),user_raft_component_id=component:getInt("user_raft_component_id"),current_bp=component:getInt("current_bp"),state=component:getInt("state")} end
+                table.insert(p.results,r)
+            end
+        end
+    end
+    return p
+end
+function GameClient.new()
+    local self=setmetatable({network=Network.new(),player=Player.new()},GameClient)
+    self.battle=Battle.new(function(cmd,params)
+        return self.network:send(cmd,params,function(o) if o then self.battle:handle(cmd,decodeBattle(o)) end end)
+    end)
+    for _,cmd in ipairs(commands) do
+        self.network:on(cmd,function(o) self.battle:handle(cmd,decodeBattle(o)) end)
+    end
+    self.network:on("gs_player",function(o) self.player:initWithSFSObject(o) end)
+    self.update=RunService.Heartbeat:Connect(function(dt) self.battle:tick(dt) end)
+    return self
+end
+function GameClient:login()
+    local ok,message=self.network:login()
+    if ok and self.network.status=="connected" then
+        self.network:send("gs_player",{},function(o) if o then self.player:initWithSFSObject(o) end end)
+    end
+    return ok,message
+end
+function GameClient:destroy() self.update:Disconnect() end
+return GameClient

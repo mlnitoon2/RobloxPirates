@@ -1,78 +1,104 @@
--- Small, non-executing expression evaluator for Menu Redux data.
+-- Parse first, evaluate second so logical operators short-circuit.
 local Expression={}
+local precedence={["or"]=1,["and"]=2,["=="]=3,["~="]=3,["<"]=3,[">"]=3,["<="]=3,[">="]=3,[".."]=4,["+"]=5,["-"]=5,["*"]=6,["/"]=6,["%"]=6,["^"]=8}
+local function lex(s)
+    local tokens={};local i=1
+    while i<=#s do
+        local c=s:sub(i,i)
+        if c:match("%s") then i+=1
+        elseif c=='"' or c=="'" then
+            local quote=c;local parts={};i+=1
+            while i<=#s and s:sub(i,i)~=quote do
+                c=s:sub(i,i);i+=1
+                if c=="\\" then c=s:sub(i,i);i+=1;c=({n="\n",r="\r",t="\t"})[c] or c end
+                table.insert(parts,c)
+            end
+            assert(i<=#s,"unterminated string");i+=1;table.insert(tokens,{"literal",table.concat(parts)})
+        else
+            local rest=s:sub(i)
+            local number=rest:match("^%d+%.%d+") or rest:match("^%d+") or rest:match("^%.%d+")
+            local name=rest:match("^[%a_][%w_]*")
+            local pair=rest:sub(1,2)
+            if number then table.insert(tokens,{"literal",tonumber(number)});i+=#number
+            elseif name then table.insert(tokens,{"name",name});i+=#name
+            elseif precedence[pair] then table.insert(tokens,{"op",pair});i+=2
+            else table.insert(tokens,{"op",c});i+=1 end
+        end
+        assert(#tokens<=2048,"expression too large")
+    end
+    table.insert(tokens,{"eof",""});return tokens
+end
 function Expression.evaluate(source,env)
     if type(source)~="string" then return source end
-    local at=1
-    local function space() local _,e=source:find("^%s*",at);at=(e or at-1)+1 end
-    local function take(s)
-        space()
-        if source:sub(at,at+#s-1)==s then at+=#s;return true end
-        return false
-    end
-    local parse
-    local function primary()
-        space()
-        if take("(") then local v=parse(0);assert(take(")"),"missing )");return v end
-        if take("-") then return -primary() end
-        local quote=source:sub(at,at)
-        if quote=='"' or quote=="'" then
-            at+=1;local result={}
-            while at<=#source do
-                local c=source:sub(at,at);at+=1
-                if c==quote then return table.concat(result) end
-                if c=="\\" then
-                    c=source:sub(at,at);at+=1
-                    c=({n="\n",r="\r",t="\t"})[c] or c
-                end
-                table.insert(result,c)
+    local ok,result=pcall(function()
+        local tokens=lex(source);local at=1
+        local function peek() return tokens[at][2] end
+        local function take(v)
+            if tokens[at][1]~="literal" and peek()==v then at+=1;return true end
+            return false
+        end
+        local function need(v) assert(take(v),"expected "..v) end
+        local parse
+        local function args()
+            local a={}
+            if not take(")") then repeat table.insert(a,parse(0)) until not take(",");need(")") end
+            return a
+        end
+        local function primary()
+            if take("not") then local e=parse(7);return function() return not e() end end
+            if take("-") then local e=parse(7);return function() return -e() end end
+            if take("#") then local e=parse(7);return function() return #e() end end
+            local node
+            if take("(") then node=parse(0);need(")")
+            else
+                local token=tokens[at];at+=1
+                if token[1]=="literal" then local v=token[2];node=function() return v end
+                elseif token[1]=="name" then
+                    local name=token[2]
+                    node=function()
+                        if name=="true" then return true elseif name=="false" then return false elseif name=="nil" then return nil end
+                        return env[name]
+                    end
+                else error("expected expression") end
             end
-            error("unterminated string")
+            while true do
+                local previous=node
+                if take("[") then local key=parse(0);need("]");node=function() return previous()[key()] end
+                elseif take(".") then
+                    local key=tokens[at];assert(key[1]=="name");at+=1;node=function() return previous()[key[2]] end
+                elseif take(":") then
+                    local method=tokens[at];assert(method[1]=="name");at+=1;need("(");local a=args()
+                    node=function() local owner=previous();local values=table.create(#a);for i,e in ipairs(a) do values[i]=e() end;return owner[method[2]](owner,table.unpack(values,1,#a)) end
+                elseif take("(") then
+                    local a=args()
+                    node=function() local fn=previous();local values=table.create(#a);for i,e in ipairs(a) do values[i]=e() end;return fn(table.unpack(values,1,#a)) end
+                else break end
+            end
+            return node
         end
-        local number=source:match("^%d+%.?%d*",at) or source:match("^%.%d+",at)
-        if number then at+=#number;return tonumber(number) end
-        local name=source:match("^[%a_][%w_]*",at)
-        assert(name,"unsupported expression")
-        at+=#name
-        if name=="true" then return true elseif name=="false" then return false end
-        local value=env[name]
-        assert(value~=nil,"unknown name "..name)
-        while true do
-            space()
-            if take("[") then
-                local key=parse(0);assert(take("]"),"missing ]");value=value[key]
-            elseif source:sub(at,at+1)~=".." and take(".") then
-                local member=source:match("^[%a_][%w_]*",at);assert(member,"expected member");at+=#member;value=value[member]
-            elseif take(":") then
-                local method=source:match("^[%a_][%w_]*",at);assert(method,"expected method");at+=#method
-                local owner=value;assert(take("("),"expected (");local args={}
-                if not take(")") then repeat table.insert(args,parse(0)) until not take(",");assert(take(")"),"missing )") end
-                assert(type(owner[method])=="function","unknown method")
-                value=owner[method](owner,table.unpack(args))
-            elseif take("(") then
-                local args={}
-                if not take(")") then repeat table.insert(args,parse(0)) until not take(",");assert(take(")"),"missing )") end
-                value=value(table.unpack(args))
-            else break end
+        parse=function(level)
+            local node=primary()
+            while tokens[at][1]~="literal" do
+                local op=peek();local p=precedence[op]
+                if not p or p<=level then break end
+                at+=1;local left=node;local right=parse((op==".." or op=="^") and p-1 or p)
+                node=function()
+                    local a=left()
+                    if op=="and" then if a then return right() else return a end end
+                    if op=="or" then if a then return a else return right() end end
+                    local b=right()
+                    if op=="+" then return a+b elseif op=="-" then return a-b elseif op=="*" then return a*b
+                    elseif op=="/" then return a/b elseif op=="%" then return a%b elseif op=="^" then return a^b
+                    elseif op==".." then return tostring(a)..tostring(b) elseif op=="==" then return a==b
+                    elseif op=="~=" then return a~=b elseif op=="<" then return a<b elseif op==">" then return a>b
+                    elseif op=="<=" then return a<=b else return a>=b end
+                end
+            end
+            return node
         end
-        return value
-    end
-    local precedence={[".."]=1,["+"]=2,["-"]=2,["*"]=3,["/"]=3,["%"]=3}
-    parse=function(level)
-        local value=primary()
-        while true do
-            space()
-            local op=source:sub(at,at+1)==".." and ".." or source:sub(at,at)
-            local p=precedence[op]
-            if not p or p<=level then break end
-            at+=#op
-            local rhs=parse(op==".." and p-1 or p)
-            if op==".." then value=tostring(value)..tostring(rhs)
-            elseif op=="+" then value+=rhs elseif op=="-" then value-=rhs elseif op=="*" then value*=rhs
-            elseif op=="/" then value/=rhs else value%=rhs end
-        end
-        return value
-    end
-    local ok,result=pcall(function() local v=parse(0);space();assert(at>#source,"trailing expression");return v end)
+        local node=parse(0);assert(tokens[at][1]=="eof","trailing expression")
+        return node()
+    end)
     if ok then return result end
     return nil,result
 end

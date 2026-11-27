@@ -14,6 +14,7 @@ jobs:
         run: |
           find src vendor tests -name '*.luau' -print0 | xargs -0 -n1 /tmp/luau-build/luau-compile --binary >/dev/null
           /tmp/luau-build/luau tests/store.luau
+          /tmp/luau-build/luau tests/battle.luau
           python -m py_compile tools/*.py
       - name: Validate Rojo build
         run: |

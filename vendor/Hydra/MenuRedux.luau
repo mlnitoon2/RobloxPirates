@@ -187,7 +187,7 @@ function MenuRedux.mount(root,resources,definition,actions,width,height)
                     anim:play()
                     local component=register(c,p,function(name,value)
                         if name=="animation" and anim:hasAnimation(value) then anim:setAnimation(value);anim:play()
-                        elseif name=="visible" then for _,s in ipairs(anim.sprites) do s.gui.Visible=value~=0 end end
+                        elseif name=="visible" then anim:SetVisible(value~=0 and value~=false) end
                     end)
                     anim.finished=function() context:dispatch(key,"onAnimationFinished",component) end
                     table.insert(context.animations,anim)
@@ -288,7 +288,7 @@ function MenuRedux.mount(root,resources,definition,actions,width,height)
         local env={element=entry.element,component=entry.component,msg=(...),
             screenWidth=function() return width end,screenHeight=function() return height end,
             deviceScaleX=function() return 1 end,deviceScaleY=function() return 1 end,
-            print=function() end}
+            print=function() end,math={floor=math.floor,ceil=math.ceil,min=math.min,max=math.max,abs=math.abs},tonumber=tonumber,tostring=tostring,localize=function(k) return localization:getText(k) end}
         for k,v in pairs(actions.environment or {}) do env[k]=v end
         local unsupported=MenuScript.run(e.text,env)
         if #unsupported>0 then context.unsupported=context.unsupported or {};context.unsupported[entry.key..":"..e.attrs.name]=unsupported end

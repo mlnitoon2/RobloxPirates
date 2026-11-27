@@ -2,3 +2,8 @@
 *.rbxlx
 sourcemap.json
 __pycache__/
+
+staging/
+asset-upload-state.json
+ids.json
+*.env

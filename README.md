@@ -1,10 +1,14 @@
 # RobloxPirates
 
-![Estimated client progress](https://img.shields.io/badge/Client_port-23%25-orange)
+![Estimated client progress](https://img.shields.io/badge/Client_port-32%25-orange)
 
-**Estimated client port progress: 23%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
+**Estimated client port progress: 32%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
 
 Client-only Roblox reconstruction of Raft Pirates, built with HydraLuau. This is an interactive offline preview, not a finished game.
+
+## Setup and asset installation
+
+Follow [SETUP.md](SETUP.md) for the complete Windows/Rojo walkthrough, APK conversion, automatic Open Cloud uploader, SmartBlox installation, and publishing instructions.
 
 ## Run in Studio
 
@@ -29,7 +33,11 @@ Connect the plugin and press Play. HydraLuau is vendored at a recorded commit so
 - Original atlas metadata for seven sheets and 6 menus / 4 templates; missing image IDs fall back to clearly identified debug graphics in the preview.
 - Generic Menu Redux and AE playback supplied by HydraLuau, including the actual extracted diving robot tracks. Optional raft artwork rendering, parallax diving layers, sound hooks, and offline inventory/map/shop inspection panels.
 
-The three build objects and prices/statistics are preview fixtures, not recovered server data. Original server-backed transactions, world state, tutorial, combat, progression, full dynamic menu events and multiplayer are not implemented. Shop and inventory are offline previews. Static menu data is included but not a verified recreation. No server, data store, auth or RemoteEvents are included.
+The three build objects and prices/statistics are preview fixtures, not recovered server data. Original server-backed transactions, world state, tutorial, combat, progression, full dynamic menu events and multiplayer are not implemented. Shop and inventory are offline previews. Static menu data is included but not a verified recreation. A minimal authentication server and optional SmartBlox transport hook are included; no persistent data store or authoritative gameplay server is included.
+
+## Pass 4
+
+Roblox-native AuthLogin RemoteFunction, SmartBlox documented API adapter, Player packet model and battle synchronization/positioning/dice state machine. SmartBlox's public repository has no module source; the library must be supplied separately. The client can authenticate and run its local preview without it. The small server script authenticates Roblox identity and provides a fixture player snapshot only; game systems are not server-authoritative yet.
 
 ## Pass 3
 

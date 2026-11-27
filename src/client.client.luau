@@ -12,6 +12,8 @@ local PanelView=require(Pirates.PanelView)
 local StoreDB=require(Pirates.StoreDB)
 local ClientSession=require(Pirates.ClientSession)
 local Hud=require(Pirates.Hud)
+local GameClient=require(Pirates.GameClient)
+local gameClient=GameClient.new()
 local resources=Hydra.Resources.new(require(RS.Generated),require(RS.AssetIds))
 local canvas=Hydra.Canvas.new(Players.LocalPlayer:WaitForChild("PlayerGui"),640,400)
 local root=canvas.root
@@ -130,14 +132,23 @@ local function showTitle()
     local titleCell=resources:raw("gfx/menu/title_raft_pirates.png")
     local titleArt=titleCell.w>0 and resources:image(titleCell.image)~=""
     if original and titleArt then
-        titleMenu=Hydra.MenuRedux.mount(scene,resources,original,{Start=showOcean},640,400)
+        titleMenu=Hydra.MenuRedux.mount(scene,resources,original,{},640,400)
     end
     local title=W.text(scene,"Title","ROBLOX PIRATES",0,95,640,68,245)
     title.TextSize=36
     title.Visible=not titleArt
     local subtitle=W.text(scene,"Subtitle","Client reconstruction preview",0,164,640,35,245)
     subtitle.Visible=not titleArt
-    Hud.button(scene,resources,"SetSail","btn_set_sail","SET SAIL",230,240,180,48,showOcean)
+    local loginStatus=W.text(scene,"LoginStatus","",0,296,640,32,245)
+    local busy=false
+    local startButton
+    local function start()
+        if busy then return end
+        busy=true;loginStatus.Text="Signing in…"
+        local ok,reason=gameClient:login()
+        if ok then showOcean() else loginStatus.Text=reason or "Login failed";busy=false end
+    end
+    startButton=Hud.button(scene,resources,"SetSail","btn_set_sail","SET SAIL",230,240,180,48,start)
 end
 UIS.InputBegan:Connect(function(input,processed)
     if processed or dive or overlay or not board or not board.Parent then return end

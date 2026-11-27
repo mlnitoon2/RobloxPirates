@@ -13,5 +13,7 @@ return {
     Localization = require(script.Localization),
     MessageBus = require(script.MessageBus),
     TileMap = require(script.TileMap),
+    StateMachine = require(script.StateMachine),
+    TimerDispatch = require(script.TimerDispatch),
     Signal = require(script.Signal),
 }
