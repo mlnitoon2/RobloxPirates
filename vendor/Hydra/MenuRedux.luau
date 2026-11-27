@@ -31,7 +31,10 @@ local function properties(node,vars)
     return p
 end
 function MenuRedux.mount(root,resources,definition,actions,width,height)
+    actions=actions or {}
     local context={elements={},animations={},unresolved={}}
+    local layout={}
+    local dimensions={}
     local function element(n,parent,vars,prefix)
         local a=attr(n)
         vars=table.clone(vars)
@@ -59,6 +62,13 @@ function MenuRedux.mount(root,resources,definition,actions,width,height)
         context.elements[key]=frame
         local merged={children=children}
         local position,orientation,size=attr(child(merged,"position")),attr(child(merged,"orientation")),attr(child(merged,"size"))
+        -- A component may carry its own layout when the element has none.
+        if next(position)==nil then
+            for _,c in ipairs(children) do
+                local pos=child(c,"position")
+                if pos then position=attr(pos);orientation=attr(child(c,"orientation"));break end
+            end
+        end
         local w,h=val(size.width,width,height,nil),val(size.height,width,height,nil)
         local visuals={}
         for _,c in ipairs(children) do
@@ -72,10 +82,10 @@ function MenuRedux.mount(root,resources,definition,actions,width,height)
                     cell=resources:raw(path)
                 end
                 if cell and cell.w>0 and cell.h>0 then
-                    w=w or cell.ow or cell.w;h=h or cell.oh or cell.h
+                    w=w or tonumber(p.width) or cell.ow or cell.w;h=h or tonumber(p.height) or cell.oh or cell.h
                     local s=Sprite.new(frame,resources)
                     s:setCell(cell)
-                    s:pose(0,0,1,1,0,p.visible==0 and 0 or 1,100-math.clamp(tonumber(orientation.priority) or 0,-50,50))
+                    s:pose(0,0,w/(cell.ow or cell.w),h/(cell.oh or cell.h),0,p.visible==0 and 0 or 1,100-math.clamp(tonumber(orientation.priority) or 0,-50,50))
                     table.insert(visuals,s.gui)
                 end
             elseif c.tag=="textComponent" then
@@ -105,7 +115,9 @@ function MenuRedux.mount(root,resources,definition,actions,width,height)
         local pa=anchor(position.hAnchor,position.vAnchor)
         if position.relativeTo=="SCREEN" then frame.Parent=root end
         frame.Position=UDim2.new(pa.X,val(orientation.xOffset,width,height,0),pa.Y,val(orientation.yOffset,width,height,0))
-        if position.relativeTo and position.relativeTo~="SCREEN" and position.relativeTo~="element:name()" then table.insert(context.unresolved,position.relativeTo) end
+        dimensions[frame]=Vector2.new(w or width,h or height)
+        layout[frame]={parent=parent,prefix=prefix,position=position,orientation=orientation,key=key}
+        if position.relativeTo and position.relativeTo~="SCREEN" and position.relativeTo~="element:name()" and not string.match(position.relativeTo,'^element:parent%(%)%["[^"]+"%]') then table.insert(context.unresolved,position.relativeTo) end
         for _,c in ipairs(children) do
             if c.tag=="element" or c.tag=="template" then element(c,frame,vars,key.."/")
             elseif c.tag=="touchComponent" then
@@ -114,7 +126,7 @@ function MenuRedux.mount(root,resources,definition,actions,width,height)
                 button.Text="";button.BackgroundTransparency=1;button.Size=UDim2.fromScale(1,1)
                 button.ZIndex=190;button.Parent=frame
                 local action=actions[key] or actions[name]
-                if action then button.Activated:Connect(action) end
+                if action then button.Activated:Connect(action) else button.Active=false;button.Visible=false end
             end
         end
         return frame
@@ -124,6 +136,29 @@ function MenuRedux.mount(root,resources,definition,actions,width,height)
     -- Resolve SCREEN positions against the menu container so teardown is complete.
     root=container
     for _,n in ipairs(definition.children or {}) do if n.tag=="element" or n.tag=="template" then element(n,container,{},"") end end
+    local solved={}
+    local function solve(frame)
+        if solved[frame] then return end
+        solved[frame]=true
+        local l=layout[frame]
+        if not l then return end
+        local reference=l.position.relativeTo
+        local sibling=reference and string.match(reference,'^element:parent%(%)%["([^"]+)"%]')
+        if sibling then
+            local target=context.elements[l.prefix..sibling]
+            if target and target~=frame then
+                solve(target)
+                local size=dimensions[target]
+                local a=anchor(l.position.hAnchor,l.position.vAnchor)
+                local targetParent=target.Parent
+                frame.Parent=targetParent
+                local pos=target.Position
+                local origin=target.AnchorPoint
+                frame.Position=UDim2.new(pos.X.Scale,pos.X.Offset+(a.X-origin.X)*size.X+val(l.orientation.xOffset,width,height,0),pos.Y.Scale,pos.Y.Offset+(a.Y-origin.Y)*size.Y+val(l.orientation.yOffset,width,height,0))
+            else table.insert(context.unresolved,reference) end
+        end
+    end
+    for frame in pairs(layout) do solve(frame) end
     function context:destroy()
         for _,anim in ipairs(self.animations) do anim:destroy() end
         container:Destroy()

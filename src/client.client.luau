@@ -74,7 +74,14 @@ local function showOcean()
     modeButton=W.button(scene,"Mode","Remove",274,346,82,42,function() mode=mode=="Build" and "Remove" or "Build";modeButton.Text=mode=="Build" and "Remove" or "Build";draw() end)
     W.button(scene,"Dive","Dive",362,346,84,42,function()
         if dive then return end
-        dive=DiveView.open(scene,canvas,resources,function(gears) gearCount+=gears;dive=nil;draw() end)
+        local hidden={}
+        for _,child in ipairs(scene:GetChildren()) do
+            if child:IsA("GuiObject") and child.Visible then child.Visible=false;table.insert(hidden,child) end
+        end
+        dive=DiveView.open(scene,canvas,resources,function(gears)
+            for _,child in ipairs(hidden) do child.Visible=true end
+            gearCount+=gears;dive=nil;draw()
+        end)
     end)
     W.button(scene,"ZoomOut","−",514,346,49,42,function() ocean:ZoomAt(.85,ocean.position);draw() end)
     W.button(scene,"ZoomIn","+",569,346,49,42,function() ocean:ZoomAt(1.18,ocean.position);draw() end)
@@ -84,10 +91,16 @@ end
 local function showTitle()
     clear()
     local original=resources:menu("menus/title.xml")
-    if original then titleMenu=Hydra.MenuRedux.mount(scene,resources,original,{Start=showOcean},640,400) end
+    local titleCell=resources:raw("gfx/menu/title_raft_pirates.png")
+    local titleArt=titleCell.w>0 and resources:image(titleCell.image)~=""
+    if original and titleArt then
+        titleMenu=Hydra.MenuRedux.mount(scene,resources,original,{Start=showOcean},640,400)
+    end
     local title=W.text(scene,"Title","ROBLOX PIRATES",0,95,640,68,245)
     title.TextSize=36
-    W.text(scene,"Subtitle","Client reconstruction preview",0,164,640,35,245)
+    title.Visible=not titleArt
+    local subtitle=W.text(scene,"Subtitle","Client reconstruction preview",0,164,640,35,245)
+    subtitle.Visible=not titleArt
     W.button(scene,"SetSail","SET SAIL",230,240,180,48,showOcean)
 end
 UIS.InputBegan:Connect(function(input,processed)

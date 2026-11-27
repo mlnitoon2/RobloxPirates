@@ -12,7 +12,7 @@ end
 function AEAnim:seek(t)
     local c=self.comp
     self.time=math.clamp(t,0,c.duration)
-    local index=math.clamp(math.floor(self.time*c.fps+1e-5)+1,1,#c.frames)
+    local index=self.time>=c.duration and #c.frames or math.clamp(math.floor(self.time*c.fps+1e-5)+1,1,#c.frames)
     local frame=c.frames[index]
     for i,d in ipairs(frame) do
         local sprite=self.sprites[i]

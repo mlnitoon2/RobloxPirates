@@ -25,7 +25,12 @@ function Resources:cell(sheet, name)
 end
 function Resources:raw(path, crop)
     path = normalize(path)
-    local size = (self.data.images or {})[path] or {w=0,h=0}
+    local images=self.data.images or {}
+    if not images[path] then
+        local alternate=string.gsub(path,"%.png$",".pvr")
+        if images[alternate] then path=alternate end
+    end
+    local size = images[path] or {w=0,h=0}
     local c = crop or {}
     local w,h = c.w or 0,c.h or 0
     if w == 0 and h == 0 then w,h = size.w,size.h end
