@@ -145,7 +145,7 @@ The eight static tables are already in the repository as of Pass 7. No static-da
 py tools/import_server_static.py "$HOME\Downloads\RaftPrivate(1).zip"
 ```
 
-Do not overwrite the current committed data with an older pack unless deliberately reverting the static definitions. The server requires the original static tables and PlayerState at the documented require path. Startup fails explicitly if either is missing; it does not fall back to fake persistence. PlayerState.Init runs once per join, and gameplay remotes return acknowledgements while PlayerState Replica synchronizes the saved data. PlayerState owns session locking, reconciliation, autosaving and shutdown saving. SmartBlox is optional for the existing Roblox-native GameRequest transport.
+Do not overwrite the current committed data with an older pack unless deliberately reverting the static definitions. The server requires PlayerState at the documented require path; all eight original static tables are committed. Startup fails explicitly if either is missing; it does not fall back to fake persistence. PlayerState.Init runs once per join, and gameplay remotes return acknowledgements while PlayerState Replica synchronizes the saved data. PlayerState owns session locking, reconciliation, autosaving and shutdown saving. SmartBlox is optional for the existing Roblox-native GameRequest transport.
 
 ## 5. Open in Roblox Studio
 

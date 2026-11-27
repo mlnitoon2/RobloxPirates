@@ -1,4 +1,6 @@
-local Hydra = require(game:GetService("ReplicatedStorage").Hydra)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Hydra = require(ReplicatedStorage.Hydra)
 local Widgets = require(script.Parent.Widgets)
 local PanelView = {}
 
@@ -9,6 +11,8 @@ function PanelView.open(parent, resources, kind, profile, catalogue, onClose, on
     local heading = Widgets.text(frame, "Heading", "", 0, 8, 640, 34, 240)
     heading.TextSize = 20
     local closed = false
+    local sonarResults = {}
+
     local function close()
         if closed then
             return
@@ -35,11 +39,12 @@ function PanelView.open(parent, resources, kind, profile, catalogue, onClose, on
         if closed then
             return
         end
-        local ok, message = profile:request(command, params)
+        local ok, message, result = profile:request(command, params)
         if closed then
             return
         end
         if ok then
+            if command == "ping_sonar" then sonarResults = result and result.infos or {} end
             show(tab)
             status.Text = "Success"
         else
@@ -183,6 +188,14 @@ function PanelView.open(parent, resources, kind, profile, catalogue, onClose, on
                         request("gs_map_move", { map_x = x, map_y = y }, "Map")
                     end)
                     if selected == profile.data.world.zone then
+                        for _, pirate in sonarResults do
+                            if pirate.zone == selected then
+                                local markerX = (pirate.map_x + 100) / 200 * mapData.width * mapData.tileWidth * scale
+                                local markerY = (pirate.map_y + 100) / 200 * mapData.height * mapData.tileHeight * scale
+                                local icon = Widgets.text(map, "NearbyPirate", pirate.safe == 1 and "○" or "◆", markerX - 8, markerY - 8, 16, 16, 253)
+                                icon.TextColor3 = Color3.fromRGB(255, 140, 80)
+                            end
+                        end
                         local w = profile.data.world
                         Widgets.text(
                             map,
@@ -220,6 +233,9 @@ function PanelView.open(parent, resources, kind, profile, catalogue, onClose, on
             end
             Widgets.button(body, "Travel", "Travel", 500, 235, 130, 40, function()
                 request("zone_goto", { zoneid = selected }, "Map")
+            end)
+            Widgets.button(body, "Sonar", "Sonar", 500, 186, 130, 40, function()
+                request("ping_sonar", {}, "Map")
             end)
             render()
         elseif tab == "Quests" then

@@ -77,8 +77,10 @@ local function startBattle(player, opponentUserId)
     local battle = BattleRules.new(PlayerState.Clone(ownProfile, true), PlayerState.Clone(opponentProfile, true), true)
     battle.expiresAt = os.clock() + BATTLE_TIMEOUT
     battle.nextRollAt = 0
+    if not PlayerDataService.tryLockBattle(player) then
+        return { success = false, message = "Player data busy" }
+    end
     battles[player] = battle
-    PlayerDataService.setBattleLocked(player, true)
 
     return { success = true, packets = BattleRules.startPackets(battle) }
 end
@@ -98,7 +100,9 @@ local function process(player, command, parameters)
     end
 
     local battle = battles[player]
-    if not battle then return { success = false, message = "No active battle" } end
+    if not battle then
+        return { success = true, packets = { { command = "gs_battle_retreat", data = {} } } }
+    end
     if os.clock() > battle.expiresAt then
         clearBattle(player)
         return { success = true, packets = { { command = "gs_battle_retreat", data = {} } } }

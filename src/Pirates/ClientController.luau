@@ -16,6 +16,7 @@ local Hud = require(Pirates.Hud)
 local GameClient = require(Pirates.GameClient)
 local BattleView = require(Pirates.BattleView)
 local BattleLobby = require(Pirates.BattleLobby)
+local TitleView = require(Pirates.TitleView)
 
 local StaticData = require(ReplicatedStorage.StaticData)
 local Generated = require(ReplicatedStorage.Generated)
@@ -32,6 +33,7 @@ function ClientController.start(ownerScript: LocalScript)
     local canvas = Hydra.Canvas.new(playerGui, 640, 400)
     local root = canvas.root
     local ocean = OceanView.new(23)
+
     -- Scene references
     local scene
     local titleMenu
@@ -69,7 +71,7 @@ function ClientController.start(ownerScript: LocalScript)
 
     local function clear()
         if titleMenu then
-            titleMenu:destroy()
+            titleMenu.destroy()
             titleMenu = nil
         end
         if hud then
@@ -216,45 +218,20 @@ function ClientController.start(ownerScript: LocalScript)
 
     local function showTitle()
         clear()
-        local original = resources:menu("menus/title.xml")
-        local cell = resources:raw("gfx/menu/title_raft_pirates.png")
-        local art = cell.w > 0 and resources:image(cell.image) ~= ""
-        if original and art then
-            titleMenu = Hydra.MenuRedux.mount(scene, resources, original, {}, 640, 400)
-        end
-        local title = Widgets.text(scene, "Title", "ROBLOX PIRATES", 0, 95, 640, 68, 245)
-        title.TextSize = 36
-        title.Visible = not art
-        local status = Widgets.text(scene, "LoginStatus", "", 0, 296, 640, 32, 245)
-        local busy = false
-        Hud.button(
-            scene,
-            resources,
-            "SetSail",
-            "btn_set_sail",
-            "SET SAIL",
-            230,
-            240,
-            180,
-            48,
-            function()
-                if busy then
-                    return
-                end
-                busy = true
-                status.Text = "Signing in…"
-                local ok, message = gameClient:login()
-                if ok then
-                    ok, message = playerProfile:connect()
-                end
-                if ok then
-                    showOcean()
-                else
-                    status.Text = message or "Login failed"
-                    busy = false
-                end
+
+        titleMenu = TitleView.mount(scene, resources, function()
+            local success, message = gameClient:login()
+
+            if success then
+                success, message = playerProfile:connect()
             end
-        )
+
+            if success then
+                showOcean()
+            end
+
+            return success, message
+        end)
     end
 
     local connections = {}
@@ -409,7 +386,7 @@ function ClientController.start(ownerScript: LocalScript)
         playerProfile:destroy()
         gameClient:destroy()
         if titleMenu then
-            titleMenu:destroy()
+            titleMenu.destroy()
         end
         if hud then
             hud.destroy()

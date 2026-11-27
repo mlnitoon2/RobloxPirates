@@ -1,8 +1,8 @@
 # RobloxPirates
 
-![Estimated client progress](https://img.shields.io/badge/Client_port-47%25-orange)
+![Estimated client progress](https://img.shields.io/badge/Client_port-49%25-orange)
 
-**Estimated client port progress: 47%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
+**Estimated client port progress: 49%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
 
 Roblox reconstruction of Raft Pirates, built with HydraLuau. This is an in-development Roblox client and server, not a finished game.
 
@@ -37,7 +37,7 @@ Pass 5 replaces preview build objects and prices with the imported private-serve
 
 ## Pass 7
 
-All eight private-server static definition tables are now included in src/StaticData and mapped by Rojo. Their canonical checksums match the supplied RaftPrivate archive. The client has a dedicated controller and short entry point, clearly separated imports/state, and a battle lobby. Snapshot combat follows the Python server: same-zone active opponents, server-generated dice, selected rafts, sync counters, 2.5-second playback gate, one-time PlayerState reward. It is not live two-player PvP; opponent data is a snapshot and is never modified.
+All eight private-server static definition tables are now included in src/StaticData and mapped by Rojo. Their canonical checksums match the supplied RaftPrivate archive. The client has a dedicated controller and short entry point, clearly separated imports/state, and a battle lobby. Original title menu bindings and atlas-aware UI are now integrated through the updated Hydra. Sonar consumes a charge and returns nearby pirates to map markers. Additional original SFS build, repair, sonar, discovery and daring response shapes are implemented; SmartBlox itself is still not bundled. Snapshot combat follows the Python server: same-zone active opponents, server-generated dice, selected rafts, sync counters, 2.5-second playback gate, one-time PlayerState reward. It is not live two-player PvP; opponent data is a snapshot and is never modified.
 
 ## Pass 6
 

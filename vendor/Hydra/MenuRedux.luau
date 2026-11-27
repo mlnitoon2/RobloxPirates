@@ -49,27 +49,76 @@ local function val(v, w, h, default)
     return tonumber(value) or default
 end
 
-local function properties(node, vars, width, height)
-    local p = table.clone(node.props or {})
-    for k, v in pairs(p) do
-        if type(v) == "string" then
-            p[k] = string.gsub(v, "%$[%w_]+", function(key)
-                return vars[key] or key
-            end)
+local function substitute(source, variables)
+    if type(source) ~= "string" then return source end
+
+    local function replace(text, quoted)
+        return text:gsub("%$[%w_]+", function(key)
+            local value = variables[key]
+            if value == nil then return key end
+            value = tostring(value)
+            if quoted then
+                value = value:match("^'(.*)'$") or value:match('^"(.*)"$') or value
+            end
+            return value
+        end)
+    end
+
+    -- Substitute template expressions outside quotes, and string values inside them.
+    local parts = {}
+    local at = 1
+    while at <= #source do
+        local begin = source:find("['\"]", at)
+        if not begin then
+            table.insert(parts, replace(source:sub(at), false))
+            break
+        end
+        table.insert(parts, replace(source:sub(at, begin - 1), false))
+        local quote = source:sub(begin, begin)
+        local finish = begin + 1
+        while finish <= #source do
+            local character = source:sub(finish, finish)
+            if character == "\\" then finish += 2
+            elseif character == quote then break
+            else finish += 1 end
+        end
+        table.insert(parts, quote .. replace(source:sub(begin + 1, finish - 1), true) .. (finish <= #source and quote or ""))
+        at = finish + 1
+    end
+    return table.concat(parts)
+end
+
+local function properties(node, variables, width, height)
+    local properties = table.clone(node.props or {})
+    local environment = {
+        screenWidth = function() return width end,
+        screenHeight = function() return height end,
+        deviceScaleX = function() return 1 end,
+        deviceScaleY = function() return 1 end,
+    }
+
+    for key, value in properties do
+        if type(value) == "string" then
+            local substituted = substitute(value, variables)
+            properties[key] = substituted:match("^'(.*)'$") or substituted:match('^"(.*)"$') or substituted
         end
     end
-    for _, event in ipairs(node.children or {}) do
+
+    -- Capture only component property assignments in onInit before selecting art.
+    -- The complete event is evaluated later when all siblings have been mounted.
+    for _, event in node.children or {} do
         if event.tag == "event" and event.attrs.name == "onInit" then
-            for key, expr in
-                string.gmatch(event.text or "", 'component%("([^"]+)"%)%s*:%s*Set%w*%(([^\n;]+)%)')
-            do
-                if p[key] == nil then
-                    p[key] = val(expr, width, height, nil)
+            local source = substitute(event.text or "", variables):gsub("component:GetVar%(", "component(")
+            for key, expression in source:gmatch('component%("([^"]+)"%)%s*:%s*Set%w*%(([^\n;]+)%)') do
+                local value, err = Expression.evaluate(expression, environment)
+                if not err and value ~= nil then
+                    properties[key] = value
                 end
             end
         end
     end
-    return p
+
+    return properties
 end
 
 function MenuRedux.mount(root, resources, definition, actions, width, height)
@@ -85,6 +134,7 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
     local pending = {}
     context.bus = actions.bus or MessageBus.new()
     local localization = Localization.new((resources.data.localization or {}).en)
+    local soundEngine = require(script.Parent.SoundEngine).new(resources)
     local layout = {}
     local dimensions = {}
     local function element(n, parent, vars, prefix)
@@ -147,7 +197,7 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 end
             end
         end
-        local w, h = val(size.width, width, height, nil), val(size.height, width, height, nil)
+        local w, h = val(size.width or size.w, width, height, nil), val(size.height or size.h, width, height, nil)
         local visuals = {}
         local components = {}
         context.components[key] = components
@@ -156,7 +206,7 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 if e.tag == "event" or e.tag == "function" then
                     table.insert(
                         pending,
-                        { element = owner, component = component, event = e, key = key }
+                        { element = owner, component = component, event = e, key = key, variables = table.clone(vars) }
                     )
                 end
             end
@@ -253,59 +303,88 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                     end
                     cell = resources:raw(path)
                 end
-                if cell and cell.w > 0 and cell.h > 0 then
-                    w = w or tonumber(p.width) or cell.ow or cell.w
-                    h = h or tonumber(p.height) or cell.oh or cell.h
-                    local s = Sprite.new(frame, resources)
-                    s:setCell(cell)
-                    s:pose(
-                        0,
-                        0,
-                        w / (cell.ow or cell.w),
-                        h / (cell.oh or cell.h),
-                        0,
-                        p.visible == 0 and 0 or 1,
-                        100 - math.clamp(tonumber(orientation.priority) or 0, -50, 50)
-                    )
-                    if c.tag == "ninesliceComponent" then
-                        local slice = NineSlice.new(frame, resources, cell, {
-                            left = tonumber(p.leftWidth) or 0,
-                            right = tonumber(p.rightWidth) or 0,
-                            top = tonumber(p.topHeight) or 0,
-                            bottom = tonumber(p.bottomHeight) or 0,
-                        }, w, h, s.gui.ZIndex)
-                        if slice then
-                            s.gui.Visible = false
-                            s.gui:Destroy()
-                            s.gui = slice
+                local componentSize = attr(child(c, "size"))
+                local componentPosition = attr(child(c, "position"))
+                local componentOrientation = attr(child(c, "orientation"))
+                local componentWidth = val(p.width or componentSize.width or componentSize.w, width, height, cell and (cell.ow or cell.w) or 0)
+                local componentHeight = val(p.height or componentSize.height or componentSize.h, width, height, cell and (cell.oh or cell.h) or 0)
+                local priority = 100 - math.clamp(tonumber(orientation.priority) or 0, -50, 50)
+                local sprite
+                local slice
+
+                if c.tag == "ninesliceComponent" then
+                    slice = NineSlice.new(frame, resources, cell, {
+                        left = tonumber(p.leftWidth) or 0,
+                        right = tonumber(p.rightWidth) or 0,
+                        top = tonumber(p.topHeight) or 0,
+                        bottom = tonumber(p.bottomHeight) or 0,
+                    }, componentWidth, componentHeight, priority)
+                else
+                    sprite = Sprite.new(frame, resources)
+                    sprite:setCell(cell)
+                end
+
+                local visual = slice and slice.gui or sprite.gui
+                table.insert(visuals, visual)
+
+                if size.dependentOnComponent == c.attrs.name or (not w and componentWidth > 0) then
+                    w = componentWidth
+                end
+                if size.dependentOnComponent == c.attrs.name or (not h and componentHeight > 0) then
+                    h = componentHeight
+                end
+                p.width, p.height = componentWidth, componentHeight
+
+                local function resolveCell()
+                    if p.sheetName and p.spriteName then return resources:cell(p.sheetName, p.spriteName) end
+                    if p.spriteName then
+                        local path = p.spriteName
+                        if not path:match("%.[%w]+$") then path ..= ".png" end
+                        return resources:raw(path)
+                    end
+                end
+
+                local function redraw()
+                    local currentCell = resolveCell()
+                    local visible = p.visible ~= 0 and p.visible ~= false
+                    local color = Color3.new(tonumber(p.red) or 1, tonumber(p.green) or 1, tonumber(p.blue) or 1)
+                    local visualWidth = tonumber(p.width) or componentWidth
+                    local visualHeight = tonumber(p.height) or componentHeight
+                    local a = anchor(componentPosition.hAnchor, componentPosition.vAnchor)
+                    local b = anchor(componentOrientation.hAnchor, componentOrientation.vAnchor)
+                    local x = (w or visualWidth) * a.X - visualWidth * b.X + (tonumber(p.xOffset) or val(componentOrientation.xOffset, width, height, 0))
+                    local y = (h or visualHeight) * a.Y - visualHeight * b.Y + (tonumber(p.yOffset) or val(componentOrientation.yOffset, width, height, 0))
+                    if slice then
+                        slice.border = { left = tonumber(p.leftWidth) or 0, right = tonumber(p.rightWidth) or 0, top = tonumber(p.topHeight) or 0, bottom = tonumber(p.bottomHeight) or 0 }
+                        slice:setCell(currentCell)
+                        slice:resize(visualWidth, visualHeight)
+                        slice.gui.Position = UDim2.fromOffset(x, y)
+                        slice:setColor(color)
+                        slice:setVisible(visible)
+                    elseif sprite:setCell(currentCell) then
+                        local scale = tonumber(p.size) or 1
+                        sprite:pose(x, y, visualWidth / (currentCell.ow or currentCell.w) * scale, visualHeight / (currentCell.oh or currentCell.h) * scale, math.deg(tonumber(p.rotation) or 0), visible and (tonumber(p.alpha) or 1) or 0, priority, color)
+                    end
+                end
+
+                local component = register(c, p, function(propertyName, value)
+                    if propertyName == "width" or propertyName == "height" then
+                        if size.dependentOnComponent == c.attrs.name then
+                            if propertyName == "width" then w = tonumber(value) or w else h = tonumber(value) or h end
+                            frame.Size = UDim2.fromOffset(w or width, h or height)
+                            dimensions[frame] = Vector2.new(w or width, h or height)
+                            context.dirty = true
                         end
                     end
-                    table.insert(visuals, s.gui)
-                    register(c, p, function(name, value)
-                        if name == "visible" then
-                            s.gui.Visible = value ~= 0 and s.gui.Image ~= ""
-                        elseif name == "red" or name == "green" or name == "blue" then
-                            s.gui.ImageColor3 = Color3.new(
-                                tonumber(p.red) or 1,
-                                tonumber(p.green) or 1,
-                                tonumber(p.blue) or 1
-                            )
-                        elseif name == "spriteName" and p.sheetName then
-                            local nextCell = resources:cell(p.sheetName, value)
-                            if s:setCell(nextCell) then
-                                s:pose(
-                                    0,
-                                    0,
-                                    w / (nextCell.ow or nextCell.w),
-                                    h / (nextCell.oh or nextCell.h),
-                                    0,
-                                    p.visible == 0 and 0 or 1,
-                                    s.gui.ZIndex
-                                )
-                            end
-                        end
-                    end)
+                    redraw()
+                end)
+
+                function component:setSize(newSize)
+                    self("width"):SetFloat(newSize.X)
+                    if newSize.Y > 0 then self("height"):SetFloat(newSize.Y) end
                 end
+
+                redraw()
             elseif c.tag == "textComponent" then
                 local label = Instance.new("TextLabel")
                 label.Name = c.attrs.name or "Text"
@@ -322,28 +401,30 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                     local font = (resources.data.fonts or {})[p.font or ""]
                     label.Text = localization:getText(tostring(p.text or ""))
                     if font and resources:image(font.image) ~= "" then
+                        if bitmap and bitmap.font ~= font then bitmap:destroy();bitmap = nil end
                         if not bitmap then
                             bitmap = BitmapFont.new(frame, resources, font)
                         end
                         bitmap:draw(
                             label.Text,
-                            w or 180,
-                            h or 30,
+                            tonumber(p.width) and p.width > 0 and p.width or w or 180,
+                            tonumber(p.height) and p.height > 0 and p.height or h or 30,
                             tonumber(p.size) or 1,
                             p.multiline == 1,
                             p.autoScale == 1,
-                            "CENTER",
+                            p.alignment == 0 and "LEFT" or p.alignment == 2 and "RIGHT" or "CENTER",
                             label.TextColor3,
                             label.ZIndex
                         )
                         bitmap.root.Visible = p.visible ~= 0
                         label.Visible = false
                     else
+                        if bitmap then bitmap.root.Visible = false end
                         label.Visible = p.visible ~= 0
                     end
                 end
-                register(c, p, function(name, value)
-                    if name == "text" or name == "size" or name == "font" then
+                local textComponent = register(c, p, function(name, value)
+                    if name == "text" or name == "size" or name == "font" or name == "alignment" or name == "width" or name == "height" then
                         redraw()
                     elseif name == "visible" then
                         redraw()
@@ -353,8 +434,13 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                             tonumber(p.green) or 1,
                             tonumber(p.blue) or 1
                         )
+                        redraw()
                     end
                 end)
+                function textComponent:setSize(newSize)
+                    self("width"):SetFloat(newSize.X)
+                    if newSize.Y > 0 then self("height"):SetFloat(newSize.Y) end
+                end
                 w = w or 180
                 h = h or 30
                 redraw()
@@ -430,12 +516,15 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 local p = properties(c, vars, width, height)
                 local component = register(c, p, function(var, value)
                     if var == "enabled" then
-                        button.Active = value ~= 0
-                        button.Visible = value ~= 0
+                        button.Active = value ~= 0 and value ~= false
+                        button.Interactable = button.Active
+                        button.Visible = button.Active
                     end
                 end)
+                function component:setSize(newSize) button.Size = UDim2.fromOffset(newSize.X, newSize.Y) end
                 if action or hasEvent then
                     button.Activated:Connect(function()
+                        if not button.Active then return end
                         if action then
                             action(context, key, component)
                         else
@@ -506,6 +595,7 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 string.match(reference, '^element:parent%(%)%["([^"]+)"%]')
                 or (
                     reference ~= "SCREEN"
+                    and reference ~= "PARENT"
                     and reference ~= "element:name()"
                     and reference:match("^[%w_%-]+$")
                 )
@@ -580,6 +670,14 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 return 1
             end,
             print = function() end,
+            Vector2 = Vector2.new,
+            playSoundFx = function(path) soundEngine:play(path) end,
+            lua_sys = {
+                MenuTextComponent_TEXT_LEFT_ALIGNED = 0,
+                MenuTextComponent_TEXT_HCENTER_ALIGNED = 1,
+                MenuTextComponent_TEXT_RIGHT_ALIGNED = 2,
+                playMP3 = function(path) soundEngine:play(path:match("%.[%w]+$") and path or path .. ".mp3", true) end,
+            },
             math = {
                 floor = math.floor,
                 ceil = math.ceil,
@@ -596,7 +694,7 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
         for k, v in pairs(actions.environment or {}) do
             env[k] = v
         end
-        local unsupported = MenuScript.run(e.text, env)
+        local unsupported = MenuScript.run(substitute(e.text or "", entry.variables or {}), env)
         if #unsupported > 0 then
             context.unsupported = context.unsupported or {}
             context.unsupported[entry.key .. ":" .. e.attrs.name] = unsupported
@@ -633,6 +731,7 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
         end
     end
     function context:destroy()
+        soundEngine:destroy()
         for _, sub in ipairs(self.subscriptions) do
             sub:Disconnect()
         end

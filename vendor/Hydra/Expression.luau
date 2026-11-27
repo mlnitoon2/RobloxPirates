@@ -44,7 +44,7 @@ local function lex(s)
             table.insert(tokens, { "literal", table.concat(parts) })
         else
             local rest = s:sub(i)
-            local number = rest:match("^%d+%.%d+") or rest:match("^%d+") or rest:match("^%.%d+")
+            local number = rest:match("^%d+%.?%d*[eE][%+%-]?%d+") or rest:match("^%.%d+[eE][%+%-]?%d+") or rest:match("^%d+%.%d+") or rest:match("^%d+") or rest:match("^%.%d+")
             local name = rest:match("^[%a_][%w_]*")
             local pair = rest:sub(1, 2)
             if number then

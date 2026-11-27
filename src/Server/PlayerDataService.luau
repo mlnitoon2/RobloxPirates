@@ -88,6 +88,20 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
             return { success = false, message = "Profile update failed" }
         end
 
+        if command == "ping_sonar" then
+            local infos = {}
+            for _, otherPlayer in Players:GetPlayers() do
+                if otherPlayer == player then continue end
+                local otherProfile = PlayerDataService.getProfile(otherPlayer)
+                if otherProfile and otherProfile.world.zone == updatedProfile.world.zone then
+                    local battlePoints = 0
+                    for _, raft in otherProfile.rafts do battlePoints += raft.current_bp end
+                    table.insert(infos, { user_id = otherPlayer.UserId, display_name = otherPlayer.DisplayName, zone = otherProfile.world.zone, map_x = otherProfile.world.x, map_y = otherProfile.world.y, safe = otherProfile.world.safe and 1 or 0, battle_points = battlePoints })
+                end
+            end
+            result.infos = infos
+        end
+
         -- Replica handles synchronization. The remote returns acknowledgement only.
         return { success = true, revision = updatedProfile.revision, result = result }
     end)
@@ -100,6 +114,14 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
     end
 
     return response
+end
+
+function PlayerDataService.tryLockBattle(player: Player): boolean
+    if busyPlayers[player] or battleLockedPlayers[player] or not PlayerDataService.isReady(player) then
+        return false
+    end
+    battleLockedPlayers[player] = true
+    return true
 end
 
 function PlayerDataService.setBattleLocked(player: Player, locked: boolean)

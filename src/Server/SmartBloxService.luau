@@ -139,30 +139,81 @@ function SmartBloxService.start()
             "set_auto_safe_enabled",
             "discovery_goto",
             "daring_advance",
+            "ping_sonar",
         }
         for _, cmd in ipairs(commands) do
             Server:addRequestHandler(cmd, function(user, params)
                 if not RequestService.isAuthenticated(user.Player) then
                     return encode({ success = false, message = "Not authenticated" })
                 end
-                local p = {}
+                local parameters = {}
                 for _, key in ipairs(params:getKeys()) do
-                    p[key] = params:getInt(key)
-                    if p[key] == nil then
-                        p[key] = params:getBool(key)
-                    end
-                    if p[key] == nil then
-                        p[key] = params:getUtfString(key)
+                    parameters[key] = params:getInt(key)
+                    if parameters[key] == nil then parameters[key] = params:getBool(key) end
+                    if parameters[key] == nil then parameters[key] = params:getUtfString(key) end
+                end
+
+                -- Original client sends extra display/legacy fields. Prices,
+                -- safety status and rewards are always derived by the server.
+                local originalObjectType = parameters.object_type
+                for _, field in ipairs({ "object_type", "dive_bottom", "finish_seventh_dive", "dive_finished", "dive", "repair_all", "safe", "treasure_id", "enemy_id", "usedSonar", "material", "amount", "gold_cost" }) do
+                    parameters[field] = nil
+                end
+                if cmd == "gs_build_add" then parameters.new_parent_id = nil end
+
+                local result = RequestService.handle(user.Player, cmd, parameters)
+                if not result.success then
+                    return encode({ success = false, message = result.message or "Request failed" })
+                end
+
+                local profile = PlayerDataService.getProfile(user.Player)
+                local function findObject(parentId, objectId)
+                    for _, raft in profile.rafts do
+                        if parentId == 0 and raft.user_raft_id == objectId then return raft end
+                        if raft.user_raft_id == parentId then
+                            for _, part in raft.components do
+                                if part.user_raft_component_id == objectId then return part end
+                            end
+                        end
                     end
                 end
-                local result = RequestService.handle(user.Player, cmd, p)
-                -- Native client consumes PlayerState replication; original SFS response
-                -- payloads beyond the snapshot still require full protocol reconstruction.
-                return encode({
-                    success = result.success,
-                    message = result.message or "",
-                    revision = result.revision or 0,
-                })
+
+                local objectType = originalObjectType or (parameters.parent_id == 0 and 0 or 1)
+
+                if cmd == "gs_build_add" then
+                    local objectId = result.result.object_id
+                    local object = findObject(parameters.parent_id, objectId)
+                    local response = Object.new()
+                    if object then
+                        if parameters.parent_id == 0 then
+                            response:putSFSObject("user_raft", encode({ user_raft_id = objectId, state = object.state, current_bp = object.current_bp }))
+                        else
+                            response:putSFSObject("user_raft_component", encode({ user_raft_component_id = objectId, build_limit_left = 99, time_remaining_secs = math.max(0, (object.finish_at or 0) - os.time()), state = object.state, current_bp = object.current_bp }))
+                        end
+                    end
+                    return response
+                elseif cmd == "gs_build_remove" then
+                    return encode({ object_type = objectType, object_id = parameters.object_id, parent_id = parameters.parent_id })
+                elseif cmd == "gs_build_repair" then
+                    local object = findObject(parameters.parent_id, parameters.object_id)
+                    local response = encode({ object_type = objectType, object_id = parameters.object_id, parent_id = parameters.parent_id, battle_points = object and object.current_bp or 0, state = object and object.state or 0 })
+                    response:putSFSArray("children", Array.new())
+                    return response
+                elseif cmd == "gs_build_complete" or cmd == "gs_use_clock" then
+                    return encode({ parent_id = parameters.parent_id, object_id = parameters.object_id, object_type = objectType, state = 0, time_remaining_secs = 0 })
+                elseif cmd == "ping_sonar" then
+                    local response = Object.new()
+                    response:putSFSArray("infos", array(result.result.infos or {}))
+                    return response
+                elseif cmd == "daring_advance" then
+                    return encode({ success = 1, level = profile.daring_level, timeremaining = math.max(0, profile.daring_finish - os.time()), totaltime = 60, liquid = 0 })
+                elseif cmd == "discovery_goto" then
+                    return encode({ discoveryid = parameters.discoveryid, success = 1 })
+                elseif cmd == "set_auto_safe_enabled" then
+                    return encode({ is_enabled = parameters.is_enabled })
+                end
+
+                return encode({ success = true, revision = result.revision or 0 })
             end)
         end
     end)

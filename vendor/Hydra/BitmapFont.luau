@@ -14,6 +14,7 @@ end
 
 function BitmapFont:draw(text, width, height, scale, multiline, autoScale, alignment, color, z)
     local font = self.font
+    scale = math.max(0.001, scale or 1)
     local chars = {}
     for _, cp in utf8.codes(text) do
         table.insert(chars, cp)
