@@ -1,0 +1,133 @@
+-- Static Menu Redux layout adapter. Events are data, not executable source.
+local Sprite=require(script.Parent.Sprite)
+local MenuRedux={}
+local function child(n,tag)
+    for _,c in ipairs(n.children or {}) do if c.tag==tag then return c end end
+end
+local function attr(n) return n and n.attrs or {} end
+local function anchor(h,v)
+    return Vector2.new(h=="RIGHT" and 1 or h=="HCENTER" and .5 or 0,v=="BOTTOM" and 1 or v=="VCENTER" and .5 or 0)
+end
+local function val(v,w,h,default)
+    if not v then return default end
+    local number=tonumber(v)
+    if number then return number end
+    local text=string.gsub(v,"screenWidth%(%)",tostring(w))
+    text=string.gsub(text,"screenHeight%(%)",tostring(h))
+    local a,op,b=string.match(text,"^%s*(-?[%d%.]+)%s*([*/+-])%s*(-?[%d%.]+)%s*$")
+    a,b=tonumber(a),tonumber(b)
+    if a and b then
+        if op=="+" then return a+b elseif op=="-" then return a-b elseif op=="*" then return a*b elseif b~=0 then return a/b end
+    end
+    return tonumber(text) or default
+end
+local function properties(node,vars)
+    local p=table.clone(node.props or {})
+    for k,v in pairs(p) do
+        if type(v)=="string" then
+            p[k]=string.gsub(v,"%$[%w]+",function(key) return vars[key] or key end)
+        end
+    end
+    return p
+end
+function MenuRedux.mount(root,resources,definition,actions,width,height)
+    local context={elements={},animations={},unresolved={}}
+    local function element(n,parent,vars,prefix)
+        local a=attr(n)
+        vars=table.clone(vars)
+        local children=table.clone(n.children or {})
+        if n.tag=="template" then
+            local template=(resources.data.templates or {})[a.type]
+            if template then
+                for _,c in ipairs(template.children or {}) do
+                    if c.tag=="defaultTemplateVar" and vars[c.attrs.name]==nil then vars[c.attrs.name]=c.attrs.equals end
+                end
+                local replaced={}
+                for _,c in ipairs(children) do if c.attrs and c.attrs.name then replaced[c.tag..":"..c.attrs.name]=true end end
+                for _,c in ipairs(template.children or {}) do
+                    if c.tag~="defaultTemplateVar" and not replaced[c.tag..":"..(c.attrs.name or "")] then table.insert(children,c) end
+                end
+            else table.insert(context.unresolved,"template "..tostring(a.type)) end
+        end
+        for _,c in ipairs(children) do if c.tag=="templateVar" then vars[c.attrs.name]=c.attrs.equals end end
+        local name=a.name or n.tag
+        local key=prefix..name
+        local frame=Instance.new("Frame")
+        frame.Name=name
+        frame.BackgroundTransparency=1
+        frame.Parent=parent
+        context.elements[key]=frame
+        local merged={children=children}
+        local position,orientation,size=attr(child(merged,"position")),attr(child(merged,"orientation")),attr(child(merged,"size"))
+        local w,h=val(size.width,width,height,nil),val(size.height,width,height,nil)
+        local visuals={}
+        for _,c in ipairs(children) do
+            local p=properties(c,vars)
+            local cell
+            if c.tag=="spriteSheetComponent" or c.tag=="ninesliceComponent" or c.tag=="spriteComponent" then
+                if p.sheetName and p.spriteName then cell=resources:cell(p.sheetName,p.spriteName)
+                elseif p.spriteName then
+                    local path=p.spriteName
+                    if not string.match(path,"%.[%w]+$") then path=path..".png" end
+                    cell=resources:raw(path)
+                end
+                if cell and cell.w>0 and cell.h>0 then
+                    w=w or cell.ow or cell.w;h=h or cell.oh or cell.h
+                    local s=Sprite.new(frame,resources)
+                    s:setCell(cell)
+                    s:pose(0,0,1,1,0,p.visible==0 and 0 or 1,100-math.clamp(tonumber(orientation.priority) or 0,-50,50))
+                    table.insert(visuals,s.gui)
+                end
+            elseif c.tag=="textComponent" then
+                local label=Instance.new("TextLabel")
+                label.Name=c.attrs.name or "Text"
+                label.BackgroundTransparency=1
+                label.Text=tostring(p.text or "")
+                label.TextColor3=Color3.new(tonumber(p.red) or 1,tonumber(p.green) or 1,tonumber(p.blue) or 1)
+                label.TextSize=math.max(10,math.floor(20*(tonumber(p.size) or 1)))
+                label.Size=UDim2.fromScale(1,1)
+                label.ZIndex=160
+                label.Parent=frame
+                w=w or 180;h=h or 30
+            elseif c.tag=="aeComponent" then
+                local group=(resources.data.animations or {})[p.animationName or ""]
+                local comp=group and group[p.animation or ""]
+                if comp then
+                    local anim=require(script.Parent.AEAnim).new(frame,resources,comp)
+                    anim:play(true)
+                    table.insert(context.animations,anim)
+                    w=w or comp.width;h=h or comp.height
+                end
+            end
+        end
+        frame.Size=UDim2.fromOffset(w or width,h or height)
+        frame.AnchorPoint=anchor(orientation.hAnchor,orientation.vAnchor)
+        local pa=anchor(position.hAnchor,position.vAnchor)
+        if position.relativeTo=="SCREEN" then frame.Parent=root end
+        frame.Position=UDim2.new(pa.X,val(orientation.xOffset,width,height,0),pa.Y,val(orientation.yOffset,width,height,0))
+        if position.relativeTo and position.relativeTo~="SCREEN" and position.relativeTo~="element:name()" then table.insert(context.unresolved,position.relativeTo) end
+        for _,c in ipairs(children) do
+            if c.tag=="element" or c.tag=="template" then element(c,frame,vars,key.."/")
+            elseif c.tag=="touchComponent" then
+                local button=Instance.new("TextButton")
+                button.Name=c.attrs.name or "Touch"
+                button.Text="";button.BackgroundTransparency=1;button.Size=UDim2.fromScale(1,1)
+                button.ZIndex=190;button.Parent=frame
+                local action=actions[key] or actions[name]
+                if action then button.Activated:Connect(action) end
+            end
+        end
+        return frame
+    end
+    local container=Instance.new("Frame")
+    container.Name="MenuRedux";container.BackgroundTransparency=1;container.Size=UDim2.fromScale(1,1);container.Parent=root
+    -- Resolve SCREEN positions against the menu container so teardown is complete.
+    root=container
+    for _,n in ipairs(definition.children or {}) do if n.tag=="element" or n.tag=="template" then element(n,container,{},"") end end
+    function context:destroy()
+        for _,anim in ipairs(self.animations) do anim:destroy() end
+        container:Destroy()
+    end
+    return context
+end
+return MenuRedux

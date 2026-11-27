@@ -1,0 +1,27 @@
+{
+  "name": "RobloxPirates",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Hydra": {
+        "$path": "vendor/Hydra"
+      },
+      "Pirates": {
+        "$path": "src/Pirates"
+      },
+      "Generated": {
+        "$path": "src/Generated"
+      },
+      "AssetIds": {
+        "$path": "src/AssetIds.luau"
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "PiratesClient": {
+          "$path": "src/client.client.luau"
+        }
+      }
+    }
+  }
+}
