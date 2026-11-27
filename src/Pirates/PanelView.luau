@@ -44,7 +44,9 @@ function PanelView.open(parent, resources, kind, profile, catalogue, onClose, on
             return
         end
         if ok then
-            if command == "ping_sonar" then sonarResults = result and result.infos or {} end
+            if command == "ping_sonar" then
+                sonarResults = result and result.infos or {}
+            end
             show(tab)
             status.Text = "Success"
         else
@@ -190,9 +192,26 @@ function PanelView.open(parent, resources, kind, profile, catalogue, onClose, on
                     if selected == profile.data.world.zone then
                         for _, pirate in sonarResults do
                             if pirate.zone == selected then
-                                local markerX = (pirate.map_x + 100) / 200 * mapData.width * mapData.tileWidth * scale
-                                local markerY = (pirate.map_y + 100) / 200 * mapData.height * mapData.tileHeight * scale
-                                local icon = Widgets.text(map, "NearbyPirate", pirate.safe == 1 and "○" or "◆", markerX - 8, markerY - 8, 16, 16, 253)
+                                local markerX = (pirate.map_x + 100)
+                                    / 200
+                                    * mapData.width
+                                    * mapData.tileWidth
+                                    * scale
+                                local markerY = (pirate.map_y + 100)
+                                    / 200
+                                    * mapData.height
+                                    * mapData.tileHeight
+                                    * scale
+                                local icon = Widgets.text(
+                                    map,
+                                    "NearbyPirate",
+                                    pirate.safe == 1 and "○" or "◆",
+                                    markerX - 8,
+                                    markerY - 8,
+                                    16,
+                                    16,
+                                    253
+                                )
                                 icon.TextColor3 = Color3.fromRGB(255, 140, 80)
                             end
                         end

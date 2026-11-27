@@ -50,12 +50,16 @@ local function val(v, w, h, default)
 end
 
 local function substitute(source, variables)
-    if type(source) ~= "string" then return source end
+    if type(source) ~= "string" then
+        return source
+    end
 
     local function replace(text, quoted)
         return text:gsub("%$[%w_]+", function(key)
             local value = variables[key]
-            if value == nil then return key end
+            if value == nil then
+                return key
+            end
             value = tostring(value)
             if quoted then
                 value = value:match("^'(.*)'$") or value:match('^"(.*)"$') or value
@@ -78,11 +82,20 @@ local function substitute(source, variables)
         local finish = begin + 1
         while finish <= #source do
             local character = source:sub(finish, finish)
-            if character == "\\" then finish += 2
-            elseif character == quote then break
-            else finish += 1 end
+            if character == "\\" then
+                finish += 2
+            elseif character == quote then
+                break
+            else
+                finish += 1
+            end
         end
-        table.insert(parts, quote .. replace(source:sub(begin + 1, finish - 1), true) .. (finish <= #source and quote or ""))
+        table.insert(
+            parts,
+            quote
+                .. replace(source:sub(begin + 1, finish - 1), true)
+                .. (finish <= #source and quote or "")
+        )
         at = finish + 1
     end
     return table.concat(parts)
@@ -91,16 +104,26 @@ end
 local function properties(node, variables, width, height)
     local properties = table.clone(node.props or {})
     local environment = {
-        screenWidth = function() return width end,
-        screenHeight = function() return height end,
-        deviceScaleX = function() return 1 end,
-        deviceScaleY = function() return 1 end,
+        screenWidth = function()
+            return width
+        end,
+        screenHeight = function()
+            return height
+        end,
+        deviceScaleX = function()
+            return 1
+        end,
+        deviceScaleY = function()
+            return 1
+        end,
     }
 
     for key, value in properties do
         if type(value) == "string" then
             local substituted = substitute(value, variables)
-            properties[key] = substituted:match("^'(.*)'$") or substituted:match('^"(.*)"$') or substituted
+            properties[key] = substituted:match("^'(.*)'$")
+                or substituted:match('^"(.*)"$')
+                or substituted
         end
     end
 
@@ -108,7 +131,8 @@ local function properties(node, variables, width, height)
     -- The complete event is evaluated later when all siblings have been mounted.
     for _, event in node.children or {} do
         if event.tag == "event" and event.attrs.name == "onInit" then
-            local source = substitute(event.text or "", variables):gsub("component:GetVar%(", "component(")
+            local source =
+                substitute(event.text or "", variables):gsub("component:GetVar%(", "component(")
             for key, expression in source:gmatch('component%("([^"]+)"%)%s*:%s*Set%w*%(([^\n;]+)%)') do
                 local value, err = Expression.evaluate(expression, environment)
                 if not err and value ~= nil then
@@ -197,7 +221,9 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 end
             end
         end
-        local w, h = val(size.width or size.w, width, height, nil), val(size.height or size.h, width, height, nil)
+        local w, h =
+            val(size.width or size.w, width, height, nil),
+            val(size.height or size.h, width, height, nil)
         local visuals = {}
         local components = {}
         context.components[key] = components
@@ -206,7 +232,13 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 if e.tag == "event" or e.tag == "function" then
                     table.insert(
                         pending,
-                        { element = owner, component = component, event = e, key = key, variables = table.clone(vars) }
+                        {
+                            element = owner,
+                            component = component,
+                            event = e,
+                            key = key,
+                            variables = table.clone(vars),
+                        }
                     )
                 end
             end
@@ -306,8 +338,18 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 local componentSize = attr(child(c, "size"))
                 local componentPosition = attr(child(c, "position"))
                 local componentOrientation = attr(child(c, "orientation"))
-                local componentWidth = val(p.width or componentSize.width or componentSize.w, width, height, cell and (cell.ow or cell.w) or 0)
-                local componentHeight = val(p.height or componentSize.height or componentSize.h, width, height, cell and (cell.oh or cell.h) or 0)
+                local componentWidth = val(
+                    p.width or componentSize.width or componentSize.w,
+                    width,
+                    height,
+                    cell and (cell.ow or cell.w) or 0
+                )
+                local componentHeight = val(
+                    p.height or componentSize.height or componentSize.h,
+                    width,
+                    height,
+                    cell and (cell.oh or cell.h) or 0
+                )
                 local priority = 100 - math.clamp(tonumber(orientation.priority) or 0, -50, 50)
                 local sprite
                 local slice
@@ -336,10 +378,14 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 p.width, p.height = componentWidth, componentHeight
 
                 local function resolveCell()
-                    if p.sheetName and p.spriteName then return resources:cell(p.sheetName, p.spriteName) end
+                    if p.sheetName and p.spriteName then
+                        return resources:cell(p.sheetName, p.spriteName)
+                    end
                     if p.spriteName then
                         local path = p.spriteName
-                        if not path:match("%.[%w]+$") then path ..= ".png" end
+                        if not path:match("%.[%w]+$") then
+                            path ..= ".png"
+                        end
                         return resources:raw(path)
                     end
                 end
@@ -347,15 +393,34 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 local function redraw()
                     local currentCell = resolveCell()
                     local visible = p.visible ~= 0 and p.visible ~= false
-                    local color = Color3.new(tonumber(p.red) or 1, tonumber(p.green) or 1, tonumber(p.blue) or 1)
+                    local color = Color3.new(
+                        tonumber(p.red) or 1,
+                        tonumber(p.green) or 1,
+                        tonumber(p.blue) or 1
+                    )
                     local visualWidth = tonumber(p.width) or componentWidth
                     local visualHeight = tonumber(p.height) or componentHeight
                     local a = anchor(componentPosition.hAnchor, componentPosition.vAnchor)
                     local b = anchor(componentOrientation.hAnchor, componentOrientation.vAnchor)
-                    local x = (w or visualWidth) * a.X - visualWidth * b.X + (tonumber(p.xOffset) or val(componentOrientation.xOffset, width, height, 0))
-                    local y = (h or visualHeight) * a.Y - visualHeight * b.Y + (tonumber(p.yOffset) or val(componentOrientation.yOffset, width, height, 0))
+                    local x = (w or visualWidth) * a.X
+                        - visualWidth * b.X
+                        + (
+                            tonumber(p.xOffset)
+                            or val(componentOrientation.xOffset, width, height, 0)
+                        )
+                    local y = (h or visualHeight) * a.Y
+                        - visualHeight * b.Y
+                        + (
+                            tonumber(p.yOffset)
+                            or val(componentOrientation.yOffset, width, height, 0)
+                        )
                     if slice then
-                        slice.border = { left = tonumber(p.leftWidth) or 0, right = tonumber(p.rightWidth) or 0, top = tonumber(p.topHeight) or 0, bottom = tonumber(p.bottomHeight) or 0 }
+                        slice.border = {
+                            left = tonumber(p.leftWidth) or 0,
+                            right = tonumber(p.rightWidth) or 0,
+                            top = tonumber(p.topHeight) or 0,
+                            bottom = tonumber(p.bottomHeight) or 0,
+                        }
                         slice:setCell(currentCell)
                         slice:resize(visualWidth, visualHeight)
                         slice.gui.Position = UDim2.fromOffset(x, y)
@@ -363,14 +428,27 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                         slice:setVisible(visible)
                     elseif sprite:setCell(currentCell) then
                         local scale = tonumber(p.size) or 1
-                        sprite:pose(x, y, visualWidth / (currentCell.ow or currentCell.w) * scale, visualHeight / (currentCell.oh or currentCell.h) * scale, math.deg(tonumber(p.rotation) or 0), visible and (tonumber(p.alpha) or 1) or 0, priority, color)
+                        sprite:pose(
+                            x,
+                            y,
+                            visualWidth / (currentCell.ow or currentCell.w) * scale,
+                            visualHeight / (currentCell.oh or currentCell.h) * scale,
+                            math.deg(tonumber(p.rotation) or 0),
+                            visible and (tonumber(p.alpha) or 1) or 0,
+                            priority,
+                            color
+                        )
                     end
                 end
 
                 local component = register(c, p, function(propertyName, value)
                     if propertyName == "width" or propertyName == "height" then
                         if size.dependentOnComponent == c.attrs.name then
-                            if propertyName == "width" then w = tonumber(value) or w else h = tonumber(value) or h end
+                            if propertyName == "width" then
+                                w = tonumber(value) or w
+                            else
+                                h = tonumber(value) or h
+                            end
                             frame.Size = UDim2.fromOffset(w or width, h or height)
                             dimensions[frame] = Vector2.new(w or width, h or height)
                             context.dirty = true
@@ -381,7 +459,9 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
 
                 function component:setSize(newSize)
                     self("width"):SetFloat(newSize.X)
-                    if newSize.Y > 0 then self("height"):SetFloat(newSize.Y) end
+                    if newSize.Y > 0 then
+                        self("height"):SetFloat(newSize.Y)
+                    end
                 end
 
                 redraw()
@@ -401,7 +481,10 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                     local font = (resources.data.fonts or {})[p.font or ""]
                     label.Text = localization:getText(tostring(p.text or ""))
                     if font and resources:image(font.image) ~= "" then
-                        if bitmap and bitmap.font ~= font then bitmap:destroy();bitmap = nil end
+                        if bitmap and bitmap.font ~= font then
+                            bitmap:destroy()
+                            bitmap = nil
+                        end
                         if not bitmap then
                             bitmap = BitmapFont.new(frame, resources, font)
                         end
@@ -419,12 +502,21 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                         bitmap.root.Visible = p.visible ~= 0
                         label.Visible = false
                     else
-                        if bitmap then bitmap.root.Visible = false end
+                        if bitmap then
+                            bitmap.root.Visible = false
+                        end
                         label.Visible = p.visible ~= 0
                     end
                 end
                 local textComponent = register(c, p, function(name, value)
-                    if name == "text" or name == "size" or name == "font" or name == "alignment" or name == "width" or name == "height" then
+                    if
+                        name == "text"
+                        or name == "size"
+                        or name == "font"
+                        or name == "alignment"
+                        or name == "width"
+                        or name == "height"
+                    then
                         redraw()
                     elseif name == "visible" then
                         redraw()
@@ -439,7 +531,9 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 end)
                 function textComponent:setSize(newSize)
                     self("width"):SetFloat(newSize.X)
-                    if newSize.Y > 0 then self("height"):SetFloat(newSize.Y) end
+                    if newSize.Y > 0 then
+                        self("height"):SetFloat(newSize.Y)
+                    end
                 end
                 w = w or 180
                 h = h or 30
@@ -521,10 +615,14 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                         button.Visible = button.Active
                     end
                 end)
-                function component:setSize(newSize) button.Size = UDim2.fromOffset(newSize.X, newSize.Y) end
+                function component:setSize(newSize)
+                    button.Size = UDim2.fromOffset(newSize.X, newSize.Y)
+                end
                 if action or hasEvent then
                     button.Activated:Connect(function()
-                        if not button.Active then return end
+                        if not button.Active then
+                            return
+                        end
                         if action then
                             action(context, key, component)
                         else
@@ -671,12 +769,16 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
             end,
             print = function() end,
             Vector2 = Vector2.new,
-            playSoundFx = function(path) soundEngine:play(path) end,
+            playSoundFx = function(path)
+                soundEngine:play(path)
+            end,
             lua_sys = {
                 MenuTextComponent_TEXT_LEFT_ALIGNED = 0,
                 MenuTextComponent_TEXT_HCENTER_ALIGNED = 1,
                 MenuTextComponent_TEXT_RIGHT_ALIGNED = 2,
-                playMP3 = function(path) soundEngine:play(path:match("%.[%w]+$") and path or path .. ".mp3", true) end,
+                playMP3 = function(path)
+                    soundEngine:play(path:match("%.[%w]+$") and path or path .. ".mp3", true)
+                end,
             },
             math = {
                 floor = math.floor,

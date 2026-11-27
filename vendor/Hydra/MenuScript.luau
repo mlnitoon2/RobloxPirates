@@ -6,6 +6,7 @@ local MAX_STEPS = 4096
 local MAX_LOOP_ITERATIONS = 512
 
 -- Split statements only outside quotes, comments, and argument lists.
+
 local function statements(source)
     local result, buffer = {}, {}
     local quote, depth = nil, 0
@@ -14,7 +15,9 @@ local function statements(source)
     local function emit()
         local line = table.concat(buffer):match("^%s*(.-)%s*$")
         table.clear(buffer)
-        if line ~= "" then table.insert(result, line) end
+        if line ~= "" then
+            table.insert(result, line)
+        end
     end
 
     while index <= #source do
@@ -68,7 +71,12 @@ local function parse(lines)
 
         while index <= #lines do
             local line = lines[index]
-            if line == "end" or line == "else" or line:match("^elseif%s") or line:match("^until%s") then
+            if
+                line == "end"
+                or line == "else"
+                or line:match("^elseif%s")
+                or line:match("^until%s")
+            then
                 break
             end
             index += 1
@@ -78,11 +86,23 @@ local function parse(lines)
             local variable, bounds = line:match("^for%s+([%a_][%w_]*)%s*=%s*(.-)%s+do$")
 
             if inlineCondition then
-                table.insert(nodes, { kind = "if", branches = {{ condition = inlineCondition, body = {{ kind = "statement", line = inlineStatement }} }} })
+                table.insert(
+                    nodes,
+                    {
+                        kind = "if",
+                        branches = {
+                            {
+                                condition = inlineCondition,
+                                body = { { kind = "statement", line = inlineStatement } },
+                            },
+                        },
+                    }
+                )
             elseif condition then
-                local branches = {{ condition = condition, body = parseBlock() }}
+                local branches = { { condition = condition, body = parseBlock() } }
                 while lines[index] and lines[index]:match("^elseif%s") do
-                    local nextCondition = assert(lines[index]:match("^elseif%s+(.+)%s+then$"), "Invalid elseif")
+                    local nextCondition =
+                        assert(lines[index]:match("^elseif%s+(.+)%s+then$"), "Invalid elseif")
                     index += 1
                     table.insert(branches, { condition = nextCondition, body = parseBlock() })
                 end
@@ -95,19 +115,46 @@ local function parse(lines)
                 table.insert(nodes, { kind = "if", branches = branches })
             elseif variable then
                 local first, last, step = bounds:match("^(.-),%s*(.-),%s*(.+)$")
-                if not first then first, last = bounds:match("^(.-),%s*(.+)$") end
+                if not first then
+                    first, last = bounds:match("^(.-),%s*(.+)$")
+                end
                 assert(first and last, "Invalid numeric for")
                 local body = parseBlock()
                 assert(lines[index] == "end", "Unclosed loop")
                 index += 1
-                table.insert(nodes, { kind = "for", variable = variable, first = first, last = last, step = step or "1", body = body })
-            elseif line:match("^for%s") or line:match("^while%s") or line:match("^function%s") or line:match("^local%s+function%s") or line == "do" or line == "repeat" then
+                table.insert(
+                    nodes,
+                    {
+                        kind = "for",
+                        variable = variable,
+                        first = first,
+                        last = last,
+                        step = step or "1",
+                        body = body,
+                    }
+                )
+            elseif
+                line:match("^for%s")
+                or line:match("^while%s")
+                or line:match("^function%s")
+                or line:match("^local%s+function%s")
+                or line == "do"
+                or line == "repeat"
+            then
                 -- Skip unsupported blocks as a whole, never execute their body.
                 local nesting = 1
                 while index <= #lines and nesting > 0 do
                     local nextLine = lines[index]
                     index += 1
-                    if nextLine:match("^if%s+.+%s+then$") or nextLine:match("^for%s") or nextLine:match("^while%s") or nextLine:match("^function%s") or nextLine:match("^local%s+function%s") or nextLine == "do" or nextLine == "repeat" then
+                    if
+                        nextLine:match("^if%s+.+%s+then$")
+                        or nextLine:match("^for%s")
+                        or nextLine:match("^while%s")
+                        or nextLine:match("^function%s")
+                        or nextLine:match("^local%s+function%s")
+                        or nextLine == "do"
+                        or nextLine == "repeat"
+                    then
                         nesting += 1
                     elseif nextLine == "end" or nextLine:match("^until%s") then
                         nesting -= 1
@@ -133,7 +180,9 @@ function MenuScript.run(source, environment)
 
     local function evaluate(expression)
         local value, err = Expression.evaluate(expression, environment)
-        if err then table.insert(unsupported, expression) end
+        if err then
+            table.insert(unsupported, expression)
+        end
         return value, err
     end
 
@@ -146,13 +195,24 @@ function MenuScript.run(source, environment)
                 for _, branch in node.branches do
                     if not branch.condition or evaluate(branch.condition) then
                         local control = execute(branch.body)
-                        if control then return control end
+                        if control then
+                            return control
+                        end
                         break
                     end
                 end
             elseif node.kind == "for" then
-                local first, last, step = evaluate(node.first), evaluate(node.last), evaluate(node.step)
-                if type(first) ~= "number" or type(last) ~= "number" or type(step) ~= "number" or step == 0 or first ~= first or last ~= last or step ~= step then
+                local first, last, step =
+                    evaluate(node.first), evaluate(node.last), evaluate(node.step)
+                if
+                    type(first) ~= "number"
+                    or type(last) ~= "number"
+                    or type(step) ~= "number"
+                    or step == 0
+                    or first ~= first
+                    or last ~= last
+                    or step ~= step
+                then
                     table.insert(unsupported, "Invalid numeric for bounds")
                     continue
                 end
@@ -162,23 +222,36 @@ function MenuScript.run(source, environment)
                 for value = first, last, step do
                     environment[node.variable] = value
                     local control = execute(node.body)
-                    if control == "return" then environment[node.variable] = previous; return control end
-                    if control == "break" then break end
+                    if control == "return" then
+                        environment[node.variable] = previous
+                        return control
+                    end
+                    if control == "break" then
+                        break
+                    end
                 end
                 environment[node.variable] = previous
             elseif node.kind == "unsupported" then
                 table.insert(unsupported, node.line)
             else
                 local line = node.line
-                if line == "break" then return "break" end
-                if line == "return" or line:match("^return%s") then return "return" end
+                if line == "break" then
+                    return "break"
+                end
+                if line == "return" or line:match("^return%s") then
+                    return "return"
+                end
 
                 local name, expression = line:match("^local%s+([%a_][%w_]*)%s*=%s*(.+)$")
-                if not name then name, expression = line:match("^([%a_][%w_]*)%s*=%s*([^=].*)$") end
+                if not name then
+                    name, expression = line:match("^([%a_][%w_]*)%s*=%s*([^=].*)$")
+                end
 
                 if name then
                     local value, err = evaluate(expression)
-                    if not err then environment[name] = value end
+                    if not err then
+                        environment[name] = value
+                    end
                 else
                     evaluate(line)
                 end
@@ -189,7 +262,9 @@ function MenuScript.run(source, environment)
     local success, err = pcall(function()
         execute(parse(statements(source or "")))
     end)
-    if not success then table.insert(unsupported, tostring(err)) end
+    if not success then
+        table.insert(unsupported, tostring(err))
+    end
 
     return unsupported
 end

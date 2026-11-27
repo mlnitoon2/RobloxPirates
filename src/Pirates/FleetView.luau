@@ -5,17 +5,14 @@ local FleetView = {}
 FleetView.__index = FleetView
 
 function FleetView.new(parent, resources, catalogue)
-    return setmetatable(
-        {
-            parent = parent,
-            resources = resources,
-            catalogue = catalogue,
-            rafts = {},
-            renderers = {},
-            debug = {},
-        },
-        FleetView
-    )
+    return setmetatable({
+        parent = parent,
+        resources = resources,
+        catalogue = catalogue,
+        rafts = {},
+        renderers = {},
+        debug = {},
+    }, FleetView)
 end
 
 function FleetView:load(data)

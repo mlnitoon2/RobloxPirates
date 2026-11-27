@@ -2,15 +2,12 @@ local OceanView = {}
 OceanView.__index = OceanView
 
 function OceanView.new(unit)
-    return setmetatable(
-        {
-            unit = unit or 24,
-            offset = Vector2.new(3, 3),
-            position = Vector2.new(320, 185),
-            zoom = 1,
-        },
-        OceanView
-    )
+    return setmetatable({
+        unit = unit or 24,
+        offset = Vector2.new(3, 3),
+        position = Vector2.new(320, 185),
+        zoom = 1,
+    }, OceanView)
 end
 
 function OceanView:ConvertToView(w)

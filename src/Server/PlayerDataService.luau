@@ -91,12 +91,27 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
         if command == "ping_sonar" then
             local infos = {}
             for _, otherPlayer in Players:GetPlayers() do
-                if otherPlayer == player then continue end
+                if otherPlayer == player then
+                    continue
+                end
                 local otherProfile = PlayerDataService.getProfile(otherPlayer)
                 if otherProfile and otherProfile.world.zone == updatedProfile.world.zone then
                     local battlePoints = 0
-                    for _, raft in otherProfile.rafts do battlePoints += raft.current_bp end
-                    table.insert(infos, { user_id = otherPlayer.UserId, display_name = otherPlayer.DisplayName, zone = otherProfile.world.zone, map_x = otherProfile.world.x, map_y = otherProfile.world.y, safe = otherProfile.world.safe and 1 or 0, battle_points = battlePoints })
+                    for _, raft in otherProfile.rafts do
+                        battlePoints += raft.current_bp
+                    end
+                    table.insert(
+                        infos,
+                        {
+                            user_id = otherPlayer.UserId,
+                            display_name = otherPlayer.DisplayName,
+                            zone = otherProfile.world.zone,
+                            map_x = otherProfile.world.x,
+                            map_y = otherProfile.world.y,
+                            safe = otherProfile.world.safe and 1 or 0,
+                            battle_points = battlePoints,
+                        }
+                    )
                 end
             end
             result.infos = infos
@@ -117,7 +132,11 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
 end
 
 function PlayerDataService.tryLockBattle(player: Player): boolean
-    if busyPlayers[player] or battleLockedPlayers[player] or not PlayerDataService.isReady(player) then
+    if
+        busyPlayers[player]
+        or battleLockedPlayers[player]
+        or not PlayerDataService.isReady(player)
+    then
         return false
     end
     battleLockedPlayers[player] = true
@@ -129,15 +148,21 @@ function PlayerDataService.setBattleLocked(player: Player, locked: boolean)
 end
 
 function PlayerDataService.grantBattleReward(player: Player, goldAmount: number): boolean
-    if busyPlayers[player] or not battleLockedPlayers[player] then return false end
+    if busyPlayers[player] or not battleLockedPlayers[player] then
+        return false
+    end
 
     busyPlayers[player] = true
     local success, result = pcall(function()
         local profile = PlayerDataService.getProfile(player)
-        if not profile then return false end
+        if not profile then
+            return false
+        end
         local updatedProfile = PlayerState.Clone(profile, true)
         local balance = updatedProfile.materials["4"] or 0
-        if balance + goldAmount > 2147483647 then return false end
+        if balance + goldAmount > 2147483647 then
+            return false
+        end
         updatedProfile.materials["4"] = balance + goldAmount
         updatedProfile.revision += 1
         return PlayerState.Set(player, "Pirates", updatedProfile) == true

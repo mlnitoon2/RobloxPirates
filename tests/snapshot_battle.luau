@@ -1,19 +1,59 @@
 local BattleRules = require("../src/Server/BattleRules")
-local own = { display_name = "Own", rafts = {{user_raft_id=1,current_bp=100,state=0,components={}}} }
-local enemy = { display_name = "Enemy", rafts = {{user_raft_id=1,current_bp=50,state=0,components={}}} }
+local own =
+    { display_name = "Own", rafts = { { user_raft_id = 1, current_bp = 100, state = 0, components = {} } } }
+local enemy = {
+    display_name = "Enemy",
+    rafts = { { user_raft_id = 1, current_bp = 50, state = 0, components = {} } },
+}
 local battle = BattleRules.new(own, enemy, true)
-local function roll() return 6 end
-assert(not BattleRules.apply(battle,"gs_battle_select_raft",{sync_counter=0,attack_raft=1,defend_raft=1000001},roll))
-assert(BattleRules.apply(battle,"gs_battle_position",{sync_counter=0,attack_x=0,attack_y=0},roll))
-assert(BattleRules.apply(battle,"gs_battle_select_raft",{sync_counter=1,attack_raft=1,defend_raft=1000001},roll))
-assert(not BattleRules.apply(battle,"gs_battle_attack",{sync_counter=2,attack_dice=2},roll))
-assert(BattleRules.apply(battle,"gs_battle_client_ready",{sync_counter=2},roll))
-local index=0
-local function fixedRoll() index+=1;return index%2==1 and 6 or 1 end
-local accepted, packets = BattleRules.apply(battle,"gs_battle_attack",{sync_counter=2,attack_dice=1},fixedRoll)
-assert(accepted and packets[2].command=="gs_battle_over" and battle.won)
-assert(enemy.rafts[1].current_bp==50)
-assert(not BattleRules.apply(battle,"gs_battle_attack",{sync_counter=2,attack_dice=1},fixedRoll))
-local ok,_,finish=BattleRules.apply(battle,"gs_battle_plunder",{},roll)
-assert(ok and finish=="plunder")
+local function roll()
+    return 6
+end
+assert(
+    not BattleRules.apply(
+        battle,
+        "gs_battle_select_raft",
+        { sync_counter = 0, attack_raft = 1, defend_raft = 1000001 },
+        roll
+    )
+)
+assert(
+    BattleRules.apply(
+        battle,
+        "gs_battle_position",
+        { sync_counter = 0, attack_x = 0, attack_y = 0 },
+        roll
+    )
+)
+assert(
+    BattleRules.apply(
+        battle,
+        "gs_battle_select_raft",
+        { sync_counter = 1, attack_raft = 1, defend_raft = 1000001 },
+        roll
+    )
+)
+assert(
+    not BattleRules.apply(battle, "gs_battle_attack", { sync_counter = 2, attack_dice = 2 }, roll)
+)
+assert(BattleRules.apply(battle, "gs_battle_client_ready", { sync_counter = 2 }, roll))
+local index = 0
+local function fixedRoll()
+    index += 1
+    return index % 2 == 1 and 6 or 1
+end
+local accepted, packets =
+    BattleRules.apply(battle, "gs_battle_attack", { sync_counter = 2, attack_dice = 1 }, fixedRoll)
+assert(accepted and packets[2].command == "gs_battle_over" and battle.won)
+assert(enemy.rafts[1].current_bp == 50)
+assert(
+    not BattleRules.apply(
+        battle,
+        "gs_battle_attack",
+        { sync_counter = 2, attack_dice = 1 },
+        fixedRoll
+    )
+)
+local ok, _, finish = BattleRules.apply(battle, "gs_battle_plunder", {}, roll)
+assert(ok and finish == "plunder")
 print("Snapshot battle rules passed")

@@ -103,7 +103,9 @@ end
 
 function GameClient:requestBattle(command, parameters)
     local remote = ReplicatedStorage:FindFirstChild("BattleRequest")
-    if not remote then return false, "Battle service unavailable" end
+    if not remote then
+        return false, "Battle service unavailable"
+    end
 
     local success, response = pcall(function()
         return remote:InvokeServer(command, parameters)
@@ -123,7 +125,9 @@ function GameClient:requestBattle(command, parameters)
         self:handleBattleData(packet.command, packet.data)
     end
 
-    if self.battle.phase == "Idle" then self.nativeBattle = false end
+    if self.battle.phase == "Idle" then
+        self.nativeBattle = false
+    end
     return true, response.opponents
 end
 
@@ -131,7 +135,9 @@ function GameClient:startSnapshotBattle(userId, ownProfile)
     self.player:initWithProfile(ownProfile)
     self.nativeBattle = true
     local success, message = self:requestBattle("start_battle", { opponentUserId = userId })
-    if not success then self.nativeBattle = false end
+    if not success then
+        self.nativeBattle = false
+    end
     return success, message
 end
 

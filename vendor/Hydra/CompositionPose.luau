@@ -155,16 +155,13 @@ function Pose.draws(comp, group, time)
                         visit(child, ct, p.matrix, p.opacity, depth + 1, instancePath .. "/" .. i)
                     end
                 elseif l.type == 4 or l.type == 5 or string.match(l.name, "%.psi$") then
-                    table.insert(
-                        effects,
-                        {
-                            layer = l,
-                            matrix = p.matrix,
-                            opacity = p.opacity,
-                            time = t,
-                            key = instancePath .. ":" .. i,
-                        }
-                    )
+                    table.insert(effects, {
+                        layer = l,
+                        matrix = p.matrix,
+                        opacity = p.opacity,
+                        time = t,
+                        key = instancePath .. ":" .. i,
+                    })
                 elseif
                     l.type ~= 4
                     and l.type ~= 5

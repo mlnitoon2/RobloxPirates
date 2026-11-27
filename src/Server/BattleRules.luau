@@ -2,7 +2,11 @@
 local BattleRules = {}
 
 local function integer(value, minimum, maximum)
-    return type(value) == "number" and value == value and value >= minimum and value <= maximum and value % 1 == 0
+    return type(value) == "number"
+        and value == value
+        and value >= minimum
+        and value <= maximum
+        and value % 1 == 0
 end
 
 local function findRaft(rafts, id)
@@ -49,18 +53,25 @@ end
 function BattleRules.startPackets(battle)
     return {
         packet("gs_start_battle", { attacker = battle.attacker }),
-        packet("gs_opponent", { player_object = { display_name = battle.opponentName, rafts = battle.opponentRafts } }),
+        packet(
+            "gs_opponent",
+            { player_object = { display_name = battle.opponentName, rafts = battle.opponentRafts } }
+        ),
     }
 end
 
 function BattleRules.apply(battle, command, parameters, rollDice)
     if command == "gs_battle_retreat" then
-        if battle.phase == "over" then return false, "Collect battle result first" end
+        if battle.phase == "over" then
+            return false, "Collect battle result first"
+        end
         return true, { packet(command) }, "end"
     end
 
     if command == "gs_battle_plunder" then
-        if battle.phase ~= "over" then return false, "Battle is not over" end
+        if battle.phase ~= "over" then
+            return false, "Battle is not over"
+        end
         return true, { packet(command) }, "plunder"
     end
 
@@ -79,7 +90,10 @@ function BattleRules.apply(battle, command, parameters, rollDice)
         end
 
         battle.positioned = true
-        local response = packet(command, { sync_counter = battle.sync, attack_position_okay = true, attack_x = x, attack_y = y })
+        local response = packet(
+            command,
+            { sync_counter = battle.sync, attack_position_okay = true, attack_x = x, attack_y = y }
+        )
         battle.sync += 1
         return true, { response }
     elseif command == "gs_battle_select_raft" then
@@ -101,7 +115,14 @@ function BattleRules.apply(battle, command, parameters, rollDice)
         battle.phase = "fight"
         battle.ready = false
 
-        local response = packet(command, { sync_counter = battle.sync, attack_raft = parameters.attack_raft, defend_raft = parameters.defend_raft })
+        local response = packet(
+            command,
+            {
+                sync_counter = battle.sync,
+                attack_raft = parameters.attack_raft,
+                defend_raft = parameters.defend_raft,
+            }
+        )
         battle.sync += 1
         return true, { response }
     elseif command == "gs_battle_client_ready" then
@@ -112,7 +133,11 @@ function BattleRules.apply(battle, command, parameters, rollDice)
         battle.ready = true
         return true, { packet(command, { sync_counter = battle.sync }) }
     elseif command == "gs_battle_attack" or command == "gs_battle_defend" then
-        if battle.phase ~= "fight" or not battle.ready or battle.attacker ~= (command == "gs_battle_attack") then
+        if
+            battle.phase ~= "fight"
+            or not battle.ready
+            or battle.attacker ~= (command == "gs_battle_attack")
+        then
             return false, "Invalid battle stance"
         end
 
@@ -126,13 +151,18 @@ function BattleRules.apply(battle, command, parameters, rollDice)
 
         for index = 1, count do
             local attackRoll, defenseRoll = rollDice(), rollDice()
-            damage += math.max(0, battle.attacker and attackRoll - defenseRoll or defenseRoll - attackRoll)
+            damage += math.max(
+                0,
+                battle.attacker and attackRoll - defenseRoll or defenseRoll - attackRoll
+            )
             results[index] = { attack_roll = attackRoll, defense_roll = defenseRoll }
         end
 
         local target = battle.opponentRaft
         target.current_bp = math.max(0, target.current_bp - math.max(1, damage) * 10)
-        if target.current_bp == 0 then target.state = 2 end
+        if target.current_bp == 0 then
+            target.state = 2
+        end
 
         results[1].target_raft = {
             user_raft_id = target.user_raft_id,

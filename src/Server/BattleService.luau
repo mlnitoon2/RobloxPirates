@@ -17,13 +17,19 @@ local cooldowns = {}
 local random = Random.new()
 
 local function validParameters(parameters)
-    if type(parameters) ~= "table" then return false end
+    if type(parameters) ~= "table" then
+        return false
+    end
     local count = 0
     for key, value in parameters do
         count += 1
-        if count > 8 or type(key) ~= "string" or #key > 40 then return false end
+        if count > 8 or type(key) ~= "string" or #key > 40 then
+            return false
+        end
         if type(value) == "number" then
-            if value ~= value or math.abs(value) == math.huge or value % 1 ~= 0 then return false end
+            if value ~= value or math.abs(value) == math.huge or value % 1 ~= 0 then
+                return false
+            end
         elseif type(value) ~= "boolean" then
             return false
         end
@@ -35,20 +41,39 @@ local function getOpponents(player)
     local profile = PlayerDataService.getProfile(player)
     local opponents = {}
 
-    if not profile then return opponents end
+    if not profile then
+        return opponents
+    end
 
     for _, opponent in Players:GetPlayers() do
-        if opponent == player or not RequestService.isAuthenticated(opponent) then continue end
+        if opponent == player or not RequestService.isAuthenticated(opponent) then
+            continue
+        end
         local opponentProfile = PlayerDataService.getProfile(opponent)
-        if not opponentProfile or opponentProfile.world.zone ~= profile.world.zone or opponentProfile.world.safe then continue end
+        if
+            not opponentProfile
+            or opponentProfile.world.zone ~= profile.world.zone
+            or opponentProfile.world.safe
+        then
+            continue
+        end
 
         local battlePoints = 0
         for _, raft in opponentProfile.rafts do
-            if raft.state == 0 then battlePoints += raft.current_bp end
+            if raft.state == 0 then
+                battlePoints += raft.current_bp
+            end
         end
 
         if battlePoints > 0 then
-            table.insert(opponents, { userId = opponent.UserId, displayName = opponent.DisplayName, battlePoints = battlePoints })
+            table.insert(
+                opponents,
+                {
+                    userId = opponent.UserId,
+                    displayName = opponent.DisplayName,
+                    battlePoints = battlePoints,
+                }
+            )
         end
     end
 
@@ -56,8 +81,12 @@ local function getOpponents(player)
 end
 
 local function startBattle(player, opponentUserId)
-    if battles[player] then return { success = false, message = "Battle already active" } end
-    if (cooldowns[player] or 0) > os.clock() then return { success = false, message = "Battle cooldown active" } end
+    if battles[player] then
+        return { success = false, message = "Battle already active" }
+    end
+    if (cooldowns[player] or 0) > os.clock() then
+        return { success = false, message = "Battle cooldown active" }
+    end
 
     local ownProfile = PlayerDataService.getProfile(player)
     if not ownProfile or ownProfile.world.safe then
@@ -66,15 +95,26 @@ local function startBattle(player, opponentUserId)
 
     local found = false
     for _, opponent in getOpponents(player) do
-        if opponent.userId == opponentUserId then found = true; break end
+        if opponent.userId == opponentUserId then
+            found = true
+            break
+        end
     end
-    if not found then return { success = false, message = "Opponent unavailable" } end
+    if not found then
+        return { success = false, message = "Opponent unavailable" }
+    end
 
     local opponent = Players:GetPlayerByUserId(opponentUserId)
     local opponentProfile = opponent and PlayerDataService.getProfile(opponent)
-    if not opponentProfile then return { success = false, message = "Opponent unavailable" } end
+    if not opponentProfile then
+        return { success = false, message = "Opponent unavailable" }
+    end
 
-    local battle = BattleRules.new(PlayerState.Clone(ownProfile, true), PlayerState.Clone(opponentProfile, true), true)
+    local battle = BattleRules.new(
+        PlayerState.Clone(ownProfile, true),
+        PlayerState.Clone(opponentProfile, true),
+        true
+    )
     battle.expiresAt = os.clock() + BATTLE_TIMEOUT
     battle.nextRollAt = 0
     if not PlayerDataService.tryLockBattle(player) then
@@ -91,7 +131,9 @@ local function clearBattle(player)
 end
 
 local function process(player, command, parameters)
-    if command == "list_opponents" then return { success = true, opponents = getOpponents(player) } end
+    if command == "list_opponents" then
+        return { success = true, opponents = getOpponents(player) }
+    end
     if command == "start_battle" then
         if type(parameters.opponentUserId) ~= "number" or parameters.opponentUserId <= 0 then
             return { success = false, message = "Invalid opponent" }
@@ -116,14 +158,18 @@ local function process(player, command, parameters)
         return random:NextInteger(1, 6)
     end)
 
-    if not accepted then return { success = false, message = packets } end
+    if not accepted then
+        return { success = false, message = packets }
+    end
 
     if command == "gs_battle_attack" or command == "gs_battle_defend" then
         battle.nextRollAt = os.clock() + 2.5
     end
 
     if completion == "plunder" then
-        if os.clock() < battle.nextRollAt then return { success = false, message = "Wait for dice playback" } end
+        if os.clock() < battle.nextRollAt then
+            return { success = false, message = "Wait for dice playback" }
+        end
         if battle.won and not PlayerDataService.grantBattleReward(player, 25) then
             return { success = false, message = "Unable to collect reward" }
         end
@@ -145,7 +191,12 @@ function BattleService.start()
         if not RequestService.isAuthenticated(player) or not RequestService.allow(player) then
             return { success = false, message = "Not authenticated or rate limited" }
         end
-        if type(command) ~= "string" or #command > 64 or not validParameters(parameters) or busyPlayers[player] then
+        if
+            type(command) ~= "string"
+            or #command > 64
+            or not validParameters(parameters)
+            or busyPlayers[player]
+        then
             return { success = false, message = "Invalid battle request" }
         end
 
@@ -164,7 +215,9 @@ function BattleService.start()
     task.spawn(function()
         while task.wait(15) do
             for player, battle in battles do
-                if not busyPlayers[player] and os.clock() > battle.expiresAt then clearBattle(player) end
+                if not busyPlayers[player] and os.clock() > battle.expiresAt then
+                    clearBattle(player)
+                end
             end
         end
     end)

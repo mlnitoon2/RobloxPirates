@@ -33,15 +33,24 @@ function TitleView.mount(parent, resources, onLogin)
     local titleCell = resources:raw("gfx/menu/title_raft_pirates.png")
     local buttonCell = resources:cell("xml_resources/rp_menu.xml", "btn_set_sail")
 
-    if definition and titleCell.w > 0 and resources:image(titleCell.image) ~= ""
-        and buttonCell and resources:image(buttonCell.image) ~= "" then
+    if
+        definition
+        and titleCell.w > 0
+        and resources:image(titleCell.image) ~= ""
+        and buttonCell
+        and resources:image(buttonCell.image) ~= ""
+    then
         local success, context = pcall(Hydra.MenuRedux.mount, root, resources, definition, {
             ["topElement/Start"] = start,
             Start = start,
             environment = {
                 game = {
-                    versionNumber = function() return "Roblox port" end,
-                    getPlayerBBBId = function() return tostring(Players.LocalPlayer.UserId) end,
+                    versionNumber = function()
+                        return "Roblox port"
+                    end,
+                    getPlayerBBBId = function()
+                        return tostring(Players.LocalPlayer.UserId)
+                    end,
                 },
             },
         }, 640, 400)
@@ -51,7 +60,11 @@ function TitleView.mount(parent, resources, onLogin)
             local startComponent = context:GetComponent("topElement/Start", "Touch")
             local spriteComponent = context:GetComponent("topElement/Start", "UpSprite")
 
-            if not startComponent or not spriteComponent or spriteComponent("width"):GetInt() <= 0 then
+            if
+                not startComponent
+                or not spriteComponent
+                or spriteComponent("width"):GetInt() <= 0
+            then
                 menuContext:destroy()
                 menuContext = nil
             end

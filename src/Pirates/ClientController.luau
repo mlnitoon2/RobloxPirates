@@ -65,7 +65,9 @@ function ClientController.start(ownerScript: LocalScript)
             "BP %d  |  Gold %d  |  %s",
             battlePoints,
             playerProfile.data.materials["4"] or 0,
-            buildMode == "Build" and (selectedDefinition and selectedDefinition.name or "Select blueprint") or buildMode
+            buildMode == "Build"
+                    and (selectedDefinition and selectedDefinition.name or "Select blueprint")
+                or buildMode
         )
     end
 
@@ -124,7 +126,8 @@ function ClientController.start(ownerScript: LocalScript)
         fleet = FleetView.new(board, resources, catalogue)
         fleet:load(playerProfile.data)
         local ownedBlueprints = catalogue:owned(playerProfile.data)
-        selectedDefinition = ownedBlueprints[1] and catalogue.objects[ownedBlueprints[1].object_id] or nil
+        selectedDefinition = ownedBlueprints[1] and catalogue.objects[ownedBlueprints[1].object_id]
+            or nil
         statusLabel = Widgets.text(scene, "HUD", "", 70, 10, 500, 28, 240)
         local function panel(kind)
             if overlay or dive or battleOverlay then
@@ -206,7 +209,9 @@ function ClientController.start(ownerScript: LocalScript)
         })
         Widgets.text(scene, "Hint", "Tap to build or select • Drag to pan", 12, 311, 480, 24, 240)
         Widgets.button(scene, "Battle", "Battle", 500, 309, 130, 30, function()
-            if overlay or dive or battleOverlay then return end
+            if overlay or dive or battleOverlay then
+                return
+            end
             local restore = hideScene()
             overlay = BattleLobby.open(scene, gameClient, playerProfile, function()
                 overlay = nil
@@ -309,7 +314,15 @@ function ClientController.start(ownerScript: LocalScript)
         end
         local d = dragGesture
         dragGesture = nil
-        if not fleet or dive or overlay or battleOverlay or d.moved or d.panOnly or playerProfile.busy then
+        if
+            not fleet
+            or dive
+            or overlay
+            or battleOverlay
+            or d.moved
+            or d.panOnly
+            or playerProfile.busy
+        then
             return
         end
         local r, p, id = fleet:hit(ocean:ScreenToWorld(d.start))
@@ -322,7 +335,12 @@ function ClientController.start(ownerScript: LocalScript)
             elseif selectedDefinition.type == 1 and r then
                 request(
                     "gs_build_add",
-                    { parent_id = r.id, object_id = selectedDefinition.id, pos_x = p.X, pos_y = p.Y }
+                    {
+                        parent_id = r.id,
+                        object_id = selectedDefinition.id,
+                        pos_x = p.X,
+                        pos_y = p.Y,
+                    }
                 )
             end
         elseif buildMode == "Move" and r then
@@ -342,7 +360,13 @@ function ClientController.start(ownerScript: LocalScript)
                 statusLabel.Text = "Select destination"
             end
         elseif
-            r and (buildMode == "Remove" or buildMode == "Repair" or buildMode == "Complete" or buildMode == "Clock")
+            r
+            and (
+                buildMode == "Remove"
+                or buildMode == "Repair"
+                or buildMode == "Complete"
+                or buildMode == "Clock"
+            )
         then
             local commands = {
                 Remove = "gs_build_remove",

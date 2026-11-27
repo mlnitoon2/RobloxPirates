@@ -2,6 +2,7 @@ local NineSlice = {}
 NineSlice.__index = NineSlice
 
 -- Explicit atlas rectangles avoid Roblox SliceCenter interpreting the full texture.
+
 function NineSlice.new(parent, resources, cell, border, width, height, zIndex)
     local frame = Instance.new("Frame")
     frame.Name = "NineSlice"
@@ -54,7 +55,9 @@ function NineSlice:resize(width, height)
     self.gui.Size = UDim2.fromOffset(self.width, self.height)
 
     local cell, border = self.cell, self.border
-    if not cell or cell.w <= 0 or cell.h <= 0 then return end
+    if not cell or cell.w <= 0 or cell.h <= 0 then
+        return
+    end
 
     local left = math.clamp(border.left or 0, 0, cell.w)
     local right = math.clamp(border.right or 0, 0, cell.w - left)
@@ -66,8 +69,10 @@ function NineSlice:resize(width, height)
 
     local sourceX = { 0, left, cell.w - right, cell.w }
     local sourceY = { 0, top, cell.h - bottom, cell.h }
-    local destinationX = { 0, left * horizontalScale, self.width - right * horizontalScale, self.width }
-    local destinationY = { 0, top * verticalScale, self.height - bottom * verticalScale, self.height }
+    local destinationX =
+        { 0, left * horizontalScale, self.width - right * horizontalScale, self.width }
+    local destinationY =
+        { 0, top * verticalScale, self.height - bottom * verticalScale, self.height }
 
     for row = 1, 3 do
         for column = 1, 3 do
@@ -79,11 +84,15 @@ function NineSlice:resize(width, height)
 
             piece.Image = self.image
             piece.ImageColor3 = self.tint
-            piece.ImageRectOffset = Vector2.new((cell.x or 0) + sourceX[column], (cell.y or 0) + sourceY[row])
+            piece.ImageRectOffset =
+                Vector2.new((cell.x or 0) + sourceX[column], (cell.y or 0) + sourceY[row])
             piece.ImageRectSize = Vector2.new(sourceWidth, sourceHeight)
             piece.Position = UDim2.fromOffset(destinationX[column], destinationY[row])
             piece.Size = UDim2.fromOffset(pieceWidth, pieceHeight)
-            piece.Visible = sourceWidth > 0 and sourceHeight > 0 and pieceWidth > 0 and pieceHeight > 0
+            piece.Visible = sourceWidth > 0
+                and sourceHeight > 0
+                and pieceWidth > 0
+                and pieceHeight > 0
         end
     end
 end
@@ -95,7 +104,9 @@ end
 
 function NineSlice:setColor(color)
     self.tint = color
-    for _, piece in self.pieces do piece.ImageColor3 = color end
+    for _, piece in self.pieces do
+        piece.ImageColor3 = color
+    end
 end
 
 function NineSlice:destroy()

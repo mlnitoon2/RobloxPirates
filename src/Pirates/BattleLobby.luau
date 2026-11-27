@@ -3,10 +3,20 @@ local Widgets = require(script.Parent.Widgets)
 local BattleLobby = {}
 
 function BattleLobby.open(parent, gameClient, playerProfile, onClose)
-    local frame = Widgets.frame(parent, "BattleLobby", 0, 0, 640, 400, Color3.fromRGB(16, 43, 62), 200)
+    local frame =
+        Widgets.frame(parent, "BattleLobby", 0, 0, 640, 400, Color3.fromRGB(16, 43, 62), 200)
     local title = Widgets.text(frame, "Title", "Nearby pirates", 0, 8, 640, 35, 240)
     title.TextSize = 20
-    local status = Widgets.text(frame, "Status", "Battles use a snapshot of another player's raft.", 15, 46, 610, 26, 240)
+    local status = Widgets.text(
+        frame,
+        "Status",
+        "Battles use a snapshot of another player's raft.",
+        15,
+        46,
+        610,
+        26,
+        240
+    )
     local list = Instance.new("ScrollingFrame")
     list.BackgroundTransparency = 1
     list.Size = UDim2.fromOffset(600, 260)
@@ -17,35 +27,61 @@ function BattleLobby.open(parent, gameClient, playerProfile, onClose)
     local busy = false
 
     local function close()
-        if closed then return end
+        if closed then
+            return
+        end
         closed = true
         frame:Destroy()
         onClose()
     end
 
     local function refresh()
-        if busy or closed then return end
+        if busy or closed then
+            return
+        end
         busy = true
         local success, opponents = gameClient:requestBattle("list_opponents", {})
         busy = false
-        if closed then return end
+        if closed then
+            return
+        end
         list:ClearAllChildren()
         if not success then
             status.Text = opponents
             return
         end
         list.CanvasSize = UDim2.fromOffset(0, #opponents * 50)
-        if #opponents == 0 then status.Text = "No eligible pirates in your zone." end
+        if #opponents == 0 then
+            status.Text = "No eligible pirates in your zone."
+        end
         for index, opponent in opponents do
             local y = (index - 1) * 50
-            Widgets.text(list, "Pirate", opponent.displayName .. " • " .. opponent.battlePoints .. " BP", 0, y, 380, 44, 240)
+            Widgets.text(
+                list,
+                "Pirate",
+                opponent.displayName .. " • " .. opponent.battlePoints .. " BP",
+                0,
+                y,
+                380,
+                44,
+                240
+            )
             Widgets.button(list, "Attack", "Attack", 420, y + 4, 150, 36, function()
-                if closed or busy then return end
+                if closed or busy then
+                    return
+                end
                 busy = true
-                local accepted, message = gameClient:startSnapshotBattle(opponent.userId, playerProfile.data)
+                local accepted, message =
+                    gameClient:startSnapshotBattle(opponent.userId, playerProfile.data)
                 busy = false
-                if closed then return end
-                if accepted then close() else status.Text = message end
+                if closed then
+                    return
+                end
+                if accepted then
+                    close()
+                else
+                    status.Text = message
+                end
             end)
         end
     end

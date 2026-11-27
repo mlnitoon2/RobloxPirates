@@ -24,17 +24,14 @@ function Canvas.new(parent, width, height)
     end
     local connection = gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
     resize()
-    return setmetatable(
-        {
-            gui = gui,
-            root = root,
-            width = width,
-            height = height,
-            scale = scale,
-            connection = connection,
-        },
-        Canvas
-    )
+    return setmetatable({
+        gui = gui,
+        root = root,
+        width = width,
+        height = height,
+        scale = scale,
+        connection = connection,
+    }, Canvas)
 end
 
 function Canvas:point(screen)
