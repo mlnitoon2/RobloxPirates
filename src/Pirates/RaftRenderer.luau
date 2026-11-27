@@ -5,17 +5,14 @@ local RaftRenderer = {}
 RaftRenderer.__index = RaftRenderer
 
 function RaftRenderer.new(parent, resources)
-    return setmetatable(
-        {
-            parent = parent,
-            resources = resources,
-            sprites = {},
-            animations = {},
-            timers = {},
-            showGrid = false,
-        },
-        RaftRenderer
-    )
+    return setmetatable({
+        parent = parent,
+        resources = resources,
+        sprites = {},
+        animations = {},
+        timers = {},
+        showGrid = false,
+    }, RaftRenderer)
 end
 
 function RaftRenderer:draw(raft, ocean)
