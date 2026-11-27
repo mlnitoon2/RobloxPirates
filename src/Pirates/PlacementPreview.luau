@@ -9,12 +9,16 @@ function PlacementPreview.new(parent, resources)
 end
 
 function PlacementPreview:hide()
-    for _, tile in self.tiles do tile.gui.Visible = false end
+    for _, tile in self.tiles do
+        tile.gui.Visible = false
+    end
 end
 
 function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredId)
     self:hide()
-    if not definition then return false end
+    if not definition then
+        return false
+    end
 
     local raft, position = fleet:hit(worldPosition)
     local valid = false
@@ -29,11 +33,15 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
         origin = position * 6
         footprint = {}
         for y = 0, 5 do
-            for x = 0, 5 do table.insert(footprint, Vector2.new(x, y)) end
+            for x = 0, 5 do
+                table.insert(footprint, Vector2.new(x, y))
+            end
         end
         for _, existing in fleet.rafts do
             local delta = existing.position / 6 - position
-            if existing.state == 0 and math.abs(delta.X) + math.abs(delta.Y) == 1 then valid = true end
+            if existing.state == 0 and math.abs(delta.X) + math.abs(delta.Y) == 1 then
+                valid = true
+            end
         end
     else
         return false
@@ -68,7 +76,9 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
 end
 
 function PlacementPreview:destroy()
-    for _, tile in self.tiles do tile.gui:Destroy() end
+    for _, tile in self.tiles do
+        tile.gui:Destroy()
+    end
     table.clear(self.tiles)
 end
 

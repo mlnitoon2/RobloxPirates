@@ -29,7 +29,9 @@ end
 
 local function namedChild(node, name)
     for _, child in node.children or {} do
-        if child.attrs and child.attrs.name == name then return child end
+        if child.attrs and child.attrs.name == name then
+            return child
+        end
     end
 end
 
@@ -39,7 +41,9 @@ end
 
 local function setVisible(context, name, componentName, visible)
     local object = component(context, name, componentName)
-    if object then object("visible"):SetInt(visible and 1 or 0) end
+    if object then
+        object("visible"):SetInt(visible and 1 or 0)
+    end
 end
 
 function Hud.mount(parent, resources, actions)
@@ -49,8 +53,14 @@ function Hud.mount(parent, resources, actions)
     local normalHud = topElement and namedChild(topElement, "NormalHud")
     local context
     local bus = Hydra.MessageBus.new()
-    local normalNames = { "QuestMenu", "MainMenu", "PirateMap", "EventNotification", "SafeFlag", "DaringMeter" }
-    local buttons = { QuestMenu = "Sprite", MainMenu = "Sprite", PirateMap = "Sprite", EventNotification = "ViewToggleSprite" }
+    local normalNames =
+        { "QuestMenu", "MainMenu", "PirateMap", "EventNotification", "SafeFlag", "DaringMeter" }
+    local buttons = {
+        QuestMenu = "Sprite",
+        MainMenu = "Sprite",
+        PirateMap = "Sprite",
+        EventNotification = "ViewToggleSprite",
+    }
     local fallbackSafety
 
     if normalHud and resources:image("gfx/menu/rp_menu.png") ~= "" then
@@ -60,12 +70,18 @@ function Hud.mount(parent, resources, actions)
         local nodes = {}
         for _, name in normalNames do
             local node = namedChild(normalHud, name)
-            if node then table.insert(nodes, node) end
+            if node then
+                table.insert(nodes, node)
+            end
         end
-        local rootNodes = {{tag = "element", attrs = {name = "NormalHud"}, children = nodes}}
+        local rootNodes = { { tag = "element", attrs = { name = "NormalHud" }, children = nodes } }
         local arrow = namedChild(topElement, "TutorialArrow")
-        if arrow then table.insert(rootNodes, arrow) end
-        local projectedDefinition = {children = {{tag = "element", attrs = {name = "topElement"}, children = rootNodes}}}
+        if arrow then
+            table.insert(rootNodes, arrow)
+        end
+        local projectedDefinition = {
+            children = { { tag = "element", attrs = { name = "topElement" }, children = rootNodes } },
+        }
 
         local bindings = {
             bus = bus,
@@ -73,25 +89,36 @@ function Hud.mount(parent, resources, actions)
             menuName = "MenuReduxElement_Root",
             environment = {
                 game = {
-                    engineReceiver = function() return bus end,
-                    MsgCheckForNewDailyQuest = function() return {name = "rp::MsgCheckForNewDailyQuest"} end,
+                    engineReceiver = function()
+                        return bus
+                    end,
+                    MsgCheckForNewDailyQuest = function()
+                        return { name = "rp::MsgCheckForNewDailyQuest" }
+                    end,
                 },
             },
         }
 
         for name in buttons do
             bindings["topElement/NormalHud/" .. name] = function()
-                if actions[name] then actions[name]() end
+                if actions[name] then
+                    actions[name]()
+                end
             end
         end
         bindings["topElement/NormalHud/SafeFlag"] = function()
-            if actions.SafeFlag then actions.SafeFlag() end
+            if actions.SafeFlag then
+                actions.SafeFlag()
+            end
         end
         bindings["topElement/NormalHud/DaringMeter"] = function()
-            if actions.DaringMeter then actions.DaringMeter() end
+            if actions.DaringMeter then
+                actions.DaringMeter()
+            end
         end
 
-        local success, mounted = pcall(Hydra.MenuRedux.mount, root, resources, projectedDefinition, bindings, 640, 400)
+        local success, mounted =
+            pcall(Hydra.MenuRedux.mount, root, resources, projectedDefinition, bindings, 640, 400)
         if success then
             context = mounted
             local usable = true
@@ -105,7 +132,10 @@ function Hud.mount(parent, resources, actions)
                 sprite("visible"):SetInt(1)
                 touch("enabled"):SetInt(1)
             end
-            if not usable then context:destroy(); context = nil end
+            if not usable then
+                context:destroy()
+                context = nil
+            end
         else
             warn("Raft Pirates HUD:", mounted)
             root:ClearAllChildren()
@@ -113,33 +143,92 @@ function Hud.mount(parent, resources, actions)
     end
 
     if not context then
-        Hud.button(root, resources, "QuestMenu", "btn_challenges", "Quests", 0, 0, 64, 48, actions.QuestMenu)
-        Hud.button(root, resources, "MainMenu", "btn_mainmenu", "Shop", -3, 349, 64, 48, actions.MainMenu)
-        Hud.button(root, resources, "PirateMap", "btn_quicktravel", "Map", 579, 354, 64, 49, actions.PirateMap)
-        Hud.button(root, resources, "EventNotification", "btn_toggle", "Grid", 492, 0, 64, 48, actions.EventNotification)
+        Hud.button(
+            root,
+            resources,
+            "QuestMenu",
+            "btn_challenges",
+            "Quests",
+            0,
+            0,
+            64,
+            48,
+            actions.QuestMenu
+        )
+        Hud.button(
+            root,
+            resources,
+            "MainMenu",
+            "btn_mainmenu",
+            "Shop",
+            -3,
+            349,
+            64,
+            48,
+            actions.MainMenu
+        )
+        Hud.button(
+            root,
+            resources,
+            "PirateMap",
+            "btn_quicktravel",
+            "Map",
+            579,
+            354,
+            64,
+            49,
+            actions.PirateMap
+        )
+        Hud.button(
+            root,
+            resources,
+            "EventNotification",
+            "btn_toggle",
+            "Grid",
+            492,
+            0,
+            64,
+            48,
+            actions.EventNotification
+        )
         fallbackSafety = Widgets.text(root, "Safety", "", 85, 0, 140, 30, 243)
     else
         setVisible(context, "EventNotification", "Sprite", false)
         local normal = context:GetElement("topElement/NormalHud")
-        if normal then normal("enabled"):SetInt(1) end
+        if normal then
+            normal("enabled"):SetInt(1)
+        end
     end
 
     local function update(profile, quest)
-        if not profile then return end
-        if fallbackSafety then fallbackSafety.Text = profile.world.safe and "Safe water" or "Open water" end
-        if not context then return end
+        if not profile then
+            return
+        end
+        if fallbackSafety then
+            fallbackSafety.Text = profile.world.safe and "Safe water" or "Open water"
+        end
+        if not context then
+            return
+        end
 
         local normal = context:GetElement("topElement/NormalHud")
-        if normal then normal("safeWater"):SetInt(profile.world.safe and 1 or 0) end
+        if normal then
+            normal("safeWater"):SetInt(profile.world.safe and 1 or 0)
+        end
         setVisible(context, "SafeFlag", "Sprite", profile.world.safe)
         setVisible(context, "QuestMenu", "IsNew", profile.quest_unread == true and quest ~= nil)
 
         local safeTouch = component(context, "SafeFlag", "Touch")
-        if safeTouch then safeTouch("enabled"):SetInt(profile.world.safe and 1 or 0) end
+        if safeTouch then
+            safeTouch("enabled"):SetInt(profile.world.safe and 1 or 0)
+        end
 
         local targetNames = {
-            challenge_charter = "QuestMenu", main_menu_map = "PirateMap",
-            main_menu_rafts = "MainMenu", main_menu_weapons = "MainMenu", toggle_button = "EventNotification",
+            challenge_charter = "QuestMenu",
+            main_menu_map = "PirateMap",
+            main_menu_rafts = "MainMenu",
+            main_menu_weapons = "MainMenu",
+            toggle_button = "EventNotification",
         }
         local targetName = quest and targetNames[quest.highlight_feature]
         local target = targetName and component(context, targetName, buttons[targetName])
@@ -150,19 +239,25 @@ function Hud.mount(parent, resources, actions)
             if target then
                 local isBottom = targetName == "MainMenu" or targetName == "PirateMap"
                 arrow("rotation"):SetFloat(isBottom and math.pi or 0)
-                arrowElement("xOffset"):SetInt(target("absX"):GetInt() + target("width"):GetInt()/2)
-                arrowElement("yOffset"):SetInt(target("absY"):GetInt() + (isBottom and -12 or target("height"):GetInt()+12))
+                arrowElement("xOffset"):SetInt(
+                    target("absX"):GetInt() + target("width"):GetInt() / 2
+                )
+                arrowElement("yOffset"):SetInt(
+                    target("absY"):GetInt() + (isBottom and -12 or target("height"):GetInt() + 12)
+                )
                 context:solve()
             end
         end
-        bus:Send({name = "rp::MsgOceanSafetyUpdate", isSafe = profile.world.safe and 1 or 0})
+        bus:Send({ name = "rp::MsgOceanSafetyUpdate", isSafe = profile.world.safe and 1 or 0 })
     end
 
     return {
         root = root,
         update = update,
         destroy = function()
-            if context then context:destroy() end
+            if context then
+                context:destroy()
+            end
             root:Destroy()
         end,
     }

@@ -397,7 +397,10 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                     height,
                     cell and (cell.oh or cell.h) or 0
                 )
-                local priority = (actions.zOffset or 0) + 100 - math.clamp(tonumber(orientation.priority) or 0, -50, 50) - math.clamp(tonumber(componentOrientation.priority) or 0, -10, 10)
+                local priority = (actions.zOffset or 0)
+                    + 100
+                    - math.clamp(tonumber(orientation.priority) or 0, -50, 50)
+                    - math.clamp(tonumber(componentOrientation.priority) or 0, -10, 10)
                 local sprite
                 local slice
 
@@ -650,7 +653,10 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 button.Text = ""
                 button.BackgroundTransparency = 1
                 button.Size = UDim2.fromScale(1, 1)
-                button.ZIndex = (actions.zOffset or 0) + 100 - math.clamp(tonumber(orientation.priority) or 0, -50, 50) + 12
+                button.ZIndex = (actions.zOffset or 0)
+                    + 100
+                    - math.clamp(tonumber(orientation.priority) or 0, -50, 50)
+                    + 12
                 button.Parent = frame
                 local action = actions[key] or actions[name]
                 local hasEvent = false
@@ -862,10 +868,18 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 soundEngine:play(path)
             end,
             lua_sys = {
-                screenWidth = function() return width end,
-                screenHeight = function() return height end,
-                deviceScaleX = function() return 1 end,
-                deviceScaleY = function() return 1 end,
+                screenWidth = function()
+                    return width
+                end,
+                screenHeight = function()
+                    return height
+                end,
+                deviceScaleX = function()
+                    return 1
+                end,
+                deviceScaleY = function()
+                    return 1
+                end,
                 MenuTextComponent_TEXT_LEFT_ALIGNED = 0,
                 MenuTextComponent_TEXT_HCENTER_ALIGNED = 1,
                 MenuTextComponent_TEXT_RIGHT_ALIGNED = 2,
@@ -1050,7 +1064,9 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
             end
             local ancestor = container.Parent
             while ancestor and ancestor:IsA("GuiObject") do
-                if not ancestor.Visible then return end
+                if not ancestor.Visible then
+                    return
+                end
                 ancestor = ancestor.Parent
             end
             for _, entry in table.clone(tickEntries) do
