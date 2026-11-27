@@ -1,5 +1,6 @@
 -- Hydra Rev1.5 property tracks. Key flag 0 interpolates, other flags hold.
 local Pose = {}
+
 local function sample(keys, t, defaults)
     if not keys or #keys == 0 then
         return table.unpack(defaults)
@@ -25,6 +26,7 @@ local function sample(keys, t, defaults)
     end
     return table.unpack(result)
 end
+
 local function sprite(keys, t)
     local value = ""
     for _, k in ipairs(keys or {}) do
@@ -35,6 +37,7 @@ local function sprite(keys, t)
     end
     return value
 end
+
 local function multiply(a, b)
     return {
         a[1] * b[1] + a[3] * b[2],
@@ -47,6 +50,7 @@ local function multiply(a, b)
 end
 local identity = { 1, 0, 0, 1, 0, 0 }
 local metadata = setmetatable({}, { __mode = "k" })
+
 local function prepare(comp)
     if metadata[comp] then
         return metadata[comp]
@@ -75,6 +79,7 @@ local function prepare(comp)
     metadata[comp] = value
     return value
 end
+
 function Pose.evaluate(layer, t)
     local k = layer.keys
     local x, y = sample(k.position, t, { 0, 0 })
@@ -94,6 +99,7 @@ function Pose.evaluate(layer, t)
         cropH = ch,
     }
 end
+
 function Pose.draws(comp, group, time)
     local draws = {}
     local effects = {}
@@ -151,9 +157,13 @@ function Pose.draws(comp, group, time)
                 elseif l.type == 4 or l.type == 5 or string.match(l.name, "%.psi$") then
                     table.insert(
                         effects,
-                        { layer = l, matrix = p.matrix, opacity = p.opacity, time = t, key = instancePath
-                            .. ":"
-                            .. i }
+                        {
+                            layer = l,
+                            matrix = p.matrix,
+                            opacity = p.opacity,
+                            time = t,
+                            key = instancePath .. ":" .. i,
+                        }
                     )
                 elseif
                     l.type ~= 4
@@ -163,26 +173,23 @@ function Pose.draws(comp, group, time)
                     and l.path ~= "gfx/fx/particle_puff.png"
                 then
                     local m = p.matrix
-                    table.insert(
-                        draws,
-                        {
-                            name = l.name,
-                            type = l.type,
-                            path = l.path,
-                            sprite = p.sprite,
-                            a = m[1],
-                            b = m[2],
-                            c = m[3],
-                            d = m[4],
-                            tx = m[5],
-                            ty = m[6],
-                            opacity = p.opacity,
-                            cropX = p.cropX,
-                            cropY = p.cropY,
-                            cropW = p.cropW,
-                            cropH = p.cropH,
-                        }
-                    )
+                    table.insert(draws, {
+                        name = l.name,
+                        type = l.type,
+                        path = l.path,
+                        sprite = p.sprite,
+                        a = m[1],
+                        b = m[2],
+                        c = m[3],
+                        d = m[4],
+                        tx = m[5],
+                        ty = m[6],
+                        opacity = p.opacity,
+                        cropX = p.cropX,
+                        cropY = p.cropY,
+                        cropW = p.cropW,
+                        cropH = p.cropH,
+                    })
                 end
             end
         end

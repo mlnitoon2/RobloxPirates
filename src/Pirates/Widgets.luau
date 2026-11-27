@@ -1,4 +1,5 @@
 local W = {}
+
 function W.frame(parent, name, x, y, w, h, color, z)
     local g = Instance.new("Frame")
     g.Name = name
@@ -11,6 +12,7 @@ function W.frame(parent, name, x, y, w, h, color, z)
     g.Parent = parent
     return g
 end
+
 function W.text(parent, name, text, x, y, w, h, z)
     local g = Instance.new("TextLabel")
     g.Name = name
@@ -25,6 +27,7 @@ function W.text(parent, name, text, x, y, w, h, z)
     g.Parent = parent
     return g
 end
+
 function W.button(parent, name, text, x, y, w, h, fn)
     local g = Instance.new("TextButton")
     g.Name = name

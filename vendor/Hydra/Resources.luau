@@ -1,21 +1,21 @@
 local Resources = {}
 Resources.__index = Resources
+
 local function normalize(path)
     return (string.gsub(string.gsub(path, "\\", "/"), "^%./", ""))
 end
+
 function Resources.new(data, ids)
-    return setmetatable(
-        {
-            data = data or {},
-            ids = ids or {},
-            missing = {},
-            cellCache = {},
-            rawCache = {},
-            uriCache = {},
-        },
-        Resources
-    )
+    return setmetatable({
+        data = data or {},
+        ids = ids or {},
+        missing = {},
+        cellCache = {},
+        rawCache = {},
+        uriCache = {},
+    }, Resources)
 end
+
 function Resources:image(path)
     if type(path) ~= "string" then
         return ""
@@ -36,6 +36,7 @@ function Resources:image(path)
     self.uriCache[path] = value
     return value
 end
+
 function Resources:cell(sheet, name)
     if type(sheet) ~= "string" or type(name) ~= "string" then
         return nil
@@ -62,6 +63,7 @@ function Resources:cell(sheet, name)
     self.cellCache[key] = result
     return result
 end
+
 function Resources:raw(path, crop)
     path = normalize(path)
     local images = self.data.images or {}
@@ -89,6 +91,7 @@ function Resources:raw(path, crop)
     end
     return result
 end
+
 function Resources:menu(path)
     return (self.data.menus or {})[normalize(path)]
 end

@@ -1,14 +1,23 @@
 local Raft = require(script.Parent.Raft)
 local RaftRenderer = require(script.Parent.RaftRenderer)
-local W = require(script.Parent.Widgets)
+local Widgets = require(script.Parent.Widgets)
 local FleetView = {}
 FleetView.__index = FleetView
+
 function FleetView.new(parent, resources, catalogue)
     return setmetatable(
-        { parent = parent, resources = resources, catalogue = catalogue, rafts = {}, renderers = {}, debug = {} },
+        {
+            parent = parent,
+            resources = resources,
+            catalogue = catalogue,
+            rafts = {},
+            renderers = {},
+            debug = {},
+        },
         FleetView
     )
 end
+
 function FleetView:load(data)
     local nextRafts = {}
     for _, row in ipairs(data.rafts) do
@@ -51,6 +60,7 @@ function FleetView:load(data)
     end
     self.rafts = nextRafts
 end
+
 function FleetView:draw(ocean, grid)
     local seen = {}
     local points = 0
@@ -73,7 +83,7 @@ function FleetView:draw(ocean, grid)
                     seen[key] = true
                     local cell = self.debug[key]
                     if not cell then
-                        cell = W.frame(
+                        cell = Widgets.frame(
                             self.parent,
                             "GridCell",
                             0,
@@ -106,6 +116,7 @@ function FleetView:draw(ocean, grid)
     end
     return points
 end
+
 function FleetView:hit(world)
     local x, y = math.floor(world.X + 0.5), math.floor(world.Y + 0.5)
     for _, r in pairs(self.rafts) do
@@ -116,6 +127,7 @@ function FleetView:hit(world)
     end
     return nil, Vector2.new(math.floor(x / 6), math.floor(y / 6)), 0
 end
+
 function FleetView:diver()
     for _, r in pairs(self.rafts) do
         for id, c in pairs(r.components) do
@@ -125,6 +137,7 @@ function FleetView:diver()
         end
     end
 end
+
 function FleetView:destroy()
     for _, r in pairs(self.renderers) do
         r:destroy()

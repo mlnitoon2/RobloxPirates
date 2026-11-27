@@ -253,34 +253,28 @@ function Rules.apply(data, c, cmd, p, now)
         data.next_object_id += 1
         local seconds = math.max(0, bp.build_seconds or 0)
         if parent ~= 0 then
-            table.insert(
-                raft.components,
-                {
-                    user_raft_component_id = uid,
-                    component_id = id,
-                    current_bp = def.battle_points,
-                    flipped = 0,
-                    time_remaining_secs = seconds,
-                    state = seconds > 0 and 1 or 0,
-                    pos_x = x,
-                    pos_y = y,
-                    finish_at = seconds > 0 and now + seconds or 0,
-                }
-            )
+            table.insert(raft.components, {
+                user_raft_component_id = uid,
+                component_id = id,
+                current_bp = def.battle_points,
+                flipped = 0,
+                time_remaining_secs = seconds,
+                state = seconds > 0 and 1 or 0,
+                pos_x = x,
+                pos_y = y,
+                finish_at = seconds > 0 and now + seconds or 0,
+            })
         else
-            table.insert(
-                data.rafts,
-                {
-                    user_raft_id = uid,
-                    raft_id = id,
-                    pos_x = x,
-                    pos_y = y,
-                    current_bp = def.battle_points,
-                    state = seconds > 0 and 1 or 0,
-                    components = {},
-                    finish_at = seconds > 0 and now + seconds or 0,
-                }
-            )
+            table.insert(data.rafts, {
+                user_raft_id = uid,
+                raft_id = id,
+                pos_x = x,
+                pos_y = y,
+                current_bp = def.battle_points,
+                state = seconds > 0 and 1 or 0,
+                components = {},
+                finish_at = seconds > 0 and now + seconds or 0,
+            })
         end
         advanceQuest(data, c, parent ~= 0 and "build_component" or "build_raft")
         return success({ object_id = uid })
@@ -433,7 +427,8 @@ function Rules.apply(data, c, cmd, p, now)
         elseif item.grant_kind == "salvage" then
             local amount = item.grant_amount * item.amount
             if
-                balance(data, 2) > MAX_BALANCE - amount or balance(data, 3) > MAX_BALANCE - amount
+                balance(data, 2) > MAX_BALANCE - amount
+                or balance(data, 3) > MAX_BALANCE - amount
             then
                 return fail("Inventory full")
             end

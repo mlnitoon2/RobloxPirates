@@ -1,17 +1,21 @@
 local TimerDispatch = {}
 TimerDispatch.__index = TimerDispatch
+
 function TimerDispatch.new()
     return setmetatable({ time = 0, nextId = 0, timers = {} }, TimerDispatch)
 end
+
 function TimerDispatch:add(delay, callback, interval)
     assert(delay >= 0 and (interval == nil or interval > 0), "invalid timer")
     self.nextId += 1
     self.timers[self.nextId] = { at = self.time + delay, callback = callback, interval = interval }
     return self.nextId
 end
+
 function TimerDispatch:remove(id)
     self.timers[id] = nil
 end
+
 function TimerDispatch:tick(dt)
     self.time += math.max(0, dt)
     local ready = {}

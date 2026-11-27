@@ -1,12 +1,14 @@
 local Hydra = require(game:GetService("ReplicatedStorage").Hydra)
 local RaftRenderer = {}
 RaftRenderer.__index = RaftRenderer
+
 function RaftRenderer.new(parent, resources)
     return setmetatable(
         { parent = parent, resources = resources, sprites = {}, animations = {}, showGrid = false },
         RaftRenderer
     )
 end
+
 function RaftRenderer:draw(raft, ocean)
     local seen, seenAnimations = {}, {}
     local function drawCell(key, cell, center, scale, z)
@@ -115,6 +117,7 @@ function RaftRenderer:draw(raft, ocean)
     end
     return visible, covered
 end
+
 function RaftRenderer:destroy()
     for _, a in pairs(self.animations) do
         a:destroy()

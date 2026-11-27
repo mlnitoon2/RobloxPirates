@@ -1,5 +1,6 @@
 local Localization = {}
 Localization.__index = Localization
+
 function Localization.hash(s)
     local crc = bit32.bnot(1)
     for i = 1, #s do
@@ -10,19 +11,24 @@ function Localization.hash(s)
     end
     return bit32.bnot(crc)
 end
+
 function Localization.new(strings)
     return setmetatable({ strings = strings or {}, variables = {} }, Localization)
 end
+
 function Localization:getRawText(key)
     return self.strings[tostring(Localization.hash(key))] or key
 end
+
 function Localization:setVariable(k, v)
     assert(k ~= "")
     self.variables[k] = tostring(v)
 end
+
 function Localization:removeVariable(k)
     self.variables[k] = nil
 end
+
 function Localization:getText(key)
     local result = self:getRawText(key)
     for k, v in pairs(self.variables) do

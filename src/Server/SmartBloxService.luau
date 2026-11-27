@@ -59,18 +59,16 @@ function SmartBloxService.start()
                 })
                 local parts = Array.new()
                 for _, p in ipairs(r.components) do
-                    parts:addSFSObject(
-                        encode({
-                            user_raft_component_id = p.user_raft_component_id,
-                            component = p.component_id,
-                            current_bp = p.current_bp,
-                            flipped = p.flipped,
-                            state = p.state,
-                            time_remaining_secs = math.max(0, (p.finish_at or 0) - os.time()),
-                            pos_x = p.pos_x,
-                            pos_y = p.pos_y,
-                        })
-                    )
+                    parts:addSFSObject(encode({
+                        user_raft_component_id = p.user_raft_component_id,
+                        component = p.component_id,
+                        current_bp = p.current_bp,
+                        flipped = p.flipped,
+                        state = p.state,
+                        time_remaining_secs = math.max(0, (p.finish_at or 0) - os.time()),
+                        pos_x = p.pos_x,
+                        pos_y = p.pos_y,
+                    }))
                 end
                 row:putSFSArray("components", parts)
                 rafts:addSFSObject(row)
@@ -95,7 +93,11 @@ function SmartBloxService.start()
         end)
         Server:addRequestHandler("gs_player", function(user)
             local data = PlayerDataService.getProfile(user.Player)
-            if RequestService.isAuthenticated(user.Player) and data and RequestService.allow(user.Player) then
+            if
+                RequestService.isAuthenticated(user.Player)
+                and data
+                and RequestService.allow(user.Player)
+            then
                 return snapshot(user.Player, data)
             end
             return encode({ success = false, message = "Not authenticated or rate limited" })
@@ -110,7 +112,10 @@ function SmartBloxService.start()
         }
         for command, entry in pairs(libs) do
             Server:addRequestHandler(command, function(user)
-                if not RequestService.isAuthenticated(user.Player) or not RequestService.allow(user.Player) then
+                if
+                    not RequestService.isAuthenticated(user.Player)
+                    or not RequestService.allow(user.Player)
+                then
                     return encode({ success = false })
                 end
                 local o = Object.new()
@@ -153,7 +158,11 @@ function SmartBloxService.start()
                 local result = RequestService.handle(user.Player, cmd, p)
                 -- Native client consumes PlayerState replication; original SFS response
                 -- payloads beyond the snapshot still require full protocol reconstruction.
-                return encode({ success = result.success, message = result.message or "", revision = result.revision or 0 })
+                return encode({
+                    success = result.success,
+                    message = result.message or "",
+                    revision = result.revision or 0,
+                })
             end)
         end
     end)

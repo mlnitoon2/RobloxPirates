@@ -1,5 +1,6 @@
 local Catalogue = {}
 Catalogue.__index = Catalogue
+
 function Catalogue.new(static)
     local self = setmetatable(
         { static = static, objects = {}, blueprints = {}, materials = {}, zones = {} },
@@ -38,6 +39,7 @@ function Catalogue.new(static)
     end
     return self
 end
+
 function Catalogue:owned(data)
     local result = {}
     for _, id in ipairs(data.blueprints) do

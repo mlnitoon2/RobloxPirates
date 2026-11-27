@@ -1,11 +1,12 @@
 local Hydra = require(game:GetService("ReplicatedStorage").Hydra)
-local W = require(script.Parent.Widgets)
+local Widgets = require(script.Parent.Widgets)
 local PanelView = {}
+
 function PanelView.open(parent, resources, kind, profile, catalogue, onClose, onSelect)
-    local frame = W.frame(parent, kind, 0, 0, 640, 400, Color3.fromRGB(16, 43, 62), 200)
-    local body = W.frame(frame, "Content", 0, 45, 640, 285, nil, 201)
-    local status = W.text(frame, "Status", "", 12, 325, 616, 20, 245)
-    local heading = W.text(frame, "Heading", "", 0, 8, 640, 34, 240)
+    local frame = Widgets.frame(parent, kind, 0, 0, 640, 400, Color3.fromRGB(16, 43, 62), 200)
+    local body = Widgets.frame(frame, "Content", 0, 45, 640, 285, nil, 201)
+    local status = Widgets.text(frame, "Status", "", 12, 325, 616, 20, 245)
+    local heading = Widgets.text(frame, "Heading", "", 0, 8, 640, 34, 240)
     heading.TextSize = 20
     local closed = false
     local function close()
@@ -63,7 +64,7 @@ function PanelView.open(parent, resources, kind, profile, catalogue, onClose, on
             local rows = catalogue.static.store_items
             local scroll = list(#rows, 56)
             for i, row in ipairs(rows) do
-                local block = W.frame(
+                local block = Widgets.frame(
                     scroll,
                     "Item" .. i,
                     0,
@@ -73,9 +74,9 @@ function PanelView.open(parent, resources, kind, profile, catalogue, onClose, on
                     Color3.fromRGB(35, 61, 80),
                     220
                 )
-                W.text(block, "Item", row.item_title, 65, 0, 290, 24, 240)
+                Widgets.text(block, "Item", row.item_title, 65, 0, 290, 24, 240)
                 local currency = catalogue.materials[row.currency_id]
-                W.text(
+                Widgets.text(
                     block,
                     "Price",
                     tostring(row.price) .. " " .. (currency and currency.name or "currency"),
@@ -94,7 +95,7 @@ function PanelView.open(parent, resources, kind, profile, catalogue, onClose, on
                     end
                 end
                 local caption = row.currency_id == 11 and "Unavailable" or "Buy"
-                local button = W.button(block, "Buy", caption, 450, 6, 115, 38, function()
+                local button = Widgets.button(block, "Buy", caption, 450, 6, 115, 38, function()
                     request("purchase_item", { itemname = row.item_name }, "Shop")
                 end)
                 if row.currency_id == 11 then
@@ -106,7 +107,7 @@ function PanelView.open(parent, resources, kind, profile, catalogue, onClose, on
             local materials = catalogue.static.materials
             local scroll = list(#materials, 30)
             for i, row in ipairs(materials) do
-                W.text(
+                Widgets.text(
                     scroll,
                     "Material" .. i,
                     row.name .. "  ×  " .. tostring(data.materials[tostring(row.material_id)] or 0),
@@ -122,15 +123,15 @@ function PanelView.open(parent, resources, kind, profile, catalogue, onClose, on
             local scroll = list(#owned, 54)
             for i, bp in ipairs(owned) do
                 local def = catalogue.objects[bp.object_id]
-                W.text(scroll, "Blueprint", bp.name, 0, (i - 1) * 54, 350, 48, 240)
-                W.button(scroll, "Build", "Build", 450, (i - 1) * 54 + 5, 115, 38, function()
+                Widgets.text(scroll, "Blueprint", bp.name, 0, (i - 1) * 54, 350, 48, 240)
+                Widgets.button(scroll, "Build", "Build", 450, (i - 1) * 54 + 5, 115, 38, function()
                     onSelect(def)
                     close()
                 end)
             end
         elseif tab == "Map" then
             local zones = catalogue.static.zones
-            local mapPane = W.frame(body, "Map", 140, 0, 390, 276, nil, 215)
+            local mapPane = Widgets.frame(body, "Map", 140, 0, 390, 276, nil, 215)
             local selected = data.world.zone
             local function render()
                 mapPane:ClearAllChildren()
@@ -146,7 +147,7 @@ function PanelView.open(parent, resources, kind, profile, catalogue, onClose, on
                         260 / (mapData.height * mapData.tileHeight)
                     )
                     local map = Hydra.TileMap.mount(mapPane, resources, mapData, scale)
-                    local marker = W.button(
+                    local marker = Widgets.button(
                         mapPane,
                         "MapClick",
                         "",
@@ -183,7 +184,7 @@ function PanelView.open(parent, resources, kind, profile, catalogue, onClose, on
                     end)
                     if selected == profile.data.world.zone then
                         local w = profile.data.world
-                        W.text(
+                        Widgets.text(
                             map,
                             "Marker",
                             "●",
@@ -195,14 +196,14 @@ function PanelView.open(parent, resources, kind, profile, catalogue, onClose, on
                         )
                     end
                 else
-                    W.text(mapPane, "Missing", "Map assets unavailable", 0, 80, 390, 40, 240)
+                    Widgets.text(mapPane, "Missing", "Map assets unavailable", 0, 80, 390, 40, 240)
                 end
                 status.Text = (zone.display_name or zone.name)
                     .. "  |  Moves: "
                     .. profile.data.world.actions
             end
             for i, zone in ipairs(zones) do
-                W.button(
+                Widgets.button(
                     body,
                     "Zone" .. i,
                     zone.display_name or zone.name,
@@ -217,30 +218,31 @@ function PanelView.open(parent, resources, kind, profile, catalogue, onClose, on
                 ).TextSize =
                     11
             end
-            W.button(body, "Travel", "Travel", 500, 235, 130, 40, function()
+            Widgets.button(body, "Travel", "Travel", 500, 235, 130, 40, function()
                 request("zone_goto", { zoneid = selected }, "Map")
             end)
             render()
         elseif tab == "Quests" then
             local q = catalogue.static.quests[data.quest_index + 1]
             if q then
-                W.text(body, "Quest", q.name, 30, 15, 580, 36, 240)
-                local label = W.text(body, "Description", q.description, 40, 55, 560, 120, 240)
+                Widgets.text(body, "Quest", q.name, 30, 15, 580, 36, 240)
+                local label =
+                    Widgets.text(body, "Description", q.description, 40, 55, 560, 120, 240)
                 label.TextWrapped = true
-                W.button(body, "Read", "Read", 230, 190, 180, 40, function()
+                Widgets.button(body, "Read", "Read", 230, 190, 180, 40, function()
                     request("gs_quest_read", { quest_id = q.id }, "Quests")
                 end)
             else
-                W.text(body, "Complete", "Tutorial complete", 0, 75, 640, 35, 240)
+                Widgets.text(body, "Complete", "Tutorial complete", 0, 75, 640, 35, 240)
             end
         end
     end
     for i, name in ipairs({ "Shop", "Inventory", "Blueprints", "Map", "Quests" }) do
-        W.button(frame, name, name, 8 + (i - 1) * 98, 350, 94, 38, function()
+        Widgets.button(frame, name, name, 8 + (i - 1) * 98, 350, 94, 38, function()
             show(name)
         end)
     end
-    W.button(frame, "Close", "Back", 516, 350, 112, 38, close)
+    Widgets.button(frame, "Close", "Back", 516, 350, 112, 38, close)
     show(kind)
     return { close = close }
 end

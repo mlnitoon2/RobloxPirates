@@ -1,8 +1,10 @@
 local MessageBus = {}
 MessageBus.__index = MessageBus
+
 function MessageBus.new()
     return setmetatable({ handlers = {}, queue = {} }, MessageBus)
 end
+
 function MessageBus:listen(name, callback)
     local group = self.handlers[name] or {}
     self.handlers[name] = group
@@ -18,6 +20,7 @@ function MessageBus:listen(name, callback)
         end,
     }
 end
+
 function MessageBus:Send(name, ...)
     for _, token in ipairs(table.clone(self.handlers[name] or {})) do
         if token.connected then
@@ -25,9 +28,11 @@ function MessageBus:Send(name, ...)
         end
     end
 end
+
 function MessageBus:SendQueued(name, ...)
     table.insert(self.queue, { name = name, args = table.pack(...) })
 end
+
 function MessageBus:flush()
     local queue = self.queue
     self.queue = {}

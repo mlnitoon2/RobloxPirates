@@ -18,7 +18,8 @@ local BattleView = require(Pirates.BattleView)
 local gameClient = GameClient.new()
 local profile = ProfileClient.new()
 local catalogue = Catalogue.new(require(ReplicatedStorage.StaticData))
-local resources = Hydra.Resources.new(require(ReplicatedStorage.Generated), require(ReplicatedStorage.AssetIds))
+local resources =
+    Hydra.Resources.new(require(ReplicatedStorage.Generated), require(ReplicatedStorage.AssetIds))
 local canvas = Hydra.Canvas.new(Players.LocalPlayer:WaitForChild("PlayerGui"), 640, 400)
 local root = canvas.root
 local ocean = OceanView.new(23)
@@ -252,8 +253,13 @@ connect(UserInputService.InputBegan, function(input, processed)
     if p.X < 0 or p.X > 640 or p.Y < 42 or p.Y > 310 then
         return
     end
-    drag = { input = input, last = p, start = p, moved = false, panOnly = t
-        == Enum.UserInputType.MouseButton2 }
+    drag = {
+        input = input,
+        last = p,
+        start = p,
+        moved = false,
+        panOnly = t == Enum.UserInputType.MouseButton2,
+    }
 end)
 connect(UserInputService.InputChanged, function(input)
     if not fleet or dive or overlay or battleOverlay then
@@ -310,16 +316,13 @@ connect(UserInputService.InputEnded, function(input)
         end
     elseif mode == "Move" and r then
         if picked then
-            local ok = request(
-                "gs_build_update",
-                {
-                    parent_id = picked.parent,
-                    object_id = picked.id,
-                    new_parent_id = r.id,
-                    pos_x = p.X,
-                    pos_y = p.Y,
-                }
-            )
+            local ok = request("gs_build_update", {
+                parent_id = picked.parent,
+                object_id = picked.id,
+                new_parent_id = r.id,
+                pos_x = p.X,
+                pos_y = p.Y,
+            })
             if ok then
                 picked = nil
             end
@@ -327,7 +330,9 @@ connect(UserInputService.InputEnded, function(input)
             picked = { parent = r.id, id = id }
             info.Text = "Select destination"
         end
-    elseif r and (mode == "Remove" or mode == "Repair" or mode == "Complete" or mode == "Clock") then
+    elseif
+        r and (mode == "Remove" or mode == "Repair" or mode == "Complete" or mode == "Clock")
+    then
         local commands = {
             Remove = "gs_build_remove",
             Repair = "gs_build_repair",

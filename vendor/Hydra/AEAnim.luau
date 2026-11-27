@@ -6,41 +6,40 @@ local Sprite = require(script.Parent.Sprite)
 local Scheduler = require(script.Parent.FrameScheduler)
 local AEAnim = {}
 AEAnim.__index = AEAnim
+
 function AEAnim.new(parent, resources, composition, group)
     assert(
         composition.layers or (composition.frames and #composition.frames > 0),
         "empty animation"
     )
-    local self = setmetatable(
-        {
-            parent = parent,
-            resources = resources,
-            comp = composition,
-            group = group,
-            sprites = {},
-            queue = {},
-            remaps = {},
-            effects = {},
-            text = {},
-            textLabels = {},
-            sound = SoundEngine.new(resources),
-            visible = true,
-            time = 0,
-            speed = 1,
-            playing = false,
-            loop = false,
-            origin = Vector2.zero,
-            scale = 1,
-            z = 1,
-        },
-        AEAnim
-    )
+    local self = setmetatable({
+        parent = parent,
+        resources = resources,
+        comp = composition,
+        group = group,
+        sprites = {},
+        queue = {},
+        remaps = {},
+        effects = {},
+        text = {},
+        textLabels = {},
+        sound = SoundEngine.new(resources),
+        visible = true,
+        time = 0,
+        speed = 1,
+        playing = false,
+        loop = false,
+        origin = Vector2.zero,
+        scale = 1,
+        z = 1,
+    }, AEAnim)
     self.parentConnection = parent.Destroying:Connect(function()
         self:destroy()
     end)
     self:seek(0)
     return self
 end
+
 function AEAnim:seek(t, dt)
     if self.destroyed then
         return
@@ -134,6 +133,7 @@ function AEAnim:seek(t, dt)
         self:updateEffects(effects or {}, dt)
     end
 end
+
 function AEAnim:updateEffects(effects, dt)
     local seen = {}
     for _, e in ipairs(effects) do
@@ -195,6 +195,7 @@ function AEAnim:updateEffects(effects, dt)
         end
     end
 end
+
 function AEAnim:clearEffects()
     if self.tail then
         self.tail:Disconnect()
@@ -207,6 +208,7 @@ function AEAnim:clearEffects()
     end
     table.clear(self.effects)
 end
+
 function AEAnim:play(loop)
     if self.destroyed then
         return
@@ -266,23 +268,28 @@ function AEAnim:play(loop)
         self:seek(t, dt)
     end)
 end
+
 function AEAnim:setAnimation(name)
     local comp = assert(self.group and self.group[name], "Unknown composition: " .. tostring(name))
     self:clearEffects()
     self.comp = comp
     self:seek(0)
 end
+
 function AEAnim:hasAnimation(name)
     return self.group and self.group[name] ~= nil or false
 end
+
 function AEAnim:queueAnimation(name)
     assert(self:hasAnimation(name), "Unknown composition")
     table.insert(self.queue, name)
 end
+
 function AEAnim:AddRemap(layer, path, sprite)
     self.remaps[layer] = { path = path, sprite = sprite }
     self:seek(self.time)
 end
+
 function AEAnim:getLayerPose(name)
     for _, layer in ipairs(self.comp.layers or {}) do
         if layer.name == name then
@@ -290,23 +297,28 @@ function AEAnim:getLayerPose(name)
         end
     end
 end
+
 function AEAnim:setText(layer, text, color, width, height)
     if not self:getLayerPose(layer) then
         return false
     end
-    self.text[layer] = text ~= nil and { text = tostring(text), color = color, width = width, height = height }
+    self.text[layer] = text ~= nil
+            and { text = tostring(text), color = color, width = width, height = height }
         or nil
     self:seek(self.time)
     return true
 end
+
 function AEAnim:SetVisible(value)
     self.visible = value == true
     self:seek(self.time)
 end
+
 function AEAnim:setMuted(value)
     self.muted = value == true
     self.sound:setMuted(self.muted)
 end
+
 function AEAnim:pause()
     self.playing = false
     if self.connection then
@@ -314,6 +326,7 @@ function AEAnim:pause()
         self.connection = nil
     end
 end
+
 function AEAnim:destroy()
     if self.destroyed then
         return

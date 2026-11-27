@@ -70,7 +70,8 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
 
         -- Stage dependent changes before publishing a consistent profile update.
         local updatedProfile = PlayerState.Clone(profile, true)
-        local accepted, result = Rules.apply(updatedProfile, catalogue, command, parameters, os.time())
+        local accepted, result =
+            Rules.apply(updatedProfile, catalogue, command, parameters, os.time())
 
         if not accepted then
             return { success = false, message = result }

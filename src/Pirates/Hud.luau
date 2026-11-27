@@ -1,9 +1,10 @@
 local Hydra = require(game:GetService("ReplicatedStorage").Hydra)
-local W = require(script.Parent.Widgets)
+local Widgets = require(script.Parent.Widgets)
 local Hud = {}
 local sheet = "xml_resources/rp_menu.xml"
+
 function Hud.button(parent, resources, name, spriteName, caption, x, y, w, h, callback)
-    local button = W.button(parent, name, caption, x, y, w, h, callback)
+    local button = Widgets.button(parent, name, caption, x, y, w, h, callback)
     local cell = resources:cell(sheet, spriteName)
     if cell and resources:image(cell.image) ~= "" then
         local sprite = Hydra.Sprite.new(parent, resources)
@@ -23,8 +24,9 @@ function Hud.button(parent, resources, name, spriteName, caption, x, y, w, h, ca
     end
     return button
 end
+
 function Hud.mount(parent, resources, actions)
-    local root = W.frame(parent, "OriginalHud", 0, 0, 640, 400, nil, 240)
+    local root = Widgets.frame(parent, "OriginalHud", 0, 0, 640, 400, nil, 240)
     local definition = resources:menu("menus/hud.xml")
     local context
     -- The original full menu tree is mounted only if its required asset is present.

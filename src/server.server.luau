@@ -8,7 +8,10 @@ local PlayerDataService = require(ServerScriptService.PiratesServerModules.Playe
 local RequestService = require(ServerScriptService.PiratesServerModules.RequestService)
 local SmartBloxService = require(ServerScriptService.PiratesServerModules.SmartBloxService)
 
-assert(#StaticData.grid_objects > 0 and #StaticData.blueprints > 0, "Import the original static data before starting")
+assert(
+    #StaticData.grid_objects > 0 and #StaticData.blueprints > 0,
+    "Import the original static data before starting"
+)
 
 local loadingPlayers = {}
 

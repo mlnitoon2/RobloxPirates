@@ -3,12 +3,14 @@ local RunService = game:GetService("RunService")
 local Scheduler = {}
 local callbacks = {}
 local connection
+
 local function stopIfIdle()
     if next(callbacks) == nil and connection then
         connection:Disconnect()
         connection = nil
     end
 end
+
 function Scheduler.connect(callback)
     local token = { Connected = true }
     function token:Disconnect()

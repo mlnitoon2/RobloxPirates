@@ -3,12 +3,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Network = {}
 Network.__index = Network
+
 function Network.new()
     return setmetatable(
         { profile = nil, client = nil, object = nil, handlers = {}, status = "idle" },
         Network
     )
 end
+
 function Network:login()
     if self.profile then
         return true
@@ -67,12 +69,14 @@ function Network:login()
     end
     return true
 end
+
 function Network:on(command, handler)
     self.handlers[command] = handler
     if self.client then
         self.client:addRequestHandler(command, handler)
     end
 end
+
 function Network:send(command, params, callback)
     if self.status ~= "connected" or not self.client then
         return false, "SmartBlox not connected"

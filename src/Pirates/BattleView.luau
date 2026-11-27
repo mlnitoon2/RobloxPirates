@@ -1,8 +1,10 @@
-local RS = game:GetService("ReplicatedStorage")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local Hydra = require(RS.Hydra)
-local W = require(script.Parent.Widgets)
+
+local Hydra = require(ReplicatedStorage.Hydra)
+local Widgets = require(script.Parent.Widgets)
 local BattleView = {}
+
 local function ids(p)
     local result = {}
     for id, r in pairs(p and p.rafts or {}) do
@@ -13,13 +15,14 @@ local function ids(p)
     table.sort(result)
     return result
 end
+
 function BattleView.open(parent, resources, gameClient, onClose)
     local b = gameClient.battle
-    local frame = W.frame(parent, "Battle", 0, 0, 640, 400, Color3.fromRGB(36, 133, 168), 200)
-    local title = W.text(frame, "Heading", "", 0, 5, 640, 34, 240)
-    local info = W.text(frame, "Info", "", 0, 39, 640, 28, 240)
-    local controls = W.frame(frame, "Controls", 0, 240, 640, 160, nil, 240)
-    local results = W.frame(frame, "Dice", 0, 0, 640, 230, nil, 210)
+    local frame = Widgets.frame(parent, "Battle", 0, 0, 640, 400, Color3.fromRGB(36, 133, 168), 200)
+    local title = Widgets.text(frame, "Heading", "", 0, 5, 640, 34, 240)
+    local info = Widgets.text(frame, "Info", "", 0, 39, 640, 28, 240)
+    local controls = Widgets.frame(frame, "Controls", 0, 240, 640, 160, nil, 240)
+    local results = Widgets.frame(frame, "Dice", 0, 0, 640, 230, nil, 210)
     local group = (resources.data.animations or {})["xml_bin/anim_dice.bin"]
     local animations = {}
     local phaseKey = ""
@@ -49,7 +52,7 @@ function BattleView.open(parent, resources, gameClient, onClose)
     local function rebuild()
         controls:ClearAllChildren()
         local function button(name, text, x0, y0, w, fn)
-            return W.button(controls, name, text, x0, y0, w, 36, fn)
+            return Widgets.button(controls, name, text, x0, y0, w, 36, fn)
         end
         if b.phase == "Encounter" then
             button("Attack", "Attack", 155, 55, 150, function()
@@ -59,16 +62,21 @@ function BattleView.open(parent, resources, gameClient, onClose)
                 b:encounterResponse(false)
             end)
         elseif b.phase == "Positioning" and b.attacker and not b.positioned then
-            local label = W.text(controls, "Position", "", 0, 0, 640, 28, 240)
+            local label = Widgets.text(controls, "Position", "", 0, 0, 640, 28, 240)
             local function refresh()
                 label.Text = string.format("Attack position: %d, %d", x, y)
             end
             refresh()
-            for i, d in ipairs({ { -1, 0, "Left" }, { 1, 0, "Right" }, { 0, -1, "Up" }, {
-                0,
-                1,
-                "Down",
-            } }) do
+            for i, d in ipairs({
+                { -1, 0, "Left" },
+                { 1, 0, "Right" },
+                { 0, -1, "Up" },
+                {
+                    0,
+                    1,
+                    "Down",
+                },
+            }) do
                 button(d[3], d[3], 20 + (i - 1) * 100, 38, 94, function()
                     x = math.clamp(x + d[1], -12, 12)
                     y = math.clamp(y + d[2], -12, 12)
@@ -80,7 +88,7 @@ function BattleView.open(parent, resources, gameClient, onClose)
             end)
         elseif b.phase == "Positioning" then
             local own, enemy = ids(gameClient.player), ids(gameClient.opponent)
-            local label = W.text(controls, "Selection", "", 0, 0, 640, 28, 240)
+            local label = Widgets.text(controls, "Selection", "", 0, 0, 640, 28, 240)
             local function refresh()
                 ownIndex = math.clamp(ownIndex, 1, math.max(1, #own))
                 enemyIndex = math.clamp(enemyIndex, 1, math.max(1, #enemy))
@@ -113,7 +121,7 @@ function BattleView.open(parent, resources, gameClient, onClose)
                     b:ready(b.swap)
                 end)
             else
-                local label = W.text(controls, "Count", "Dice: " .. count, 0, 0, 640, 28, 240)
+                local label = Widgets.text(controls, "Count", "Dice: " .. count, 0, 0, 640, 28, 240)
                 for i = 1, 8 do
                     button("Dice" .. i, tostring(i), 16 + (i - 1) * 76, 35, 70, function()
                         count = i
@@ -197,7 +205,7 @@ function BattleView.open(parent, resources, gameClient, onClose)
                     end
                     a = {
                         name = name,
-                        label = W.text(
+                        label = Widgets.text(
                             results,
                             "Die",
                             tostring(value),

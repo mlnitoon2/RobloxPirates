@@ -1,5 +1,6 @@
 local Sprite = {}
 Sprite.__index = Sprite
+
 function Sprite.new(parent, resources)
     local image = Instance.new("ImageLabel")
     image.BackgroundTransparency = 1
@@ -8,6 +9,7 @@ function Sprite.new(parent, resources)
     image.Parent = parent
     return setmetatable({ gui = image, resources = resources }, Sprite)
 end
+
 function Sprite:setCell(cell)
     self.cell = cell
     local gui = self.gui
@@ -27,6 +29,7 @@ function Sprite:setCell(cell)
     gui.Visible = uri ~= ""
     return gui.Visible
 end
+
 function Sprite:pose(x, y, sx, sy, rotation, opacity, z, color)
     local c = self.cell
     if not c or c.w <= 0 or c.h <= 0 then
@@ -50,6 +53,7 @@ function Sprite:pose(x, y, sx, sy, rotation, opacity, z, color)
     g.ZIndex = math.max(1, z or 1)
     g.Visible = g.Image ~= "" and opacity ~= 0
 end
+
 function Sprite:destroy()
     self.gui:Destroy()
 end

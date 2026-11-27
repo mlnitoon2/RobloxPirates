@@ -1,6 +1,7 @@
 local TileMap = {}
 -- Original orthogonal TMX GIDs. Merge repeated horizontal tiles only if safe;
 -- individual source rectangles preserve atlas tile boundaries.
+
 function TileMap.mount(parent, resources, data, scale)
     scale = scale or 1
     local root = Instance.new("Frame")

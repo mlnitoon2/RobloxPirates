@@ -8,6 +8,7 @@ local NineSlice = require(script.Parent.NineSlice)
 local Localization = require(script.Parent.Localization)
 local MessageBus = require(script.Parent.MessageBus)
 local MenuRedux = {}
+
 local function child(n, tag)
     for _, c in ipairs(n.children or {}) do
         if c.tag == tag then
@@ -15,15 +16,18 @@ local function child(n, tag)
         end
     end
 end
+
 local function attr(n)
     return n and n.attrs or {}
 end
+
 local function anchor(h, v)
     return Vector2.new(
         h == "RIGHT" and 1 or h == "HCENTER" and 0.5 or 0,
         v == "BOTTOM" and 1 or v == "VCENTER" and 0.5 or 0
     )
 end
+
 local function val(v, w, h, default)
     if v == nil then
         return default
@@ -44,6 +48,7 @@ local function val(v, w, h, default)
     })
     return tonumber(value) or default
 end
+
 local function properties(node, vars, width, height)
     local p = table.clone(node.props or {})
     for k, v in pairs(p) do
@@ -66,6 +71,7 @@ local function properties(node, vars, width, height)
     end
     return p
 end
+
 function MenuRedux.mount(root, resources, definition, actions, width, height)
     actions = actions or {}
     local context = {
@@ -262,20 +268,12 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                         100 - math.clamp(tonumber(orientation.priority) or 0, -50, 50)
                     )
                     if c.tag == "ninesliceComponent" then
-                        local slice = NineSlice.new(
-                            frame,
-                            resources,
-                            cell,
-                            {
-                                left = tonumber(p.leftWidth) or 0,
-                                right = tonumber(p.rightWidth) or 0,
-                                top = tonumber(p.topHeight) or 0,
-                                bottom = tonumber(p.bottomHeight) or 0,
-                            },
-                            w,
-                            h,
-                            s.gui.ZIndex
-                        )
+                        local slice = NineSlice.new(frame, resources, cell, {
+                            left = tonumber(p.leftWidth) or 0,
+                            right = tonumber(p.rightWidth) or 0,
+                            top = tonumber(p.topHeight) or 0,
+                            bottom = tonumber(p.bottomHeight) or 0,
+                        }, w, h, s.gui.ZIndex)
                         if slice then
                             s.gui.Visible = false
                             s.gui:Destroy()
@@ -582,7 +580,13 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 return 1
             end,
             print = function() end,
-            math = { floor = math.floor, ceil = math.ceil, min = math.min, max = math.max, abs = math.abs },
+            math = {
+                floor = math.floor,
+                ceil = math.ceil,
+                min = math.min,
+                max = math.max,
+                abs = math.abs,
+            },
             tonumber = tonumber,
             tostring = tostring,
             localize = function(k)

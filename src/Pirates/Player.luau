@@ -1,6 +1,7 @@
 -- Packet model matching the reconstructed rp::Player. No invented material IDs.
 local Player = {}
 Player.__index = Player
+
 local function each(object, key, fn)
     local a = object:getSFSArray(key)
     if a then
@@ -12,9 +13,11 @@ local function each(object, key, fn)
         end
     end
 end
+
 local function int(o, k)
     return o:getInt(k) or o:getShort(k) or o:getByte(k) or 0
 end
+
 local function part(o, isRaft)
     return {
         id = int(o, isRaft and "user_raft_id" or "user_raft_component_id"),
@@ -27,12 +30,14 @@ local function part(o, isRaft)
         components = {},
     }
 end
+
 function Player.new()
     return setmetatable(
         { rafts = {}, materials = {}, owned = {}, knownZones = {}, playerName = "", safe = true },
         Player
     )
 end
+
 function Player:initWithSFSObject(data)
     local rafts, materials, owned = {}, {}, {}
     each(data, "rafts", function(row)
@@ -54,9 +59,11 @@ function Player:initWithSFSObject(data)
     self.rafts, self.materials, self.owned = rafts, materials, owned
     self.playerName = data:getUtfString("display_name") or ""
 end
+
 function Player:GetRaftByID(id)
     return self.rafts[id]
 end
+
 function Player:GetRaftAtPosition(x, y)
     for _, r in pairs(self.rafts) do
         if r.x == x and r.y == y then
@@ -64,6 +71,7 @@ function Player:GetRaftAtPosition(x, y)
         end
     end
 end
+
 function Player:GetAvailableEdgeGridSpace()
     local result, seen = {}, {}
     for _, r in pairs(self.rafts) do
@@ -83,6 +91,7 @@ function Player:GetAvailableEdgeGridSpace()
     end)
     return result
 end
+
 function Player:RaftsConnectedToRaft(id)
     if not self.rafts[id] then
         return {}
@@ -101,6 +110,7 @@ function Player:RaftsConnectedToRaft(id)
     end
     return ids
 end
+
 function Player:HandleBattleOutcome(results)
     for _, row in ipairs(results or {}) do
         local target = row.target_raft
@@ -126,6 +136,7 @@ function Player:HandleBattleOutcome(results)
         end
     end
 end
+
 function Player:currentBP()
     local sum = 0
     for _, r in pairs(self.rafts) do

@@ -1,22 +1,22 @@
 local ClientSession = {}
 ClientSession.__index = ClientSession
 -- Offline preview model; no remote requests, real purchases, or persistent data.
+
 function ClientSession.new(catalogue, store)
-    return setmetatable(
-        {
-            catalogue = catalogue,
-            store = store,
-            balances = { [1] = 0 },
-            inventory = { [1] = 3, [2] = 1, [3] = 1 },
-            nextId = 2,
-            zone = "map_big_blue",
-        },
-        ClientSession
-    )
+    return setmetatable({
+        catalogue = catalogue,
+        store = store,
+        balances = { [1] = 0 },
+        inventory = { [1] = 3, [2] = 1, [3] = 1 },
+        nextId = 2,
+        zone = "map_big_blue",
+    }, ClientSession)
 end
+
 function ClientSession:awardDive(gears)
     self.balances[1] += math.max(0, math.floor(gears))
 end
+
 function ClientSession:purchase(itemId)
     local row = self.store:getStoreInfo(itemId)
     if not row or not self.catalogue[row.object_id] then
@@ -30,6 +30,7 @@ function ClientSession:purchase(itemId)
     self.inventory[row.object_id] = (self.inventory[row.object_id] or 0) + row.amount
     return true, "Purchased"
 end
+
 function ClientSession:place(raft, index, pos)
     if (self.inventory[index] or 0) <= 0 then
         return false, "No items in inventory"
@@ -42,6 +43,7 @@ function ClientSession:place(raft, index, pos)
     self.inventory[index] -= 1
     return true
 end
+
 function ClientSession:remove(raft, id)
     local part = raft.components[id]
     if not part then
@@ -56,6 +58,7 @@ function ClientSession:remove(raft, id)
     end
     return true
 end
+
 function ClientSession:repair(raft, id)
     local part = raft.components[id]
     if not part then

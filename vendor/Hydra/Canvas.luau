@@ -1,5 +1,6 @@
 local Canvas = {}
 Canvas.__index = Canvas
+
 function Canvas.new(parent, width, height)
     local gui = Instance.new("ScreenGui")
     gui.Name = "HydraCanvas"
@@ -24,13 +25,22 @@ function Canvas.new(parent, width, height)
     local connection = gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
     resize()
     return setmetatable(
-        { gui = gui, root = root, width = width, height = height, scale = scale, connection = connection },
+        {
+            gui = gui,
+            root = root,
+            width = width,
+            height = height,
+            scale = scale,
+            connection = connection,
+        },
         Canvas
     )
 end
+
 function Canvas:point(screen)
     return (Vector2.new(screen.X, screen.Y) - self.root.AbsolutePosition) / self.scale.Scale
 end
+
 function Canvas:destroy()
     self.connection:Disconnect()
     self.gui:Destroy()

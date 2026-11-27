@@ -4,7 +4,14 @@ local store = StoreDB.new()
 store:load({
     store_currency_data = { { storecur_id = 1, currency_name = "gears" } },
     store_item_data = {
-        { storeitem_id = 1, item_name = "wood", currency_id = 1, price = 2, amount = 1, object_id = 1 },
+        {
+            storeitem_id = 1,
+            item_name = "wood",
+            currency_id = 1,
+            price = 2,
+            amount = 1,
+            object_id = 1,
+        },
     },
 })
 local session = Session.new({ { name = "Wood", bp = 5 } }, store)

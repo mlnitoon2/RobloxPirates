@@ -1,17 +1,22 @@
 local SparseGrid = {}
 SparseGrid.__index = SparseGrid
+
 function SparseGrid.new()
     return setmetatable({ occupied = {}, entries = {} }, SparseGrid)
 end
+
 local function key(p)
     return tostring(p.X) .. ":" .. tostring(p.Y)
 end
+
 function SparseGrid:getObjectAt(p)
     return self.occupied[key(p)] or 0
 end
+
 function SparseGrid:hasObject(id)
     return self.entries[id] ~= nil
 end
+
 function SparseGrid:CanAddObject(footprint, origin, ignore)
     if #footprint == 0 then
         return false
@@ -24,6 +29,7 @@ function SparseGrid:CanAddObject(footprint, origin, ignore)
     end
     return true
 end
+
 function SparseGrid:addObject(id, footprint, origin)
     if id <= 0 or self:hasObject(id) or not self:CanAddObject(footprint, origin) then
         return false
@@ -34,6 +40,7 @@ function SparseGrid:addObject(id, footprint, origin)
     end
     return true
 end
+
 function SparseGrid:removeObject(id)
     local e = self.entries[id]
     if not e then
@@ -45,6 +52,7 @@ function SparseGrid:removeObject(id)
     self.entries[id] = nil
     return true
 end
+
 function SparseGrid:moveObject(id, origin)
     local e = self.entries[id]
     if not e or not self:CanAddObject(e.footprint, origin, id) then

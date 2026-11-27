@@ -1,16 +1,19 @@
 local StateMachine = {}
 StateMachine.__index = StateMachine
+
 function StateMachine.new()
     return setmetatable(
         { states = {}, current = nil, pending = nil, changing = false },
         StateMachine
     )
 end
+
 function StateMachine:add(name, state)
     assert(not self.states[name], "duplicate state")
     self.states[name] = state
     return state
 end
+
 function StateMachine:change(name, ...)
     assert(self.states[name], "unknown state")
     self.pending = { name = name, args = table.pack(...) }
@@ -36,6 +39,7 @@ function StateMachine:change(name, ...)
     end
     self.changing = false
 end
+
 function StateMachine:tick(dt)
     if self.current and self.current.tick then
         self.current:tick(dt)

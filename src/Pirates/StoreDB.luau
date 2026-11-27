@@ -1,14 +1,17 @@
 -- Local representation of the original store_item_data / store_currency_data / store_group_data.
 local StoreDB = {}
 StoreDB.__index = StoreDB
+
 function StoreDB.new()
     return setmetatable({ items = {}, currencies = {}, groups = {} }, StoreDB)
 end
+
 function StoreDB:initializeStore()
     table.clear(self.items)
     table.clear(self.currencies)
     table.clear(self.groups)
 end
+
 function StoreDB:load(packet)
     local items, currencies, groups = {}, {}, {}
     for _, row in ipairs(packet.store_currency_data or {}) do
@@ -47,6 +50,7 @@ function StoreDB:load(packet)
     end
     self.items, self.currencies, self.groups = items, currencies, groups
 end
+
 function StoreDB:getStoreInfo(key)
     if type(key) == "number" then
         return self.items[key]

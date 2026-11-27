@@ -37,7 +37,12 @@ local data = {
 local c = Rules.catalogue({
     grid_objects = {
         { object_id = 1, name = "Core", data_string = "0;core.png 0 0 0,0;", battle_points = 1000 },
-        { object_id = 3, name = "Diver", data_string = "1;dive.bin 0 0 0,0;", battle_points = 1000 },
+        {
+            object_id = 3,
+            name = "Diver",
+            data_string = "1;dive.bin 0 0 0,0;",
+            battle_points = 1000,
+        },
         {
             object_id = 4,
             name = "Sprinkler",

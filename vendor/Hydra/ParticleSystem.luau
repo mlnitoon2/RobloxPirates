@@ -2,36 +2,37 @@
 local Sprite = require(script.Parent.Sprite)
 local ParticleSystem = {}
 ParticleSystem.__index = ParticleSystem
+
 function ParticleSystem.new(parent, resources, info, texture, seed, limit)
     local cell = resources:raw(texture)
-    return setmetatable(
-        {
-            parent = parent,
-            resources = resources,
-            info = info,
-            cell = cell,
-            rng = seed and Random.new(seed) or Random.new(),
-            limit = limit or 512,
-            particles = {},
-            spritePool = {},
-            position = Vector2.zero,
-            previous = Vector2.zero,
-            age = -2,
-            residue = 0,
-            scale = 1,
-            z = 100,
-        },
-        ParticleSystem
-    )
+    return setmetatable({
+        parent = parent,
+        resources = resources,
+        info = info,
+        cell = cell,
+        rng = seed and Random.new(seed) or Random.new(),
+        limit = limit or 512,
+        particles = {},
+        spritePool = {},
+        position = Vector2.zero,
+        previous = Vector2.zero,
+        age = -2,
+        residue = 0,
+        scale = 1,
+        z = 100,
+    }, ParticleSystem)
 end
+
 function ParticleSystem:fire()
     self.age = self.info.lifetime == -1 and -1 or 0
 end
+
 function ParticleSystem:fireAt(p)
     self.position = p
     self.previous = p
     self:fire()
 end
+
 function ParticleSystem:stop(clear)
     self.age = -2
     if clear then
@@ -42,6 +43,7 @@ function ParticleSystem:stop(clear)
         table.clear(self.particles)
     end
 end
+
 function ParticleSystem:setPosition(p, move)
     local delta = p - self.position
     if move then
@@ -55,6 +57,7 @@ function ParticleSystem:setPosition(p, move)
     end
     self.position = p
 end
+
 function ParticleSystem:spawn()
     local i, r = self.info, self.rng
     local function range(a)
@@ -86,24 +89,22 @@ function ParticleSystem:spawn()
     end
     local sprite = table.remove(self.spritePool) or Sprite.new(self.parent, self.resources)
     sprite:setCell(self.cell)
-    table.insert(
-        self.particles,
-        {
-            sprite = sprite,
-            position = pos,
-            origin = pos,
-            velocity = velocity,
-            gravity = gravity,
-            radial = radial,
-            tangential = tangential,
-            size = size,
-            spin = spin,
-            color = color,
-            lifetime = lifetime,
-            age = 0,
-        }
-    )
+    table.insert(self.particles, {
+        sprite = sprite,
+        position = pos,
+        origin = pos,
+        velocity = velocity,
+        gravity = gravity,
+        radial = radial,
+        tangential = tangential,
+        size = size,
+        spin = spin,
+        color = color,
+        lifetime = lifetime,
+        age = 0,
+    })
 end
+
 function ParticleSystem:tick(dt)
     dt = math.clamp(dt, 0, 0.1)
     local i = self.info
@@ -155,6 +156,7 @@ function ParticleSystem:tick(dt)
         end
     end
 end
+
 function ParticleSystem:destroy()
     self:stop(true)
     for _, sprite in self.spritePool do

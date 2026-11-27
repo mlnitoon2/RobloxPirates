@@ -1,11 +1,13 @@
 -- Client protocol/state port. The server determines all dice and damage.
 local Battle = {}
 Battle.__index = Battle
+
 function Battle.new(send)
     local self = setmetatable({ send = send }, Battle)
     self:reset()
     return self
 end
+
 function Battle:reset()
     self.phase = "Idle"
     self.sync = 0
@@ -27,6 +29,7 @@ function Battle:reset()
     self.resultAttacker = false
     self.resultSequence = 0
 end
+
 function Battle:action(command, params, withSync)
     if self.pending then
         return false
@@ -43,6 +46,7 @@ function Battle:action(command, params, withSync)
     end
     return true
 end
+
 function Battle:encounterResponse(attack)
     if self.phase ~= "Encounter" then
         return false
@@ -50,6 +54,7 @@ function Battle:encounterResponse(attack)
     self.decline = not attack
     return self:action("gs_encounter_response", { attack = attack }, false)
 end
+
 function Battle:position(x, y)
     if
         self.phase ~= "Positioning"
@@ -61,6 +66,7 @@ function Battle:position(x, y)
     end
     return self:action("gs_battle_position", { attack_x = x, attack_y = y })
 end
+
 function Battle:selectRafts(own, enemy)
     if
         self.phase ~= "Positioning"
@@ -70,15 +76,13 @@ function Battle:selectRafts(own, enemy)
         return false
     end
     self.ownRaft, self.enemyRaft = own, enemy
-    return self:action(
-        "gs_battle_select_raft",
-        {
-            attack_raft = self.attacker and own or enemy,
-            defend_raft = self.attacker and enemy or own,
-            ai_selection = 0,
-        }
-    )
+    return self:action("gs_battle_select_raft", {
+        attack_raft = self.attacker and own or enemy,
+        defend_raft = self.attacker and enemy or own,
+        ai_selection = 0,
+    })
 end
+
 function Battle:ready(confirm)
     if
         self.phase ~= "Fighting"
@@ -93,6 +97,7 @@ function Battle:ready(confirm)
         { confirm_swap_stance = confirm == true or self.swap == true }
     )
 end
+
 function Battle:dice(count)
     if
         self.phase ~= "Fighting"
@@ -109,18 +114,21 @@ function Battle:dice(count)
         { [self.attacker and "attack_dice" or "defend_dice"] = count }
     )
 end
+
 function Battle:retreat()
     if self.phase ~= "Positioning" and self.phase ~= "Fighting" and self.phase ~= "Desynced" then
         return false
     end
     return self:action("gs_battle_retreat")
 end
+
 function Battle:plunder()
     if self.phase ~= "Over" then
         return false
     end
     return self:action("gs_battle_plunder", {}, false)
 end
+
 function Battle:swapStance()
     local packet = self.pendingSwap
     self.pendingSwap = nil
@@ -141,12 +149,14 @@ function Battle:swapStance()
         self.positioned = not self.attacker
     end
 end
+
 function Battle:tick(dt)
     self.animationRemaining = math.max(0, self.animationRemaining - math.max(0, dt))
     if self.pendingSwap and not self.pending and self.animationRemaining == 0 then
         self:swapStance()
     end
 end
+
 function Battle:handle(command, p)
     if command == "gs_encounter" then
         if self.phase == "Idle" then

@@ -17,6 +17,7 @@ local precedence = {
     ["%"] = 6,
     ["^"] = 8,
 }
+
 local function lex(s)
     local tokens = {}
     local i = 1
@@ -65,6 +66,7 @@ local function lex(s)
     table.insert(tokens, { "eof", "" })
     return tokens
 end
+
 function Expression.evaluate(source, env)
     if type(source) ~= "string" then
         return source

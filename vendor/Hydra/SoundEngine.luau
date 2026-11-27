@@ -1,9 +1,14 @@
 local SoundService = game:GetService("SoundService")
 local SoundEngine = {}
 SoundEngine.__index = SoundEngine
+
 function SoundEngine.new(resources)
-    return setmetatable({ resources = resources, voices = {}, volume = 1, muted = false }, SoundEngine)
+    return setmetatable(
+        { resources = resources, voices = {}, volume = 1, muted = false },
+        SoundEngine
+    )
 end
+
 function SoundEngine:play(path, loop, volume)
     local id = self.resources:image(path)
     if id == "" then
@@ -23,6 +28,7 @@ function SoundEngine:play(path, loop, volume)
     s:Play()
     return s
 end
+
 function SoundEngine:setVolume(volume: number)
     self.volume = math.clamp(volume, 0, 1)
     for voice, baseVolume in self.voices do
@@ -41,6 +47,7 @@ function SoundEngine:stop(s)
         s:Destroy()
     end
 end
+
 function SoundEngine:destroy()
     for s in pairs(self.voices) do
         s:Destroy()

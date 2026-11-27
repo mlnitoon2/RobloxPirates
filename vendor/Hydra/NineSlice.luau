@@ -1,4 +1,5 @@
 local NineSlice = {}
+
 function NineSlice.new(parent, resources, cell, border, width, height, z)
     if not cell or cell.w <= 0 or cell.h <= 0 then
         return nil

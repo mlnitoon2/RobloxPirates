@@ -1,11 +1,13 @@
 -- Client simulation translated from reconstructed rp::diving_game::DivingGame.
 local DivingGame = {}
 DivingGame.__index = DivingGame
+
 function DivingGame.new(seed)
     local self = setmetatable({ rng = Random.new(seed), duration = 20 }, DivingGame)
     self:Reset()
     return self
 end
+
 function DivingGame:Reset()
     self.x = 320
     self.targetX = 320
@@ -20,14 +22,17 @@ function DivingGame:Reset()
     self.items = {}
     self:InitLevel()
 end
+
 function DivingGame:InitLevel()
     self.speed = 95 + 25 * self.level
     self.spawn = 0.3
 end
+
 function DivingGame:NextLevel()
     self.level += 1
     self:InitLevel()
 end
+
 function DivingGame:NextShape()
     self.shape += 1
     table.insert(self.items, { kind = "Gear", x = self.rng:NextNumber(238, 402), y = 277 })
@@ -35,10 +40,12 @@ function DivingGame:NextShape()
         table.insert(self.items, { kind = "Mine", x = self.rng:NextNumber(238, 402), y = 277 })
     end
 end
+
 function DivingGame:SaveYourself()
     self.finished = true
     self.direction = 0
 end
+
 function DivingGame:tick(dt)
     if self.finished or dt <= 0 then
         return

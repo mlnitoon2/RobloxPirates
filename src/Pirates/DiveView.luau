@@ -1,14 +1,16 @@
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+
 local Hydra = require(game:GetService("ReplicatedStorage").Hydra)
 local DivingGame = require(script.Parent.DivingGame)
-local W = require(script.Parent.Widgets)
+local Widgets = require(script.Parent.Widgets)
 local DiveView = {}
 local sheet = "xml_resources/rp_diving.xml"
+
 function DiveView.open(root, canvas, resources, onClose)
     local sim = DivingGame.new()
-    local layer = W.frame(root, "Dive", 0, 0, 640, 400, Color3.fromRGB(7, 32, 52), 200)
-    local panel = W.frame(layer, "Water", 219, 29, 202, 281, Color3.fromRGB(20, 87, 117), 201)
+    local layer = Widgets.frame(root, "Dive", 0, 0, 640, 400, Color3.fromRGB(7, 32, 52), 200)
+    local panel = Widgets.frame(layer, "Water", 219, 29, 202, 281, Color3.fromRGB(20, 87, 117), 201)
     panel.ClipsDescendants = true
     local sound = Hydra.SoundEngine.new(resources)
     local sprites = {}
@@ -70,11 +72,11 @@ function DiveView.open(root, canvas, resources, onClose)
         local s = art(name, layer)
         s:pose(210, 22, 1, 1, 0, 1, 230)
     end
-    local robotFallback = W.text(panel, "Robot", "DIVER", 70, 95, 64, 40, 215)
-    local rope = W.frame(panel, "Rope", 100, 0, 2, 115, Color3.fromRGB(194, 175, 136), 205)
-    local gear = W.text(layer, "GearCount", "Gears: 0", 245, 31, 150, 24, 240)
-    local time = W.text(layer, "Time", "00:00:20", 245, 280, 150, 24, 240)
-    local title = W.text(layer, "Title", "DIVING", 210, 0, 220, 22, 240)
+    local robotFallback = Widgets.text(panel, "Robot", "DIVER", 70, 95, 64, 40, 215)
+    local rope = Widgets.frame(panel, "Rope", 100, 0, 2, 115, Color3.fromRGB(194, 175, 136), 205)
+    local gear = Widgets.text(layer, "GearCount", "Gears: 0", 245, 31, 150, 24, 240)
+    local time = Widgets.text(layer, "Time", "00:00:20", 245, 280, 150, 24, 240)
+    local title = Widgets.text(layer, "Title", "DIVING", 210, 0, 220, 22, 240)
     local visuals = {}
     local connections = {}
     local closed = false
@@ -93,13 +95,13 @@ function DiveView.open(root, canvas, resources, onClose)
         layer:Destroy()
         onClose(sim.gears)
     end
-    local left = W.button(layer, "Left", "◀", 219, 338, 58, 42, function()
+    local left = Widgets.button(layer, "Left", "◀", 219, 338, 58, 42, function()
         sim.targetX = math.clamp(sim.targetX - 45, 238, 402)
     end)
-    local right = W.button(layer, "Right", "▶", 363, 338, 58, 42, function()
+    local right = Widgets.button(layer, "Right", "▶", 363, 338, 58, 42, function()
         sim.targetX = math.clamp(sim.targetX + 45, 238, 402)
     end)
-    local leave = W.button(layer, "Exit", "Surface", 281, 338, 78, 42, function()
+    local leave = Widgets.button(layer, "Exit", "Surface", 281, 338, 78, 42, function()
         if sim.finished then
             close()
         else
@@ -210,7 +212,7 @@ function DiveView.open(root, canvas, resources, onClose)
                 local v = visuals[item]
                 if not v then
                     local s = art(item.kind == "Mine" and "diving_mine" or "diving_gear", panel)
-                    local fallback = W.text(
+                    local fallback = Widgets.text(
                         panel,
                         item.kind,
                         item.kind == "Mine" and "MINE" or "⚙",

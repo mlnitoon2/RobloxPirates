@@ -1,6 +1,7 @@
 local Expression = require(script.Parent.Expression)
 local MenuScript = {}
 -- Interpret the bounded statement subset, not arbitrary Lua bytecode.
+
 function MenuScript.run(source, env)
     local unsupported = {}
     local stack = {}

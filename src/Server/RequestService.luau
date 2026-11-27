@@ -13,8 +13,20 @@ local rateLimits = {}
 
 local commandParameters = {
     gs_player = {},
-    gs_build_add = { parent_id = "number", object_id = "number", pos_x = "number", pos_y = "number" },
-    gs_build_update = { parent_id = "number", object_id = "number", new_parent_id = "number", pos_x = "number", pos_y = "number", flipped = "flip" },
+    gs_build_add = {
+        parent_id = "number",
+        object_id = "number",
+        pos_x = "number",
+        pos_y = "number",
+    },
+    gs_build_update = {
+        parent_id = "number",
+        object_id = "number",
+        new_parent_id = "number",
+        pos_x = "number",
+        pos_y = "number",
+        flipped = "flip",
+    },
     gs_build_remove = { parent_id = "number", object_id = "number" },
     gs_build_repair = { parent_id = "number", object_id = "number" },
     gs_build_complete = { parent_id = "number", object_id = "number" },
@@ -37,7 +49,10 @@ function RequestService.allow(player: Player): boolean
 
     local currentTime = os.clock()
     local rateLimit = rateLimits[player] or { tokens = MAX_REQUEST_TOKENS, updatedAt = currentTime }
-    rateLimit.tokens = math.min(MAX_REQUEST_TOKENS, rateLimit.tokens + (currentTime - rateLimit.updatedAt) * REQUESTS_PER_SECOND)
+    rateLimit.tokens = math.min(
+        MAX_REQUEST_TOKENS,
+        rateLimit.tokens + (currentTime - rateLimit.updatedAt) * REQUESTS_PER_SECOND
+    )
     rateLimit.updatedAt = currentTime
     rateLimits[player] = rateLimit
 
@@ -86,7 +101,10 @@ function RequestService.handle(player: Player, command: unknown, parameters: unk
             return { success = false, message = "Invalid parameter type" }
         end
 
-        if actualType == "number" and (value ~= value or math.abs(value) == math.huge or value % 1 ~= 0) then
+        if
+            actualType == "number"
+            and (value ~= value or math.abs(value) == math.huge or value % 1 ~= 0)
+        then
             return { success = false, message = "Invalid numeric parameter" }
         end
 

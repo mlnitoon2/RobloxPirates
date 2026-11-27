@@ -1,5 +1,6 @@
 local BitmapFont = {}
 BitmapFont.__index = BitmapFont
+
 function BitmapFont.new(parent, resources, font)
     local root = Instance.new("Frame")
     root.BackgroundTransparency = 1
@@ -10,6 +11,7 @@ function BitmapFont.new(parent, resources, font)
         BitmapFont
     )
 end
+
 function BitmapFont:draw(text, width, height, scale, multiline, autoScale, alignment, color, z)
     local font = self.font
     local chars = {}
@@ -132,6 +134,7 @@ function BitmapFont:draw(text, width, height, scale, multiline, autoScale, align
     end
     return maxWidth * scale, totalHeight * scale
 end
+
 function BitmapFont:destroy()
     self.root:Destroy()
 end

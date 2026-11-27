@@ -21,6 +21,7 @@ local commands = {
     "gs_encounter_response",
     "gs_battle_opponent_time",
 }
+
 local function decodeBattle(o)
     local p = {}
     for _, key in ipairs({
@@ -70,6 +71,7 @@ local function decodeBattle(o)
     end
     return p
 end
+
 function GameClient.new()
     local self = setmetatable({ network = Network.new(), player = Player.new() }, GameClient)
     self.battle = Battle.new(function(cmd, params)
@@ -92,6 +94,7 @@ function GameClient.new()
     end)
     return self
 end
+
 function GameClient:handleBattle(command, object)
     local p = decodeBattle(object)
     if command == "gs_opponent" then
@@ -126,6 +129,7 @@ function GameClient:handleBattle(command, object)
         self.opponent = nil
     end
 end
+
 function GameClient:login()
     local ok, message = self.network:login()
     if ok and self.network.status == "connected" then
@@ -137,6 +141,7 @@ function GameClient:login()
     end
     return ok, message
 end
+
 function GameClient:destroy()
     self.update:Disconnect()
 end
