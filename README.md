@@ -1,8 +1,8 @@
 # RobloxPirates
 
-![Estimated client progress](https://img.shields.io/badge/Client_port-49%25-orange)
+![Estimated client progress](https://img.shields.io/badge/Client_port-54%25-orange)
 
-**Estimated client port progress: 49%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
+**Estimated client port progress: 54%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
 
 Roblox reconstruction of Raft Pirates, built with HydraLuau. This is an in-development Roblox client and server, not a finished game.
 
@@ -34,6 +34,10 @@ Connect the plugin and press Play. HydraLuau is vendored at a recorded commit so
 - Generic Menu Redux and AE playback supplied by HydraLuau, including the actual extracted diving robot tracks. Optional raft artwork rendering, parallax diving layers, sound hooks, and offline inventory/map/shop inspection panels.
 
 Pass 5 replaces preview build objects and prices with the imported private-server catalogue. Server-backed construction, purchases, world state and tutorial progression are partially implemented. Snapshot battles are now available; live two-player combat, full progression and dynamic menus remain incomplete. Shop and inventory use PlayerState-backed data when the static pack is installed. Static menu data is included but not a verified recreation. PlayerState is required for persistence; the original combat backend and complete SmartBlox responses remain unfinished.
+
+## Pass 8
+
+Original six-tab shop layout adapted from tabbed_menu_blueprints.xml, tabbed_menu_inventory.xml and TabbedMenuItem.xml. Horizontal carousel, selected-item detail frame, ownership, zone locks, material requirements, purchase confirmation and PlayerState synchronization. Construction robot visuals/timers and battle healthbar artwork are now wired to state. The original XML event bridge and all original store categories still need more work; real-money purchases and live PvP are not implemented.
 
 ## Pass 7
 

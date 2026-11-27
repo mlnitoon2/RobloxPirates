@@ -1,16 +1,19 @@
-local Hydra = require(game:GetService("ReplicatedStorage").Hydra)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Hydra = require(ReplicatedStorage.Hydra)
 local RaftRenderer = {}
 RaftRenderer.__index = RaftRenderer
 
 function RaftRenderer.new(parent, resources)
     return setmetatable(
-        { parent = parent, resources = resources, sprites = {}, animations = {}, showGrid = false },
+        { parent = parent, resources = resources, sprites = {}, animations = {}, timers = {}, showGrid = false },
         RaftRenderer
     )
 end
 
 function RaftRenderer:draw(raft, ocean)
     local seen, seenAnimations = {}, {}
+    local seenTimers = {}
     local function drawCell(key, cell, center, scale, z)
         if not cell or cell.w <= 0 or cell.h <= 0 then
             return false
@@ -52,7 +55,31 @@ function RaftRenderer:draw(raft, ocean)
         local p = ocean:WorldToScreen(raft.position + c.position)
         local cell
         local asset = c.definition.asset
-        if asset and asset:match("%.bin$") then
+        if asset and asset:match("%.pvr$") then asset = asset:gsub("%.pvr$", ".png") end
+        if c.state == 1 then
+            local construction = self.resources:cell("xml_resources/rp_menu.xml", "construction_robots")
+            if drawCell("construction" .. id, construction, p, scale, 80) then covered[id] = true end
+            seenTimers[id] = true
+            local timer = self.timers[id]
+            if not timer then
+                timer = Instance.new("TextLabel")
+                timer.Name = "ConstructionTimer"
+                timer.BackgroundTransparency = 1
+                timer.TextColor3 = Color3.fromRGB(255, 238, 193)
+                timer.TextStrokeTransparency = 0.25
+                timer.Font = Enum.Font.GothamBold
+                timer.TextSize = 12
+                timer.ZIndex = 95
+                timer.Parent = self.parent
+                self.timers[id] = timer
+            end
+            timer.Position = UDim2.fromOffset(p.X - 45, p.Y - 29)
+            timer.Size = UDim2.fromOffset(90, 18)
+            timer.Text = math.max(0, (c.finish_at or 0) - os.time()) .. "s"
+        elseif c.state == 2 then
+            local damaged = self.resources:cell("xml_resources/texture_busted_raft.xml", "busted_raft_001")
+            if drawCell("destroyed" .. id, damaged, p, scale, 80) then covered[id] = true end
+        elseif asset and asset:match("%.bin$") then
             local group = (self.resources.data.animations or {})[asset]
             local comp = group and (group.idle or group.Idle or group["idle_front"])
             if not comp and group then
@@ -103,6 +130,9 @@ function RaftRenderer:draw(raft, ocean)
             end
         end
     end
+    for id, timer in self.timers do
+        if not seenTimers[id] then timer:Destroy(); self.timers[id] = nil end
+    end
     for key, s in pairs(self.sprites) do
         if not seen[key] then
             s:destroy()
@@ -119,6 +149,8 @@ function RaftRenderer:draw(raft, ocean)
 end
 
 function RaftRenderer:destroy()
+    for _, timer in self.timers do timer:Destroy() end
+    table.clear(self.timers)
     for _, a in pairs(self.animations) do
         a:destroy()
     end

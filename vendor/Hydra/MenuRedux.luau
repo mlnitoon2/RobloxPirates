@@ -7,6 +7,7 @@ local BitmapFont = require(script.Parent.BitmapFont)
 local NineSlice = require(script.Parent.NineSlice)
 local Localization = require(script.Parent.Localization)
 local MessageBus = require(script.Parent.MessageBus)
+local FrameScheduler = require(script.Parent.FrameScheduler)
 local MenuRedux = {}
 
 local function child(n, tag)
@@ -161,6 +162,10 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
     local soundEngine = require(script.Parent.SoundEngine).new(resources)
     local layout = {}
     local dimensions = {}
+    local tickEntries = {}
+    local frameByObject = {}
+    local templateSequence = 0
+    local destroyed = false
     local function element(n, parent, vars, prefix)
         local a = attr(n)
         vars = table.clone(vars)
@@ -175,9 +180,7 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 end
                 local replaced = {}
                 for _, c in ipairs(children) do
-                    if c.attrs and c.attrs.name then
-                        replaced[c.tag .. ":" .. c.attrs.name] = true
-                    end
+                    replaced[c.tag .. ":" .. ((c.attrs and c.attrs.name) or "")] = true
                 end
                 for _, c in ipairs(template.children or {}) do
                     if
@@ -204,6 +207,7 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
         frame.Parent = parent
         context.elements[key] = frame
         local elementObject = { vars = {} }
+        frameByObject[elementObject] = frame
         context.elementObjects[key] = elementObject
         local merged = { children = children }
         local position, orientation, size =
@@ -243,6 +247,10 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 end
             end
         end
+        function elementObject:GetReceiver()
+            return self
+        end
+
         function elementObject:GetComponent(name)
             return components[name]
         end
@@ -252,6 +260,16 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
         function elementObject:parent()
             return context.elementObjects[prefix:sub(1, -2)]
         end
+        function elementObject:getSize()
+            return dimensions[frame] or Vector2.zero
+        end
+
+        function elementObject:setSize(newSize)
+            frame.Size = UDim2.fromOffset(newSize.X, newSize.Y)
+            dimensions[frame] = newSize
+            context.dirty = true
+        end
+
         function elementObject:name()
             return name
         end
@@ -300,6 +318,10 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
             p.width = p.width or w or 0
             p.height = p.height or h or 0
             p.visible = p.visible == nil and 1 or p.visible
+            function object:getSize()
+                return Vector2.new(tonumber(p.width) or 0, tonumber(p.height) or 0)
+            end
+
             function object:GetVar(name)
                 if not self.vars[name] then
                     self.vars[name] = Variable.new(p[name], function(v)
@@ -314,6 +336,7 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                     return self:GetVar(name)
                 end,
             })
+            object.gui = nil
             components[c.attrs.name or c.tag] = object
             schedule(c, elementObject, object)
             return object
@@ -464,6 +487,7 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                     end
                 end
 
+                component.gui = visual
                 redraw()
             elseif c.tag == "textComponent" then
                 local label = Instance.new("TextLabel")
@@ -535,6 +559,7 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                         self("height"):SetFloat(newSize.Y)
                     end
                 end
+                textComponent.gui = label
                 w = w or 180
                 h = h or 30
                 redraw()
@@ -580,10 +605,13 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
             position = position,
             orientation = orientation,
             key = key,
+            size = size,
         }
         if
             position.relativeTo
             and position.relativeTo ~= "SCREEN"
+            and position.relativeTo ~= "PARENT"
+            and position.relativeTo ~= "element:parent()"
             and position.relativeTo ~= "element:name()"
             and not string.match(position.relativeTo, '^element:parent%(%)%["[^"]+"%]')
         then
@@ -598,7 +626,7 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 button.Text = ""
                 button.BackgroundTransparency = 1
                 button.Size = UDim2.fromScale(1, 1)
-                button.ZIndex = 190
+                button.ZIndex = 100 - math.clamp(tonumber(orientation.priority) or 0, -50, 50) + 1
                 button.Parent = frame
                 local action = actions[key] or actions[name]
                 local hasEvent = false
@@ -615,6 +643,7 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                         button.Visible = button.Active
                     end
                 end)
+                component.gui = button
                 function component:setSize(newSize)
                     button.Size = UDim2.fromOffset(newSize.X, newSize.Y)
                 end
@@ -678,14 +707,33 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
         end
     end
     local solved = {}
+    local solving = {}
     local function solve(frame)
         if solved[frame] then
             return
         end
-        solved[frame] = true
+        if solving[frame] then return end
+        solving[frame] = true
         local l = layout[frame]
         if not l then
             return
+        end
+        local sizeReference = l.size and l.size.dependentOnElement
+        if sizeReference and sizeReference ~= "element:name()" then
+            local targetName = sizeReference:match('^element%["([^"]+)"%]') or sizeReference
+            local target = context.elements[l.prefix .. targetName] or context.elements[l.key .. "/" .. targetName]
+            if target and target ~= frame then
+                solve(target)
+                local targetSize = dimensions[target]
+                if targetSize then
+                    local componentName = l.size.dependentOnComponent
+                    local targetObject = context.elementObjects[l.prefix .. targetName] or context.elementObjects[l.key .. "/" .. targetName]
+                    local component = targetObject and componentName and targetObject:GetComponent(componentName)
+                    if component then targetSize = component:getSize() end
+                    dimensions[frame] = targetSize
+                    frame.Size = UDim2.fromOffset(targetSize.X, targetSize.Y)
+                end
+            end
         end
         local reference = l.position.relativeTo
         local sibling = reference
@@ -694,6 +742,7 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 or (
                     reference ~= "SCREEN"
                     and reference ~= "PARENT"
+                    and reference ~= "element:parent()"
                     and reference ~= "element:name()"
                     and reference:match("^[%w_%-]+$")
                 )
@@ -722,9 +771,12 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 table.insert(context.unresolved, reference)
             end
         end
+        solving[frame] = nil
+        solved[frame] = true
     end
     function context:solve()
         table.clear(solved)
+        table.clear(solving)
         for frame, l in pairs(layout) do
             local pa = anchor(l.position.hAnchor, l.position.vAnchor)
             frame.Position = UDim2.new(
@@ -752,6 +804,7 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
             return
         end
         local env = {
+            menu = context,
             element = entry.element,
             component = entry.component,
             msg = (...),
@@ -786,13 +839,30 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 min = math.min,
                 max = math.max,
                 abs = math.abs,
+                sin = math.sin,
+                cos = math.cos,
+                sqrt = math.sqrt,
+                pi = math.pi,
             },
             tonumber = tonumber,
             tostring = tostring,
+            select = select,
+            type = type,
+            time = (...),
+            dt = (...),
+            tick = (...),
             localize = function(k)
                 return localization:getText(k)
             end,
         }
+        local arguments = table.pack(...)
+        local argumentIndex = 1
+        for parameter in (e.attrs.params or ""):gmatch("[%w_]+") do
+            if parameter ~= "element" and parameter ~= "component" then
+                env[parameter] = arguments[argumentIndex]
+                argumentIndex += 1
+            end
+        end
         for k, v in pairs(actions.environment or {}) do
             env[k] = v
         end
@@ -804,7 +874,7 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
     end
     local depth = 0
     function context:dispatch(elementPath, event, component, ...)
-        if depth >= 16 then
+        if destroyed or depth >= 16 then
             return
         end
         depth += 1
@@ -822,26 +892,81 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
             self:solve()
         end
     end
-    for _, event in ipairs({ "onInit", "onPostInit", "onPostSolve" }) do
-        for _, entry in ipairs(pending) do
-            if entry.event.attrs.name == event then
-                run(entry)
+    local function initializeEntries(firstIndex)
+        local lastIndex = #pending
+        for _, eventName in { "onInit", "onPostInit", "onPostSolve", "onShow" } do
+            for index = firstIndex, lastIndex do
+                local entry = pending[index]
+                if entry.event.attrs.name == eventName then run(entry) end
             end
+            if context.dirty then context:solve() end
         end
-        if context.dirty then
-            context:solve()
+        for index = firstIndex, lastIndex do
+            local entry = pending[index]
+            if entry.event.attrs.name == "onTick" then table.insert(tickEntries, entry) end
         end
     end
+
+    function context:addTemplateElement(templateName, instanceName, parentElement)
+        if destroyed or templateSequence >= 512 then return nil end
+        local parentFrame = frameByObject[parentElement]
+        if not parentFrame then return nil end
+        local parentLayout = layout[parentFrame]
+        if not parentLayout then return nil end
+        templateSequence += 1
+        local name = instanceName ~= "" and instanceName or templateName .. tostring(templateSequence)
+        local path = parentLayout.key .. "/" .. name
+        if self.elementObjects[path] then return self.elementObjects[path] end
+        local firstIndex = #pending + 1
+        element({ tag = "template", attrs = { type = templateName, name = name }, children = {} }, parentFrame, {}, parentLayout.key .. "/")
+        self:solve()
+        initializeEntries(firstIndex)
+        return self.elementObjects[path]
+    end
+
+    function context:showPopUp(visible)
+        container.Visible = visible == true or visible == 1
+        if actions.onVisibility then actions.onVisibility(container.Visible) end
+    end
+
+    function context:pushPopUp(name)
+        if actions.onPush then actions.onPush(name) end
+    end
+
+    function context:popPopUp()
+        if actions.onPop then actions.onPop() end
+    end
+
+    function context:popUpName()
+        return actions.menuName or ""
+    end
+
     function context:destroy()
+        if destroyed then return end
+        destroyed = true
+        if self.tickConnection then self.tickConnection:Disconnect() end
+        for _, sub in self.subscriptions do sub:Disconnect() end
+        for _, anim in self.animations do anim:destroy() end
         soundEngine:destroy()
-        for _, sub in ipairs(self.subscriptions) do
-            sub:Disconnect()
-        end
-        for _, anim in ipairs(self.animations) do
-            anim:destroy()
-        end
         container:Destroy()
     end
+
+    initializeEntries(1)
+
+    if #tickEntries > 0 then
+        context.tickConnection = FrameScheduler.connect(function(deltaTime)
+            if destroyed or not container.Visible then return end
+            for _, entry in tickEntries do
+                local frame = frameByObject[entry.element]
+                if frame and frame.Parent then run(entry, deltaTime) end
+            end
+            if context.dirty then context:solve() end
+        end)
+    end
+
+    container.Destroying:Connect(function()
+        if not destroyed then context:destroy() end
+    end)
     return context
 end
 return MenuRedux

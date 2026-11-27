@@ -5,6 +5,26 @@ local Hydra = require(ReplicatedStorage.Hydra)
 local Widgets = require(script.Parent.Widgets)
 local BattleView = {}
 
+local MENU_SHEET = "xml_resources/rp_menu.xml"
+
+local function makeMeter(parent, resources, x, color)
+    local base = Hydra.Sprite.new(parent, resources)
+    local fill = Hydra.Sprite.new(parent, resources)
+    local baseCell = resources:cell(MENU_SHEET, "battle_healthbar_base")
+    local fillCell = resources:cell(MENU_SHEET, "battle_healthbar_" .. color)
+    if base:setCell(baseCell) then base:pose(x, 3, 1, 1, 0, 1, 241) end
+    local label = Widgets.text(parent, "BattlePoints", "", x, 4, 147, 19, 246)
+    local maximum = 1
+    return function(value)
+        maximum = math.max(maximum, value)
+        label.Text = tostring(value) .. " BP"
+        if fill:setCell(fillCell) then
+            local ratio = math.clamp(value / maximum, 0, 1)
+            fill:pose(x + 5, 26, ratio, 1, 0, ratio > 0 and 1 or 0, 242)
+        end
+    end
+end
+
 local function ids(p)
     local result = {}
     for id, r in pairs(p and p.rafts or {}) do
@@ -21,6 +41,8 @@ function BattleView.open(parent, resources, gameClient, onClose)
     local frame = Widgets.frame(parent, "Battle", 0, 0, 640, 400, Color3.fromRGB(36, 133, 168), 200)
     local title = Widgets.text(frame, "Heading", "", 0, 5, 640, 34, 240)
     local info = Widgets.text(frame, "Info", "", 0, 39, 640, 28, 240)
+    local ownMeter = makeMeter(frame, resources, 5, "green")
+    local enemyMeter = makeMeter(frame, resources, 488, "red")
     local controls = Widgets.frame(frame, "Controls", 0, 240, 640, 160, nil, 240)
     local results = Widgets.frame(frame, "Dice", 0, 0, 640, 230, nil, 210)
     local group = (resources.data.animations or {})["xml_bin/anim_dice.bin"]
@@ -143,13 +165,15 @@ function BattleView.open(parent, resources, gameClient, onClose)
             end)
         end
     end
-    connection = RunService.RenderStepped:Connect(function()
+    connection = RunService.PreRender:Connect(function()
         if b.phase == "Idle" then
             close()
             return
         end
         title.Text = b.phase .. "  |  " .. (b.attacker and "Attacker" or "Defender")
         local enemy = gameClient.opponent
+        ownMeter(gameClient.player:currentBP())
+        enemyMeter(enemy and enemy:currentBP() or 0)
         info.Text = b.message ~= "" and b.message
             or string.format(
                 "%s: %d BP  |  %s: %d BP",

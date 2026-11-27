@@ -17,6 +17,7 @@ local GameClient = require(Pirates.GameClient)
 local BattleView = require(Pirates.BattleView)
 local BattleLobby = require(Pirates.BattleLobby)
 local TitleView = require(Pirates.TitleView)
+local StoreView = require(Pirates.StoreView)
 
 local StaticData = require(ReplicatedStorage.StaticData)
 local Generated = require(ReplicatedStorage.Generated)
@@ -133,8 +134,9 @@ function ClientController.start(ownerScript: LocalScript)
             if overlay or dive or battleOverlay then
                 return
             end
-            local restore = hideScene()
-            overlay = PanelView.open(scene, resources, kind, playerProfile, catalogue, function()
+            local view = (kind == "Shop" or kind == "Blueprints" or kind == "Inventory") and StoreView or PanelView
+            local restore = view == StoreView and function() needsRedraw = true end or hideScene()
+            overlay = view.open(scene, resources, kind, playerProfile, catalogue, function()
                 overlay = nil
                 restore()
             end, function(def)
@@ -380,7 +382,20 @@ function ClientController.start(ownerScript: LocalScript)
             })
         end
     end)
+    local lastConstructionTick = 0
+
     connect(RunService.PreRender, function()
+        local now = os.time()
+        if now ~= lastConstructionTick then
+            lastConstructionTick = now
+            if fleet then
+                for _, raft in fleet.rafts do
+                    for _, component in raft.components do
+                        if component.state == 1 then needsRedraw = true; break end
+                    end
+                end
+            end
+        end
         if needsRedraw and fleet and not overlay and not dive and not battleOverlay then
             needsRedraw = false
             draw()

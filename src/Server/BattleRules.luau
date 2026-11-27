@@ -47,6 +47,7 @@ function BattleRules.new(ownProfile, opponentProfile, attacker)
         opponentRafts = opponentRafts,
         opponentName = opponentProfile.display_name,
         won = false,
+        loadedDice = ownProfile.loaded_dice == true,
     }
 end
 
@@ -150,7 +151,8 @@ function BattleRules.apply(battle, command, parameters, rollDice)
         local damage = 0
 
         for index = 1, count do
-            local attackRoll, defenseRoll = rollDice(), rollDice()
+            local attackRoll = battle.loadedDice and battle.attacker and 6 or rollDice()
+            local defenseRoll = battle.loadedDice and not battle.attacker and 6 or rollDice()
             damage += math.max(
                 0,
                 battle.attacker and attackRoll - defenseRoll or defenseRoll - attackRoll

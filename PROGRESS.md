@@ -1,3 +1,3 @@
-# Estimated client port progress: 49%
+# Estimated client port progress: 54%
 
-Implementation estimate, not verified Studio parity. Pass 7 commits eight static tables, refactors client startup and title, integrates Hydra menu changes, adds server-driven sonar and snapshot combat, and expands SFS response shapes. Full live PvP, original shop/HUD layout and asset parity are still incomplete.
+Engineering estimate, not Studio-tested parity. Pass 8 reconstructs the original tabbed store layout, detail and purchase flow, construction timers and battle meter visuals. Original XML event integration, live PvP, monetization and art/runtime parity remain incomplete.

@@ -27,6 +27,14 @@ function Variable:SetInt(v)
     self:Set(math.floor(tonumber(v) or 0))
 end
 
+function Variable:SetBool(value)
+    self:Set(value == true or value == 1)
+end
+
+function Variable:GetBool()
+    return self.value ~= nil and self.value ~= false and self.value ~= 0
+end
+
 function Variable:GetString()
     return tostring(self.value or "")
 end

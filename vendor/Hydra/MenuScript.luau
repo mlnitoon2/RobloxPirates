@@ -59,7 +59,16 @@ local function statements(source)
     end
 
     emit()
-    return result
+    -- The original scripts often put then/do on the next line.
+    local merged = {}
+    for _, line in result do
+        if (line == "then" or line == "do") and #merged > 0 then
+            merged[#merged] ..= " " .. line
+        else
+            table.insert(merged, line)
+        end
+    end
+    return merged
 end
 
 local function parse(lines)

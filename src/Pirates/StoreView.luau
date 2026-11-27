@@ -1,0 +1,336 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Hydra = require(ReplicatedStorage.Hydra)
+local Widgets = require(script.Parent.Widgets)
+
+local StoreView = {}
+
+local SCREEN_WIDTH = 640
+local SCREEN_HEIGHT = 400
+local ITEM_WIDTH = SCREEN_WIDTH * 0.2
+local ITEM_HEIGHT = SCREEN_HEIGHT * 0.23
+local MENU_SHEET = "xml_resources/rp_menu.xml"
+
+local tabs = {
+    { name = "Blueprints", icon = "shop_tab_blueprints" },
+    { name = "Inventory", icon = "shop_tab_inventory" },
+    { name = "Misc", icon = "shop_tab_misc" },
+    { name = "Free", icon = "shop_tab_free" },
+    { name = "Gold", icon = "shop_tab_gold" },
+    { name = "Diamonds", icon = "shop_tab_diamond" },
+}
+
+local function image(parent, resources, sheet, name, x, y, width, height, priority)
+    local cell = sheet and resources:cell(sheet, name) or resources:raw(name)
+
+    if not cell or cell.w <= 0 or cell.h <= 0 or resources:image(cell.image) == "" then
+        return false
+    end
+
+    local sprite = Hydra.Sprite.new(parent, resources)
+    sprite:setCell(cell)
+    local scale = math.min(width / (cell.ow or cell.w), height / (cell.oh or cell.h))
+    sprite:pose(
+        x + (width - (cell.ow or cell.w) * scale) / 2,
+        y + (height - (cell.oh or cell.h) * scale) / 2,
+        scale, scale, 0, 1, priority
+    )
+
+    return true
+end
+
+local function backing(parent, resources, name, x, y, width, height, priority)
+    local panel = Widgets.frame(parent, name, x, y, width, height, Color3.fromRGB(42, 59, 67), priority)
+    local cell = resources:raw("gfx/menu/popup_bg.png")
+
+    if cell and cell.w > 0 and resources:image(cell.image) ~= "" then
+        panel.BackgroundTransparency = 1
+        Hydra.NineSlice.new(panel, resources, cell, {left = 16, right = 16, top = 16, bottom = 16}, width, height, priority)
+    end
+
+    return panel
+end
+
+local function makeEntries(catalogue, profile, tabName)
+    local entries = {}
+    local data = profile.data
+
+    if tabName == "Blueprints" then
+        local storeByName = {}
+
+        for _, item in catalogue.static.store_items do
+            if item.group_name == "blueprints" then
+                storeByName[item.item_name] = item
+            end
+        end
+
+        for _, blueprint in catalogue.static.blueprints do
+            if blueprint.depricated ~= 0 then continue end
+
+            local owned = table.find(data.blueprints, blueprint.blueprint_id) ~= nil
+            local item = storeByName[blueprint.name]
+
+            table.insert(entries, {
+                name = blueprint.name,
+                blueprint = blueprint,
+                storeItem = item,
+                sheet = blueprint.sheet_id,
+                sprite = blueprint.image_id,
+                owned = owned,
+                locked = not owned and blueprint.purchasable_at_zone > data.world.zone,
+                order = blueprint.display_order,
+            })
+        end
+
+        table.sort(entries, function(left, right)
+            return left.order < right.order
+        end)
+    elseif tabName == "Inventory" then
+        for _, material in catalogue.static.materials do
+            table.insert(entries, {
+                name = material.name,
+                material = material,
+                sheet = material.sheet_id,
+                sprite = material.image_id,
+                amount = data.materials[tostring(material.material_id)] or 0,
+                order = material.display_order,
+            })
+        end
+
+        table.sort(entries, function(left, right)
+            return left.order < right.order
+        end)
+    else
+        for _, item in catalogue.static.store_items do
+            local group = string.lower(item.group_name)
+            local matches = (tabName == "Misc" and group == "misc")
+                or (tabName == "Gold" and group == "gold")
+                or (tabName == "Diamonds" and group == "diamonds")
+                or (tabName == "Free" and group == "free")
+
+            if matches then
+                table.insert(entries, {
+                    name = item.item_title,
+                    storeItem = item,
+                    sheet = item.sheet_id,
+                    sprite = item.image_id,
+                    locked = item.currency_id == 11,
+                })
+            end
+        end
+    end
+
+    return entries
+end
+
+function StoreView.open(parent, resources, initialTab, profile, catalogue, onClose, onSelect)
+    local frame = Widgets.frame(parent, "TabbedStore", 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, Color3.new(0, 0, 0), 200)
+    frame.BackgroundTransparency = 0.48
+    local dismiss = Instance.new("TextButton")
+    dismiss.Name = "DismissBacking"
+    dismiss.Size = UDim2.fromScale(1, 1)
+    dismiss.Text = ""
+    dismiss.BackgroundTransparency = 1
+    dismiss.ZIndex = 201
+    dismiss.Parent = frame
+
+    -- The original tabbed_menu_* XML uses a quarter-screen bottom shelf and
+    -- TabbedMenuItem instances sized to 20% x 23% of the display.
+    local shelf = backing(frame, resources, "ItemShelf", -16, 300, 672, 100, 210)
+    local details = backing(frame, resources, "SelectedItem", 108, 87, 424, 151, 214)
+    local status = Widgets.text(frame, "Status", "", 95, 241, 450, 27, 245)
+    local tabStrip = Widgets.frame(frame, "Tabs", 8, 263, 624, 40, nil, 220)
+
+    local scroll = Instance.new("ScrollingFrame")
+    scroll.Name = "ItemList"
+    scroll.BackgroundTransparency = 1
+    scroll.BorderSizePixel = 0
+    scroll.Size = UDim2.fromOffset(586, ITEM_HEIGHT)
+    scroll.Position = UDim2.fromOffset(27, 305)
+    scroll.ScrollingDirection = Enum.ScrollingDirection.X
+    scroll.ScrollBarThickness = 3
+    scroll.ClipsDescendants = true
+    scroll.ZIndex = 222
+    scroll.Parent = frame
+
+    local activeTab = initialTab == "Shop" and "Blueprints" or initialTab
+    local activeEntries = {}
+    local selectedIndex = 1
+    local closed = false
+    local busy = false
+    local confirming = false
+    local profileConnection
+    local show
+    local refreshDetails
+
+    local function close()
+        if closed then return end
+
+        closed = true
+        if profileConnection then profileConnection:Disconnect() end
+        frame:Destroy()
+        onClose()
+    end
+
+    dismiss.Activated:Connect(close)
+
+    local function currencyName(id)
+        local material = catalogue.materials[id]
+        return material and material.name or "currency"
+    end
+
+    local function purchase(entry)
+        if busy or closed or not entry.storeItem or entry.locked then return end
+
+        if not confirming then
+            confirming = true
+            refreshDetails()
+            return
+        end
+
+        busy = true
+        confirming = false
+        local success, message = profile:request("purchase_item", { itemname = entry.storeItem.item_name })
+        busy = false
+        if closed then return end
+        show(activeTab, true)
+        status.Text = success and "Purchased" or message
+    end
+
+    refreshDetails = function()
+        details:ClearAllChildren()
+
+        local cell = resources:raw("gfx/menu/popup_bg.png")
+        if cell and cell.w > 0 and resources:image(cell.image) ~= "" then
+            Hydra.NineSlice.new(details, resources, cell, {left = 16, right = 16, top = 16, bottom = 16}, 424, 151, 214)
+        end
+
+        local entry = activeEntries[selectedIndex]
+        if not entry then
+            Widgets.text(details, "Empty", "No items available", 0, 42, 424, 40, 240)
+            return
+        end
+
+        Widgets.text(details, "Name", entry.name, 12, 4, 400, 26, 240)
+        image(details, resources, "xml_resources/" .. entry.sheet, entry.sprite, 12, 35, 110, 92, 235)
+
+        local actionLabel
+        local action
+
+        if entry.blueprint then
+            local blueprint = entry.blueprint
+            local definition = catalogue.objects[blueprint.object_id]
+            local requirements = {}
+
+            for index = 1, 4 do
+                local id = blueprint["material_" .. index]
+                local amount = blueprint["material_" .. index .. "_amount"]
+
+                if id and id > 0 and amount and amount > 0 then
+                    local balance = profile.data.materials[tostring(id)] or 0
+                    table.insert(requirements, currencyName(id) .. " " .. balance .. "/" .. amount)
+                end
+            end
+
+            Widgets.text(details, "BP", "BP: " .. tostring(definition and definition.bp or 0), 132, 32, 280, 22, 240)
+            local costs = Widgets.text(details, "Requirements", table.concat(requirements, "  •  "), 130, 58, 284, 40, 240)
+            costs.TextWrapped = true
+            costs.TextSize = 12
+
+            if entry.owned then
+                actionLabel = "Build"
+                action = function()
+                    if definition then onSelect(definition); close() end
+                end
+            elseif entry.locked then
+                actionLabel = "Unlocks in zone " .. blueprint.purchasable_at_zone
+            elseif entry.storeItem then
+                actionLabel = (confirming and "Confirm " or "Buy ") .. entry.storeItem.price .. " " .. currencyName(entry.storeItem.currency_id)
+                action = function() purchase(entry) end
+            end
+        elseif entry.material then
+            Widgets.text(details, "Balance", "Owned: " .. entry.amount, 130, 48, 284, 38, 240)
+        elseif entry.storeItem then
+            local description = Widgets.text(details, "Description", entry.storeItem.item_desc or entry.name, 132, 34, 280, 57, 240)
+            description.TextWrapped = true
+            actionLabel = entry.locked and "Unavailable" or ((confirming and "Confirm " or "Buy ") .. entry.storeItem.price .. " " .. currencyName(entry.storeItem.currency_id))
+            if not entry.locked then action = function() purchase(entry) end end
+        end
+
+        if actionLabel then
+            local button = Widgets.button(details, "Action", actionLabel, 133, 105, 270, 35, action or function() end)
+            button.Interactable = action ~= nil
+        end
+    end
+
+    show = function(tabName, keepSelection)
+        if closed then return end
+
+        local previous = keepSelection and activeEntries[selectedIndex]
+        local previousOffset = keepSelection and scroll.CanvasPosition.X or 0
+        activeTab = tabName
+        confirming = false
+        activeEntries = makeEntries(catalogue, profile, activeTab)
+        selectedIndex = 1
+
+        if previous then
+            for index, entry in activeEntries do
+                if entry.name == previous.name then selectedIndex = index; break end
+            end
+        end
+
+        scroll:ClearAllChildren()
+        scroll.CanvasSize = UDim2.fromOffset(#activeEntries * ITEM_WIDTH, ITEM_HEIGHT)
+        scroll.CanvasPosition = Vector2.new(math.min(previousOffset, math.max(0, #activeEntries * ITEM_WIDTH - scroll.AbsoluteWindowSize.X)), 0)
+
+        for index, entry in activeEntries do
+            local item = Widgets.frame(scroll, "Item" .. index, (index - 1) * ITEM_WIDTH, 0, ITEM_WIDTH - 4, ITEM_HEIGHT - 4, nil, 225)
+            image(item, resources, "xml_resources/" .. entry.sheet, entry.sprite, 16, 3, ITEM_WIDTH - 36, 55, 230)
+            local name = Widgets.text(item, "Name", entry.name, 0, 58, ITEM_WIDTH - 4, 17, 235)
+            name.TextSize = 11
+            name.TextTruncate = Enum.TextTruncate.AtEnd
+
+            local price = entry.owned and "Owned" or entry.amount ~= nil and tostring(entry.amount)
+                or entry.locked and "Locked" or entry.storeItem and tostring(entry.storeItem.price) or ""
+            Widgets.text(item, "Price", price, 0, 73, ITEM_WIDTH - 4, 14, 235).TextSize = 11
+
+            local selectButton = Widgets.button(item, "Select", "", 0, 0, ITEM_WIDTH - 4, ITEM_HEIGHT - 4, function()
+                selectedIndex = index
+                confirming = false
+                refreshDetails()
+            end)
+            selectButton.BackgroundTransparency = 1
+        end
+
+        status.Text = string.format("Gold: %d   •   Diamonds: %d", profile.data.materials["4"] or 0, profile.data.materials["11"] or 0)
+        refreshDetails()
+    end
+
+    for index, tab in tabs do
+        local tabButton = Widgets.button(tabStrip, tab.name, tab.name, (index - 1) * 88, 0, 84, 40, function()
+            if not busy then show(tab.name, false) end
+        end)
+
+        if image(tabStrip, resources, MENU_SHEET, tab.icon, (index - 1) * 88 + 17, 0, 50, 40, 249) then
+            tabButton.TextTransparency = 1
+            tabButton.BackgroundTransparency = 1
+        end
+    end
+
+    Widgets.button(tabStrip, "Back", "Back", 544, 0, 78, 40, close)
+    Widgets.button(frame, "LeftArrow", "<", 2, 330, 25, 32, function()
+        scroll.CanvasPosition = Vector2.new(math.max(0, scroll.CanvasPosition.X - ITEM_WIDTH * 2), 0)
+    end)
+    Widgets.button(frame, "RightArrow", ">", 613, 330, 25, 32, function()
+        scroll.CanvasPosition = Vector2.new(math.min(math.max(0, scroll.CanvasSize.X.Offset - scroll.AbsoluteWindowSize.X), scroll.CanvasPosition.X + ITEM_WIDTH * 2), 0)
+    end)
+
+    profileConnection = profile.changed.Event:Connect(function()
+        if not closed and not busy then show(activeTab, true) end
+    end)
+
+    show(activeTab, false)
+    return { close = close }
+end
+
+return StoreView
