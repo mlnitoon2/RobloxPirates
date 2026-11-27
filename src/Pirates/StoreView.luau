@@ -272,6 +272,8 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
             local blueprint = entry.blueprint
             local definition = catalogue.objects[blueprint.object_id]
             local requirements = {}
+            local footprintName = string.format("footprint_%03d", blueprint.footprint_index or 0)
+            image(details, resources, "xml_resources/rp_footprint.xml", footprintName, 70, 89, 42, 42, 238)
 
             for index = 1, 4 do
                 local id = blueprint["material_" .. index]

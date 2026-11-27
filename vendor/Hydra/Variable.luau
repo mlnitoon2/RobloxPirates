@@ -24,7 +24,8 @@ function Variable:SetFloat(v)
 end
 
 function Variable:SetInt(v)
-    self:Set(math.floor(tonumber(v) or 0))
+    local number = type(v) == "boolean" and (v and 1 or 0) or tonumber(v) or 0
+    self:Set(math.modf(number))
 end
 
 function Variable:SetBool(value)
@@ -36,11 +37,11 @@ function Variable:GetBool()
 end
 
 function Variable:GetString()
-    return tostring(self.value or "")
+    return self.value == nil and "" or tostring(self.value)
 end
 
 function Variable:GetFloat()
-    return tonumber(self.value) or 0
+    return type(self.value) == "boolean" and (self.value and 1 or 0) or tonumber(self.value) or 0
 end
 
 function Variable:GetInt()

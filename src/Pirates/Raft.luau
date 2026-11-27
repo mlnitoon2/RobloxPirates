@@ -28,7 +28,7 @@ function Raft:Destroyed()
 end
 
 function Raft:CanAddObject(def, pos, ignore)
-    if self:Destroyed() or def.type ~= 1 or #def.cells == 0 then
+    if self.state ~= 0 or def.type ~= 1 or #def.cells == 0 then
         return false
     end
     for _, p in ipairs(def.cells) do

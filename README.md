@@ -1,10 +1,10 @@
-# RobloxPirates
+# Raft Pirates — Roblox port
 
-![Estimated client progress](https://img.shields.io/badge/Client_port-54%25-orange)
+![Estimated client progress](https://img.shields.io/badge/Client_port-57%25-orange)
 
-**Estimated client port progress: 54%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
+**Estimated client port progress: 57%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
 
-Roblox reconstruction of Raft Pirates, built with HydraLuau. This is an in-development Roblox client and server, not a finished game.
+Raft Pirates, reconstructed for Roblox using HydraLuau. The repository remains named RobloxPirates. In-game branding retains the original Raft Pirates title. This is an in-development Roblox client and server, not a finished game.
 
 ## Setup and asset installation
 
@@ -34,6 +34,10 @@ Connect the plugin and press Play. HydraLuau is vendored at a recorded commit so
 - Generic Menu Redux and AE playback supplied by HydraLuau, including the actual extracted diving robot tracks. Optional raft artwork rendering, parallax diving layers, sound hooks, and offline inventory/map/shop inspection panels.
 
 Pass 5 replaces preview build objects and prices with the imported private-server catalogue. Server-backed construction, purchases, world state and tutorial progression are partially implemented. Snapshot battles are now available; live two-player combat, full progression and dynamic menus remain incomplete. Shop and inventory use PlayerState-backed data when the static pack is installed. Static menu data is included but not a verified recreation. PlayerState is required for persistence; the original combat backend and complete SmartBlox responses remain unfinished.
+
+## Pass 9
+
+Restored original Raft Pirates title and branding. Normal HUD elements are mounted from the original XML when the full generated data and asset IDs are installed; safety, quest indicators, tutorial arrow and native menu actions are wired to PlayerState. Added blueprint footprint artwork and collision-aware construction placement preview. Menu dispatch is now cached and indexed through Hydra. Full live PvP and exact original HUD modes still require reconstruction and testing.
 
 ## Pass 8
 

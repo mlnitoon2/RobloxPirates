@@ -1,6 +1,6 @@
-# RobloxPirates — complete Windows setup
+# Raft Pirates — Roblox setup
 
-This guide describes the current Pass 8 build, not a finished 1:1 game. No separate native Raft Pirates server, external TCP port, or real Roblox password is needed to run the local preview. Roblox Studio integration and actual media uploads have not been tested by the project yet.
+This guide describes the current Pass 9 build, not a finished 1:1 game. No separate native Raft Pirates server, external TCP port, or real Roblox password is needed to run the local preview. Roblox Studio integration and actual media uploads have not been tested by the project yet.
 
 ## 1. Prerequisites
 

@@ -18,6 +18,7 @@ local BattleView = require(Pirates.BattleView)
 local BattleLobby = require(Pirates.BattleLobby)
 local TitleView = require(Pirates.TitleView)
 local StoreView = require(Pirates.StoreView)
+local PlacementPreview = require(Pirates.PlacementPreview)
 
 local StaticData = require(ReplicatedStorage.StaticData)
 local Generated = require(ReplicatedStorage.Generated)
@@ -41,6 +42,7 @@ function ClientController.start(ownerScript: LocalScript)
     local hud
     local board
     local fleet
+    local placementPreview
     local statusLabel
     local modeButton
 
@@ -62,6 +64,7 @@ function ClientController.start(ownerScript: LocalScript)
             return
         end
         local battlePoints = fleet:draw(ocean, showGrid)
+        if hud then hud.update(playerProfile.data, catalogue.static.quests[playerProfile.data.quest_index + 1]) end
         statusLabel.Text = string.format(
             "BP %d  |  Gold %d  |  %s",
             battlePoints,
@@ -81,6 +84,10 @@ function ClientController.start(ownerScript: LocalScript)
             hud.destroy()
             hud = nil
         end
+        if placementPreview then
+            placementPreview:destroy()
+            placementPreview = nil
+        end
         if fleet then
             fleet:destroy()
             fleet = nil
@@ -94,6 +101,7 @@ function ClientController.start(ownerScript: LocalScript)
     end
 
     local function hideScene(keepOcean: boolean?)
+        if placementPreview then placementPreview:hide() end
         local hidden = {}
         for _, child in ipairs(scene:GetChildren()) do
             if child:IsA("GuiObject") and child.Visible and not (keepOcean and child == board) then
@@ -125,6 +133,7 @@ function ClientController.start(ownerScript: LocalScript)
         scene.BackgroundTransparency = 0
         board = Widgets.frame(scene, "Ocean", 0, 0, 640, 400, nil, 2)
         fleet = FleetView.new(board, resources, catalogue)
+        placementPreview = PlacementPreview.new(board, resources)
         fleet:load(playerProfile.data)
         local ownedBlueprints = catalogue:owned(playerProfile.data)
         selectedDefinition = ownedBlueprints[1] and catalogue.objects[ownedBlueprints[1].object_id]
@@ -273,6 +282,9 @@ function ClientController.start(ownerScript: LocalScript)
         if p.X < 0 or p.X > 640 or p.Y < 42 or p.Y > 310 then
             return
         end
+        if placementPreview and buildMode == 'Build' and selectedDefinition then
+            placementPreview:show(fleet, ocean, selectedDefinition, ocean:ScreenToWorld(p))
+        end
         dragGesture = {
             input = input,
             last = p,
@@ -284,6 +296,14 @@ function ClientController.start(ownerScript: LocalScript)
     connect(UserInputService.InputChanged, function(input)
         if not fleet or dive or overlay or battleOverlay then
             return
+        end
+        if input.UserInputType == Enum.UserInputType.MouseMovement and not dragGesture then
+            local point = canvas:point(input.Position)
+            if point.Y >= 42 and point.Y <= 310 and point.X >= 0 and point.X <= 640 and buildMode == "Build" and selectedDefinition then
+                placementPreview:show(fleet, ocean, selectedDefinition, ocean:ScreenToWorld(point))
+            else
+                placementPreview:hide()
+            end
         end
         if input.UserInputType == Enum.UserInputType.MouseWheel then
             local p = canvas:point(UserInputService:GetMouseLocation())
@@ -306,6 +326,7 @@ function ClientController.start(ownerScript: LocalScript)
                 dragGesture.moved = true
             end
             if dragGesture.moved then
+                placementPreview:hide()
                 ocean:Pan(p - dragGesture.last)
                 needsRedraw = true
             end
@@ -318,6 +339,7 @@ function ClientController.start(ownerScript: LocalScript)
         end
         local d = dragGesture
         dragGesture = nil
+        if placementPreview then placementPreview:hide() end
         if
             not fleet
             or dive
@@ -331,6 +353,8 @@ function ClientController.start(ownerScript: LocalScript)
         end
         local r, p, id = fleet:hit(ocean:ScreenToWorld(d.start))
         if buildMode == "Build" and selectedDefinition then
+            local valid = placementPreview:show(fleet, ocean, selectedDefinition, ocean:ScreenToWorld(d.start))
+            if not valid then statusLabel.Text = "Cannot build there"; return end
             if selectedDefinition.type == 0 and not r then
                 request(
                     "gs_build_add",

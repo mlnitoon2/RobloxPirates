@@ -22,9 +22,18 @@ function MessageBus:listen(name, callback)
 end
 
 function MessageBus:Send(name, ...)
+    local arguments = table.pack(...)
+    if type(name) == "table" then
+        local message = name
+        name = message.name or message.type
+        arguments = table.pack(message)
+    end
+    if type(name) ~= "string" then
+        return
+    end
     for _, token in ipairs(table.clone(self.handlers[name] or {})) do
         if token.connected then
-            token.callback(...)
+            token.callback(table.unpack(arguments, 1, arguments.n))
         end
     end
 end

@@ -46,7 +46,7 @@ function TitleView.mount(parent, resources, onLogin)
             environment = {
                 game = {
                     versionNumber = function()
-                        return "Roblox port"
+                        return ""
                     end,
                     getPlayerBBBId = function()
                         return tostring(Players.LocalPlayer.UserId)
@@ -72,7 +72,7 @@ function TitleView.mount(parent, resources, onLogin)
     end
 
     if not menuContext then
-        local title = Widgets.text(root, "Title", "ROBLOX PIRATES", 0, 95, 640, 68, 245)
+        local title = Widgets.text(root, "Title", "RAFT PIRATES", 0, 95, 640, 68, 245)
         title.TextSize = 36
 
         Hud.button(root, resources, "SetSail", "btn_set_sail", "SET SAIL", 230, 240, 180, 48, start)

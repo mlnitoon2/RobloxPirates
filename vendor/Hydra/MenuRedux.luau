@@ -166,6 +166,9 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
     local frameByObject = {}
     local templateSequence = 0
     local destroyed = false
+    local pendingByKey = {}
+    local tickConnection
+    local ensureTicker
     local function element(n, parent, vars, prefix)
         local a = attr(n)
         vars = table.clone(vars)
@@ -205,6 +208,7 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
         frame.Name = name
         frame.BackgroundTransparency = 1
         frame.Parent = parent
+        frame.ZIndex = math.max(1, (actions.zOffset or 0) + 1)
         context.elements[key] = frame
         local elementObject = { vars = {} }
         frameByObject[elementObject] = frame
@@ -234,16 +238,25 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
         local function schedule(node, owner, component)
             for _, e in ipairs(node.children or {}) do
                 if e.tag == "event" or e.tag == "function" then
-                    table.insert(pending, {
+                    local entry = {
                         element = owner,
                         component = component,
                         event = e,
                         key = key,
                         variables = table.clone(vars),
-                    })
+                    }
+                    table.insert(pending, entry)
+                    local indexKey = key .. ":" .. e.attrs.name
+                    local entries = pendingByKey[indexKey] or {}
+                    pendingByKey[indexKey] = entries
+                    table.insert(entries, entry)
                 end
             end
         end
+        function elementObject:root()
+            return context
+        end
+
         function elementObject:GetReceiver()
             return self
         end
@@ -290,14 +303,20 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
             end
             return self.vars[n]
         end
-        function elementObject:DoStoredScript(n)
-            context:dispatch(key, n)
+        function elementObject:DoStoredScript(n, ...)
+            context:dispatch(key, n, nil, ...)
         end
+        local listeners = {}
         function elementObject:SetupGenericListener(bus, message, event)
             if bus and bus.listen then
+                local listenerKey = message .. ":" .. event
+                if listeners[listenerKey] then
+                    return
+                end
                 local sub = bus:listen(message, function(msg)
                     context:dispatch(key, event, nil, msg)
                 end)
+                listeners[listenerKey] = sub
                 table.insert(context.subscriptions, sub)
             end
         end
@@ -320,6 +339,14 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
             end
 
             function object:GetVar(name)
+                if (name == "absX" or name == "absY") and self.gui then
+                    local scale = root.AbsoluteSize.X / width
+                    if scale <= 0 then
+                        scale = 1
+                    end
+                    local pos = (self.gui.AbsolutePosition - root.AbsolutePosition) / scale
+                    return Variable.new(name == "absX" and pos.X or pos.Y)
+                end
                 if not self.vars[name] then
                     self.vars[name] = Variable.new(p[name], function(v)
                         p[name] = v
@@ -370,7 +397,7 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                     height,
                     cell and (cell.oh or cell.h) or 0
                 )
-                local priority = 100 - math.clamp(tonumber(orientation.priority) or 0, -50, 50)
+                local priority = (actions.zOffset or 0) + 100 - math.clamp(tonumber(orientation.priority) or 0, -50, 50) - math.clamp(tonumber(componentOrientation.priority) or 0, -10, 10)
                 local sprite
                 local slice
 
@@ -623,7 +650,7 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 button.Text = ""
                 button.BackgroundTransparency = 1
                 button.Size = UDim2.fromScale(1, 1)
-                button.ZIndex = 100 - math.clamp(tonumber(orientation.priority) or 0, -50, 50) + 1
+                button.ZIndex = (actions.zOffset or 0) + 100 - math.clamp(tonumber(orientation.priority) or 0, -50, 50) + 12
                 button.Parent = frame
                 local action = actions[key] or actions[name]
                 local hasEvent = false
@@ -797,6 +824,10 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
         self.dirty = false
     end
     context:solve()
+    function context:GetElement(name)
+        return self.elementObjects[name]
+    end
+
     function context:GetComponent(elementPath, componentName)
         local group = self.components[elementPath]
         return group and group[componentName]
@@ -831,6 +862,10 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 soundEngine:play(path)
             end,
             lua_sys = {
+                screenWidth = function() return width end,
+                screenHeight = function() return height end,
+                deviceScaleX = function() return 1 end,
+                deviceScaleY = function() return 1 end,
                 MenuTextComponent_TEXT_LEFT_ALIGNED = 0,
                 MenuTextComponent_TEXT_HCENTER_ALIGNED = 1,
                 MenuTextComponent_TEXT_RIGHT_ALIGNED = 2,
@@ -871,7 +906,10 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
         for k, v in pairs(actions.environment or {}) do
             env[k] = v
         end
-        local unsupported = MenuScript.run(substitute(e.text or "", entry.variables or {}), env)
+        if not entry.source then
+            entry.source = substitute(e.text or "", entry.variables or {})
+        end
+        local unsupported = MenuScript.run(entry.source, env)
         if #unsupported > 0 then
             context.unsupported = context.unsupported or {}
             context.unsupported[entry.key .. ":" .. e.attrs.name] = unsupported
@@ -883,12 +921,8 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
             return
         end
         depth += 1
-        for _, entry in ipairs(pending) do
-            if
-                entry.key == elementPath
-                and entry.event.attrs.name == event
-                and (component == nil or component == entry.component)
-            then
+        for _, entry in ipairs(table.clone(pendingByKey[elementPath .. ":" .. event] or {})) do
+            if component == nil or component == entry.component then
                 run(entry, ...)
             end
         end
@@ -919,7 +953,7 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
     end
 
     function context:addTemplateElement(templateName, instanceName, parentElement)
-        if destroyed or templateSequence >= 512 then
+        if destroyed or templateSequence >= 512 or type(templateName) ~= "string" then
             return nil
         end
         local parentFrame = frameByObject[parentElement]
@@ -931,7 +965,7 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
             return nil
         end
         templateSequence += 1
-        local name = instanceName ~= "" and instanceName
+        local name = type(instanceName) == "string" and instanceName ~= "" and instanceName
             or templateName .. tostring(templateSequence)
         local path = parentLayout.key .. "/" .. name
         if self.elementObjects[path] then
@@ -946,11 +980,24 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
         )
         self:solve()
         initializeEntries(firstIndex)
+        if ensureTicker then
+            ensureTicker()
+        end
         return self.elementObjects[path]
     end
 
     function context:showPopUp(visible)
-        container.Visible = visible == true or visible == 1
+        local nextVisible = visible == true or visible == 1
+        if container.Visible == nextVisible then
+            return
+        end
+        container.Visible = nextVisible
+        local eventName = nextVisible and "onShow" or "onHide"
+        for _, entry in table.clone(pending) do
+            if entry.event.attrs.name == eventName then
+                run(entry)
+            end
+        end
         if actions.onVisibility then
             actions.onVisibility(container.Visible)
         end
@@ -977,8 +1024,9 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
             return
         end
         destroyed = true
-        if self.tickConnection then
-            self.tickConnection:Disconnect()
+        if tickConnection then
+            tickConnection:Disconnect()
+            tickConnection = nil
         end
         for _, sub in self.subscriptions do
             sub:Disconnect()
@@ -992,12 +1040,20 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
 
     initializeEntries(1)
 
-    if #tickEntries > 0 then
-        context.tickConnection = FrameScheduler.connect(function(deltaTime)
+    ensureTicker = function()
+        if tickConnection or destroyed or #tickEntries == 0 then
+            return
+        end
+        tickConnection = FrameScheduler.connect(function(deltaTime)
             if destroyed or not container.Visible then
                 return
             end
-            for _, entry in tickEntries do
+            local ancestor = container.Parent
+            while ancestor and ancestor:IsA("GuiObject") do
+                if not ancestor.Visible then return end
+                ancestor = ancestor.Parent
+            end
+            for _, entry in table.clone(tickEntries) do
                 local frame = frameByObject[entry.element]
                 if frame and frame.Parent then
                     run(entry, deltaTime)
@@ -1009,6 +1065,7 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
         end)
     end
 
+    ensureTicker()
     container.Destroying:Connect(function()
         if not destroyed then
             context:destroy()

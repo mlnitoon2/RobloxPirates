@@ -4,6 +4,8 @@ local MenuScript = {}
 
 local MAX_STEPS = 4096
 local MAX_LOOP_ITERATIONS = 512
+local parsedScripts = {}
+local parsedCount = 0
 
 -- Split statements only outside quotes, comments, and argument lists.
 
@@ -263,7 +265,18 @@ function MenuScript.run(source, environment)
     end
 
     local success, err = pcall(function()
-        execute(parse(statements(source or "")))
+        source = source or ""
+        local nodes = parsedScripts[source]
+        if not nodes then
+            nodes = parse(statements(source))
+            if parsedCount >= 1024 then
+                table.clear(parsedScripts)
+                parsedCount = 0
+            end
+            parsedScripts[source] = nodes
+            parsedCount += 1
+        end
+        execute(nodes)
     end)
     if not success then
         table.insert(unsupported, tostring(err))
