@@ -1,3 +1,10 @@
--- Replace with the generated static data from the supplied server archive.
--- Intentionally fail closed rather than invent prices, footprints or collision maps.
-return {grid_objects={},blueprints={},materials={},store_items={},quests={},zones={},map_collision={},discoveries={}}
+return {
+    grid_objects = require(script.grid_objects),
+    blueprints = require(script.blueprints),
+    materials = require(script.materials),
+    zones = require(script.zones),
+    quests = require(script.quests),
+    discoveries = require(script.discoveries),
+    store_items = require(script.store_items),
+    map_collision = require(script.map_collision),
+}
