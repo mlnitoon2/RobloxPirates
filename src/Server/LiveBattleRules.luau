@@ -2,6 +2,7 @@ local LiveBattleRules = {}
 
 -- Combat sessions contain only public raft data. IDs are unique within a
 -- match even when both persistent profiles use the same local object IDs.
+
 local function copyFleet(profile, nextId)
     local fleet = { display_name = profile.display_name, rafts = {} }
 
@@ -43,8 +44,15 @@ function LiveBattleRules.new(attackerProfile, defenderProfile)
 end
 
 function LiveBattleRules.position(match, x, y)
-    if match.phase ~= "position" or type(x) ~= "number" or type(y) ~= "number"
-        or x % 1 ~= 0 or y % 1 ~= 0 or math.abs(x) > 12 or math.abs(y) > 12 then
+    if
+        match.phase ~= "position"
+        or type(x) ~= "number"
+        or type(y) ~= "number"
+        or x % 1 ~= 0
+        or y % 1 ~= 0
+        or math.abs(x) > 12
+        or math.abs(y) > 12
+    then
         return false
     end
 
@@ -55,11 +63,15 @@ function LiveBattleRules.position(match, x, y)
 end
 
 function LiveBattleRules.select(match, attackId, defenseId)
-    if match.phase ~= "select" then return false end
+    if match.phase ~= "select" then
+        return false
+    end
 
     local attacker = findRaft(match.fleets[1], attackId)
     local defender = findRaft(match.fleets[2], defenseId)
-    if not attacker or not defender then return false end
+    if not attacker or not defender then
+        return false
+    end
 
     match.targets = { attacker, defender }
     match.phase = "fight"
@@ -68,14 +80,23 @@ function LiveBattleRules.select(match, attackId, defenseId)
 end
 
 function LiveBattleRules.ready(match, side)
-    if match.phase ~= "fight" or match.ready[side] then return false end
+    if match.phase ~= "fight" or match.ready[side] then
+        return false
+    end
     match.ready[side] = true
     return true
 end
 
 function LiveBattleRules.submit(match, side, count, roll)
-    if match.phase ~= "fight" or not match.ready[side] or match.submissions[side]
-        or type(count) ~= "number" or count % 1 ~= 0 or count < 1 or count > 8 then
+    if
+        match.phase ~= "fight"
+        or not match.ready[side]
+        or match.submissions[side]
+        or type(count) ~= "number"
+        or count % 1 ~= 0
+        or count < 1
+        or count > 8
+    then
         return false
     end
 
@@ -102,7 +123,9 @@ function LiveBattleRules.submit(match, side, count, roll)
 
     for sideIndex, raft in match.targets do
         raft.current_bp = math.max(0, raft.current_bp - damage[sideIndex])
-        if raft.current_bp == 0 then raft.state = 2 end
+        if raft.current_bp == 0 then
+            raft.state = 2
+        end
         targets[sideIndex] = {
             user_raft_id = raft.user_raft_id,
             current_bp = raft.current_bp,

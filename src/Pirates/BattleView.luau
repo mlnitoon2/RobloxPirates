@@ -111,7 +111,16 @@ function BattleView.open(parent, resources, gameClient, onClose)
                 b:position(x, y)
             end)
         elseif b.phase == "Positioning" and gameClient.liveBattle and not b.attacker then
-            Widgets.text(controls, "Waiting", "Waiting for attacker to select rafts", 20, 30, 600, 50, 240)
+            Widgets.text(
+                controls,
+                "Waiting",
+                "Waiting for attacker to select rafts",
+                20,
+                30,
+                600,
+                50,
+                240
+            )
         elseif b.phase == "Positioning" then
             local own, enemy = ids(gameClient.player), ids(gameClient.opponent)
             local label = Widgets.text(controls, "Selection", "", 0, 0, 640, 28, 240)
@@ -160,7 +169,9 @@ function BattleView.open(parent, resources, gameClient, onClose)
             end
         elseif b.phase == "Over" then
             button("Plunder", "Continue", 210, 55, 220, function()
-                if b.animationRemaining == 0 then b:plunder() end
+                if b.animationRemaining == 0 then
+                    b:plunder()
+                end
             end)
         end
         if b.phase == "Fighting" or b.phase == "Positioning" or b.phase == "Desynced" then

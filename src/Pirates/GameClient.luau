@@ -111,7 +111,9 @@ function GameClient.new()
                 self.opponent:initWithProfile(packet.player_object)
             end
             self:handleBattleData(command, packet)
-            if self.battle.phase == "Idle" then self.liveBattle = false end
+            if self.battle.phase == "Idle" then
+                self.liveBattle = false
+            end
         end)
     end
     self.update = RunService.Heartbeat:Connect(function(dt)
@@ -122,9 +124,13 @@ end
 
 function GameClient:requestLiveBattle(command, parameters)
     local remote = ReplicatedStorage:FindFirstChild("LiveBattleRequest")
-    if not remote then return false, "Live battle unavailable" end
+    if not remote then
+        return false, "Live battle unavailable"
+    end
 
-    local ok, response = pcall(function() return remote:InvokeServer(command, parameters) end)
+    local ok, response = pcall(function()
+        return remote:InvokeServer(command, parameters)
+    end)
     if not ok or type(response) ~= "table" or not response.success then
         local message = type(response) == "table" and response.message or "Battle request failed"
         self.battle.message = message
@@ -227,6 +233,8 @@ end
 
 function GameClient:destroy()
     self.update:Disconnect()
-    if self.liveConnection then self.liveConnection:Disconnect() end
+    if self.liveConnection then
+        self.liveConnection:Disconnect()
+    end
 end
 return GameClient

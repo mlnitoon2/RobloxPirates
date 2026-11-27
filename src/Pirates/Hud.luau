@@ -80,7 +80,9 @@ function Hud.mount(parent, resources, actions)
             table.insert(rootNodes, arrow)
         end
         local projectedDefinition = {
-            children = { { tag = "element", attrs = { name = "topElement" }, children = rootNodes } },
+            children = {
+                { tag = "element", attrs = { name = "topElement" }, children = rootNodes },
+            },
         }
 
         local bindings = {
