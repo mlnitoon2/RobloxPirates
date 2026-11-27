@@ -146,7 +146,7 @@ For multiplayer networking tests, use Studio's Server & Clients test mode. For t
 
 Use File > Publish to Roblox As to publish to the intended experience; keep it private during development. Ensure the same owner owns the uploaded art or has granted asset permissions. Launch the published experience after moderation. Check Studio Output or Developer Console for missing asset permissions, errors or failed login.
 
-The current raft and shop preview uses temporary game-data values. Battle packets are modeled but the battle screen, game server and original account progression are incomplete. Do not treat this build as release-ready.
+The current raft and shop preview uses temporary game-data values. Battle packets and a preliminary packet-driven battle screen are implemented, but the complete combat scene, authoritative game server and original account progression are incomplete. Do not treat this build as release-ready.
 
 ## 7. Code formatting and verification
 

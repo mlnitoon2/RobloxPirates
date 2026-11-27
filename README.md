@@ -37,7 +37,7 @@ The three build objects and prices/statistics are preview fixtures, not recovere
 
 ## Pass 4
 
-Roblox-native AuthLogin RemoteFunction, SmartBlox documented API adapter, Player packet model and battle synchronization/positioning/dice state machine. SmartBlox's public repository has no module source; the library must be supplied separately. The client can authenticate and run its local preview without it. The small server script authenticates Roblox identity and provides a fixture player snapshot only; game systems are not server-authoritative yet.
+Roblox-native AuthLogin RemoteFunction, SmartBlox documented API adapter, Player packet model, battle synchronization/positioning/dice state machine and preliminary packet-driven battle controls/dice display. SmartBlox's public repository has no module source; the library must be supplied separately. The client can authenticate and run its local preview without it. The small server script authenticates Roblox identity and provides a fixture player snapshot only; game systems are not server-authoritative yet.
 
 ## Pass 3
 

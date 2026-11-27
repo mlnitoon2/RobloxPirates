@@ -54,6 +54,23 @@ function Player:RaftsConnectedToRaft(id)
     end
     return ids
 end
+function Player:HandleBattleOutcome(results)
+    for _,row in ipairs(results or {}) do
+        local target=row.target_raft
+        local raft=target and self.rafts[target.user_raft_id]
+        if raft then
+            if target.current_bp~=nil then raft.bp=math.max(0,target.current_bp) end
+            if target.state~=nil then raft.state=target.state end
+        end
+        local part=row.target_component
+        local parent=part and self.rafts[part.user_raft]
+        local component=parent and parent.components[part.user_raft_component_id]
+        if component then
+            if part.current_bp~=nil then component.bp=math.max(0,part.current_bp) end
+            if part.state~=nil then component.state=part.state end
+        end
+    end
+end
 function Player:currentBP()
     local sum=0
     for _,r in pairs(self.rafts) do sum+=r.bp;for _,p in pairs(r.components) do sum+=p.bp end end

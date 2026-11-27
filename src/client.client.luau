@@ -14,6 +14,8 @@ local ClientSession=require(Pirates.ClientSession)
 local Hud=require(Pirates.Hud)
 local GameClient=require(Pirates.GameClient)
 local gameClient=GameClient.new()
+local BattleView=require(Pirates.BattleView)
+local RunService=game:GetService("RunService")
 local resources=Hydra.Resources.new(require(RS.Generated),require(RS.AssetIds))
 local canvas=Hydra.Canvas.new(Players.LocalPlayer:WaitForChild("PlayerGui"),640,400)
 local root=canvas.root
@@ -44,6 +46,7 @@ local selection=1
 local mode="Build"
 local dive=nil
 local overlay=nil
+local battleOverlay=nil
 local renderer=nil
 local board,debugBoard,info,modeButton
 local drag
@@ -151,14 +154,14 @@ local function showTitle()
     startButton=Hud.button(scene,resources,"SetSail","btn_set_sail","SET SAIL",230,240,180,48,start)
 end
 UIS.InputBegan:Connect(function(input,processed)
-    if processed or dive or overlay or not board or not board.Parent then return end
+    if processed or dive or overlay or battleOverlay or not board or not board.Parent then return end
     if input.UserInputType~=Enum.UserInputType.MouseButton1 and input.UserInputType~=Enum.UserInputType.Touch and input.UserInputType~=Enum.UserInputType.MouseButton2 then return end
     local p=canvas:point(input.Position)
     if p.X<0 or p.X>640 or p.Y<42 or p.Y>310 then return end
     drag={input=input,last=p,start=p,moved=false,panOnly=input.UserInputType==Enum.UserInputType.MouseButton2}
 end)
 UIS.InputChanged:Connect(function(input)
-    if dive or overlay or not board or not board.Parent then return end
+    if dive or overlay or battleOverlay or not board or not board.Parent then return end
     if input.UserInputType==Enum.UserInputType.MouseWheel then
         local mouse=canvas:point(UIS:GetMouseLocation())
         if mouse.Y>=42 and mouse.Y<=310 then ocean:ZoomAt(input.Position.Z>0 and 1.12 or 1/1.12,mouse);draw() end
@@ -172,7 +175,7 @@ end)
 UIS.InputEnded:Connect(function(input)
     if not drag or input~=drag.input then return end
     local d=drag;drag=nil
-    if dive or overlay or d.moved or d.panOnly then return end
+    if dive or overlay or battleOverlay or d.moved or d.panOnly then return end
     local w=ocean:ScreenToWorld(d.start)-raft.position
     local p=Vector2.new(math.floor(w.X+.5),math.floor(w.Y+.5))
     local id=raft.grid:getObjectAt(p)
@@ -186,5 +189,14 @@ UIS.InputEnded:Connect(function(input)
     else local _,m=session:place(raft,selection,p);message=m end
     draw()
     if message then info.Text=message end
+end)
+RunService.Heartbeat:Connect(function()
+    if gameClient.battle.phase=="Idle" or battleOverlay or dive or overlay or not board or not board.Parent then return end
+    local hidden={}
+    for _,child in ipairs(scene:GetChildren()) do if child:IsA("GuiObject") and child.Visible then child.Visible=false;table.insert(hidden,child) end end
+    battleOverlay=BattleView.open(scene,resources,gameClient,function()
+        for _,child in ipairs(hidden) do if child.Parent then child.Visible=true end end
+        battleOverlay=nil;draw()
+    end)
 end)
 showTitle()

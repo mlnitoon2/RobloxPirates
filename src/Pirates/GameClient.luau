@@ -30,14 +30,36 @@ end
 function GameClient.new()
     local self=setmetatable({network=Network.new(),player=Player.new()},GameClient)
     self.battle=Battle.new(function(cmd,params)
-        return self.network:send(cmd,params,function(o) if o then self.battle:handle(cmd,decodeBattle(o)) end end)
+        return self.network:send(cmd,params,function(o) if o then self:handleBattle(cmd,o) end end)
     end)
     for _,cmd in ipairs(commands) do
-        self.network:on(cmd,function(o) self.battle:handle(cmd,decodeBattle(o)) end)
+        self.network:on(cmd,function(o) self:handleBattle(cmd,o) end)
     end
     self.network:on("gs_player",function(o) self.player:initWithSFSObject(o) end)
     self.update=RunService.Heartbeat:Connect(function(dt) self.battle:tick(dt) end)
     return self
+end
+function GameClient:handleBattle(command,object)
+    local p=decodeBattle(object)
+    if command=="gs_opponent" then
+        local data=object:getSFSObject("player_object")
+        if not data then self.battle.message="Missing opponent data";return end
+        local opponent=Player.new();opponent:initWithSFSObject(data)
+        opponent.playerName=object:getUtfString("opponent_name") or opponent.playerName
+        self.opponent=opponent
+    end
+    local before=self.battle.resultSequence
+    self.battle:handle(command,p)
+    if self.battle.resultSequence>before then
+        local own=self.player:GetRaftByID(self.battle.ownRaft)
+        local enemy=self.opponent and self.opponent:GetRaftByID(self.battle.enemyRaft)
+        if not own or not enemy or own.id==enemy.id then
+            self.battle.phase="Desynced";self.battle.message="Ambiguous battle result ownership";return
+        end
+        self.player:HandleBattleOutcome(p.results);self.opponent:HandleBattleOutcome(p.results)
+        if own.state==2 or enemy.state==2 then self.battle.phase="Positioning";self.battle.needReady=false end
+    end
+    if self.battle.phase=="Idle" then self.opponent=nil end
 end
 function GameClient:login()
     local ok,message=self.network:login()

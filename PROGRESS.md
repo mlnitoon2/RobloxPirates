@@ -13,4 +13,4 @@ Weighted engineering estimate, not native symbol parity or verified runtime comp
 | Quests, progression and economy | 10 | 10% |
 | Client protocol integration | 5 | 15% |
 
-Weighted estimate: 32%. Login is implemented using Roblox identity, and the documented SmartBlox API is wired conditionally. The upstream package is not yet available. Battle state is a packet/state model, not a complete playable combat UI. Original server data, build synchronization, and Studio integration remain incomplete.
+Weighted estimate: 32%. Login is implemented using Roblox identity, and the documented SmartBlox API is wired conditionally. The upstream package is not yet available. Battle state and a preliminary packet-fed battle screen are implemented; no playable original combat backend or full placement/attack visual parity yet. Original server data, build synchronization, and Studio integration remain incomplete.

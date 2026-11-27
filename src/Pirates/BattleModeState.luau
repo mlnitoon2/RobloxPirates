@@ -8,6 +8,7 @@ function Battle:reset()
     self.phase="Idle";self.sync=0;self.pending=nil;self.attacker=false;self.positioned=false
     self.needReady=false;self.rolls={};self.animationRemaining=0;self.opponentTime=0
     self.pendingSwap=nil;self.message="";self.haveOpponent=false;self.ownRaft=nil;self.enemyRaft=nil
+    self.swap=false;self.decline=false;self.lastResult=nil;self.resultAttacker=false;self.resultSequence=0
 end
 function Battle:action(command,params,withSync)
     if self.pending then return false end
@@ -91,7 +92,7 @@ function Battle:handle(command,p)
                 if #self.rolls>=8 then break end
             end
         end
-        self.lastResult=p;self.animationRemaining=#self.rolls>0 and 2.5 or 0
+        self.lastResult=p;self.resultAttacker=self.attacker;self.resultSequence+=1;self.animationRemaining=#self.rolls>0 and 2.5 or 0
         self.sync+=1;self.needReady=true
     elseif command=="gs_battle_client_ready" and self.pending==command then self.needReady=false;self.swap=false
     elseif command=="gs_swap_stance" and p.sync_counter~=nil then self.pendingSwap=p end
