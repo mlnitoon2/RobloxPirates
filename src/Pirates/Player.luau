@@ -1,79 +1,139 @@
 -- Packet model matching the reconstructed rp::Player. No invented material IDs.
-local Player={}
-Player.__index=Player
-local function each(object,key,fn)
-    local a=object:getSFSArray(key)
-    if a then for i=1,a:size() do local row=a:getSFSObject(i);if row then fn(row) end end end
-end
-local function int(o,k) return o:getInt(k) or o:getShort(k) or o:getByte(k) or 0 end
-local function part(o,isRaft)
-    return {id=int(o,isRaft and "user_raft_id" or "user_raft_component_id"),
-        type=int(o,isRaft and "raft" or "component"),x=int(o,"pos_x"),y=int(o,"pos_y"),bp=int(o,"current_bp"),
-        state=int(o,"state"),remaining=int(o,"time_remaining_secs"),components={}}
-end
-function Player.new()
-    return setmetatable({rafts={},materials={},owned={},knownZones={},playerName="",safe=true},Player)
-end
-function Player:initWithSFSObject(data)
-    local rafts,materials,owned={},{},{}
-    each(data,"rafts",function(row)
-        local r=part(row,true)
-        each(row,"components",function(c) local p=part(c,false);r.components[p.id]=p end)
-        if r.id>0 then rafts[r.id]=r end
-    end)
-    each(data,"materials",function(row) materials[int(row,"material")]=int(row,"amount") end)
-    each(data,"blueprints",function(row) owned[int(row,"blueprint")]=true end)
-    self.rafts,self.materials,self.owned=rafts,materials,owned
-    self.playerName=data:getUtfString("display_name") or ""
-end
-function Player:GetRaftByID(id) return self.rafts[id] end
-function Player:GetRaftAtPosition(x,y)
-    for _,r in pairs(self.rafts) do if r.x==x and r.y==y then return r end end
-end
-function Player:GetAvailableEdgeGridSpace()
-    local result,seen={},{}
-    for _,r in pairs(self.rafts) do
-        if r.state~=2 then
-            for _,d in ipairs({{1,0},{-1,0},{0,1},{0,-1}}) do
-                local x,y=r.x+d[1],r.y+d[2];local key=x..":"..y
-                if not seen[key] and not self:GetRaftAtPosition(x,y) then seen[key]=true;table.insert(result,{x=x,y=y}) end
+local Player = {}
+Player.__index = Player
+local function each(object, key, fn)
+    local a = object:getSFSArray(key)
+    if a then
+        for i = 1, a:size() do
+            local row = a:getSFSObject(i)
+            if row then
+                fn(row)
             end
         end
     end
-    table.sort(result,function(a,b) return a.x==b.x and a.y<b.y or a.x<b.x end)
+end
+local function int(o, k)
+    return o:getInt(k) or o:getShort(k) or o:getByte(k) or 0
+end
+local function part(o, isRaft)
+    return {
+        id = int(o, isRaft and "user_raft_id" or "user_raft_component_id"),
+        type = int(o, isRaft and "raft" or "component"),
+        x = int(o, "pos_x"),
+        y = int(o, "pos_y"),
+        bp = int(o, "current_bp"),
+        state = int(o, "state"),
+        remaining = int(o, "time_remaining_secs"),
+        components = {},
+    }
+end
+function Player.new()
+    return setmetatable(
+        { rafts = {}, materials = {}, owned = {}, knownZones = {}, playerName = "", safe = true },
+        Player
+    )
+end
+function Player:initWithSFSObject(data)
+    local rafts, materials, owned = {}, {}, {}
+    each(data, "rafts", function(row)
+        local r = part(row, true)
+        each(row, "components", function(c)
+            local p = part(c, false)
+            r.components[p.id] = p
+        end)
+        if r.id > 0 then
+            rafts[r.id] = r
+        end
+    end)
+    each(data, "materials", function(row)
+        materials[int(row, "material")] = int(row, "amount")
+    end)
+    each(data, "blueprints", function(row)
+        owned[int(row, "blueprint")] = true
+    end)
+    self.rafts, self.materials, self.owned = rafts, materials, owned
+    self.playerName = data:getUtfString("display_name") or ""
+end
+function Player:GetRaftByID(id)
+    return self.rafts[id]
+end
+function Player:GetRaftAtPosition(x, y)
+    for _, r in pairs(self.rafts) do
+        if r.x == x and r.y == y then
+            return r
+        end
+    end
+end
+function Player:GetAvailableEdgeGridSpace()
+    local result, seen = {}, {}
+    for _, r in pairs(self.rafts) do
+        if r.state ~= 2 then
+            for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+                local x, y = r.x + d[1], r.y + d[2]
+                local key = x .. ":" .. y
+                if not seen[key] and not self:GetRaftAtPosition(x, y) then
+                    seen[key] = true
+                    table.insert(result, { x = x, y = y })
+                end
+            end
+        end
+    end
+    table.sort(result, function(a, b)
+        return a.x == b.x and a.y < b.y or a.x < b.x
+    end)
     return result
 end
 function Player:RaftsConnectedToRaft(id)
-    if not self.rafts[id] then return {} end
-    local ids,seen={id},{[id]=true};local index=1
-    while index<=#ids do
-        local a=self.rafts[ids[index]];index+=1
-        for key,b in pairs(self.rafts) do
-            if not seen[key] and math.abs(a.x-b.x)+math.abs(a.y-b.y)==1 then seen[key]=true;table.insert(ids,key) end
+    if not self.rafts[id] then
+        return {}
+    end
+    local ids, seen = { id }, { [id] = true }
+    local index = 1
+    while index <= #ids do
+        local a = self.rafts[ids[index]]
+        index += 1
+        for key, b in pairs(self.rafts) do
+            if not seen[key] and math.abs(a.x - b.x) + math.abs(a.y - b.y) == 1 then
+                seen[key] = true
+                table.insert(ids, key)
+            end
         end
     end
     return ids
 end
 function Player:HandleBattleOutcome(results)
-    for _,row in ipairs(results or {}) do
-        local target=row.target_raft
-        local raft=target and self.rafts[target.user_raft_id]
+    for _, row in ipairs(results or {}) do
+        local target = row.target_raft
+        local raft = target and self.rafts[target.user_raft_id]
         if raft then
-            if target.current_bp~=nil then raft.bp=math.max(0,target.current_bp) end
-            if target.state~=nil then raft.state=target.state end
+            if target.current_bp ~= nil then
+                raft.bp = math.max(0, target.current_bp)
+            end
+            if target.state ~= nil then
+                raft.state = target.state
+            end
         end
-        local part=row.target_component
-        local parent=part and self.rafts[part.user_raft]
-        local component=parent and parent.components[part.user_raft_component_id]
+        local part = row.target_component
+        local parent = part and self.rafts[part.user_raft]
+        local component = parent and parent.components[part.user_raft_component_id]
         if component then
-            if part.current_bp~=nil then component.bp=math.max(0,part.current_bp) end
-            if part.state~=nil then component.state=part.state end
+            if part.current_bp ~= nil then
+                component.bp = math.max(0, part.current_bp)
+            end
+            if part.state ~= nil then
+                component.state = part.state
+            end
         end
     end
 end
 function Player:currentBP()
-    local sum=0
-    for _,r in pairs(self.rafts) do sum+=r.bp;for _,p in pairs(r.components) do sum+=p.bp end end
-    return math.clamp(sum,0,2147483647)
+    local sum = 0
+    for _, r in pairs(self.rafts) do
+        sum += r.bp
+        for _, p in pairs(r.components) do
+            sum += p.bp
+        end
+    end
+    return math.clamp(sum, 0, 2147483647)
 end
 return Player

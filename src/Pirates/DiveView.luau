@@ -1,137 +1,242 @@
-local RunService=game:GetService("RunService")
-local UserInputService=game:GetService("UserInputService")
-local Hydra=require(game:GetService("ReplicatedStorage").Hydra)
-local DivingGame=require(script.Parent.DivingGame)
-local W=require(script.Parent.Widgets)
-local DiveView={}
-local sheet="xml_resources/rp_diving.xml"
-function DiveView.open(root,canvas,resources,onClose)
-    local sim=DivingGame.new()
-    local layer=W.frame(root,"Dive",0,0,640,400,Color3.fromRGB(7,32,52),200)
-    local panel=W.frame(layer,"Water",219,29,202,281,Color3.fromRGB(20,87,117),201)
-    panel.ClipsDescendants=true
-    local sound=Hydra.SoundEngine.new(resources)
-    local sprites={}
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Hydra = require(game:GetService("ReplicatedStorage").Hydra)
+local DivingGame = require(script.Parent.DivingGame)
+local W = require(script.Parent.Widgets)
+local DiveView = {}
+local sheet = "xml_resources/rp_diving.xml"
+function DiveView.open(root, canvas, resources, onClose)
+    local sim = DivingGame.new()
+    local layer = W.frame(root, "Dive", 0, 0, 640, 400, Color3.fromRGB(7, 32, 52), 200)
+    local panel = W.frame(layer, "Water", 219, 29, 202, 281, Color3.fromRGB(20, 87, 117), 201)
+    panel.ClipsDescendants = true
+    local sound = Hydra.SoundEngine.new(resources)
+    local sprites = {}
     local anim
-    local lastGears=0
-    local ended=false
-    local function art(name,parent)
-        local s=Hydra.Sprite.new(parent,resources)
-        s:setCell(resources:cell(sheet,name))
+    local lastGears = 0
+    local ended = false
+    local function art(name, parent)
+        local s = Hydra.Sprite.new(parent, resources)
+        s:setCell(resources:cell(sheet, name))
         return s
     end
-    local function centered(s,x,y,z)
-        if not s.cell then return end
-        s:pose(x-(s.cell.ow or s.cell.w)/2,y-(s.cell.oh or s.cell.h)/2,1,1,0,1,z)
+    local function centered(s, x, y, z)
+        if not s.cell then
+            return
+        end
+        s:pose(x - (s.cell.ow or s.cell.w) / 2, y - (s.cell.oh or s.cell.h) / 2, 1, 1, 0, 1, z)
     end
-    local bg=art("diving_bg",layer)
-    bg:pose(210,22,1,1,0,1,201)
-    local robot=art("rp_diving_robot_001",panel)
-    local source=(resources.data.animations or {})["xml_bin/anim_diving_robot.bin"]
-    local robotGroup={}
+    local bg = art("diving_bg", layer)
+    bg:pose(210, 22, 1, 1, 0, 1, 201)
+    local robot = art("rp_diving_robot_001", panel)
+    local source = (resources.data.animations or {})["xml_bin/anim_diving_robot.bin"]
+    local robotGroup = {}
     if source then
-        for _,name in ipairs({"idle","moving","end"}) do
-            local c=source[name]
+        for _, name in ipairs({ "idle", "moving", "end" }) do
+            local c = source[name]
             if c and c.layers then
-                local clone=table.clone(c);clone.layers={}
-                for _,l in ipairs(c.layers) do if l.name~="rope" then table.insert(clone.layers,l) end end
-                robotGroup[name]=clone
+                local clone = table.clone(c)
+                clone.layers = {}
+                for _, l in ipairs(c.layers) do
+                    if l.name ~= "rope" then
+                        table.insert(clone.layers, l)
+                    end
+                end
+                robotGroup[name] = clone
             end
         end
     end
     if robotGroup.idle then
-        anim=Hydra.AEAnim.new(panel,resources,robotGroup.idle,robotGroup);anim.z=215
+        anim = Hydra.AEAnim.new(panel, resources, robotGroup.idle, robotGroup)
+        anim.z = 215
     end
-    local scrolls={}
-    for j=3,1,-1 do
-        local speed=j==3 and .25 or j==2 and .5 or 1
-        for n=1,2 do
-            local s=art(string.format("diving_layer00%d_0%d",j,n),panel)
-            table.insert(scrolls,{sprite=s,factor=speed,offset=(n-1)*128,z=202+3-j})
+    local scrolls = {}
+    for j = 3, 1, -1 do
+        local speed = j == 3 and 0.25 or j == 2 and 0.5 or 1
+        for n = 1, 2 do
+            local s = art(string.format("diving_layer00%d_0%d", j, n), panel)
+            table.insert(
+                scrolls,
+                { sprite = s, factor = speed, offset = (n - 1) * 128, z = 202 + 3 - j }
+            )
         end
     end
-    for _,name in ipairs({"diving_frame_top","diving_frame_bottom","diving_frame_left","diving_frame_right"}) do
-        local s=art(name,layer);s:pose(210,22,1,1,0,1,230)
+    for _, name in ipairs({
+        "diving_frame_top",
+        "diving_frame_bottom",
+        "diving_frame_left",
+        "diving_frame_right",
+    }) do
+        local s = art(name, layer)
+        s:pose(210, 22, 1, 1, 0, 1, 230)
     end
-    local robotFallback=W.text(panel,"Robot","DIVER",70,95,64,40,215)
-    local rope=W.frame(panel,"Rope",100,0,2,115,Color3.fromRGB(194,175,136),205)
-    local gear=W.text(layer,"GearCount","Gears: 0",245,31,150,24,240)
-    local time=W.text(layer,"Time","00:00:20",245,280,150,24,240)
-    local title=W.text(layer,"Title","DIVING",210,0,220,22,240)
-    local visuals={}
-    local connections={}
-    local closed=false
+    local robotFallback = W.text(panel, "Robot", "DIVER", 70, 95, 64, 40, 215)
+    local rope = W.frame(panel, "Rope", 100, 0, 2, 115, Color3.fromRGB(194, 175, 136), 205)
+    local gear = W.text(layer, "GearCount", "Gears: 0", 245, 31, 150, 24, 240)
+    local time = W.text(layer, "Time", "00:00:20", 245, 280, 150, 24, 240)
+    local title = W.text(layer, "Title", "DIVING", 210, 0, 220, 22, 240)
+    local visuals = {}
+    local connections = {}
+    local closed = false
     local function close()
-        if closed then return end
-        closed=true
-        for _,c in ipairs(connections) do c:Disconnect() end
-        if anim then anim:destroy() end
+        if closed then
+            return
+        end
+        closed = true
+        for _, c in ipairs(connections) do
+            c:Disconnect()
+        end
+        if anim then
+            anim:destroy()
+        end
         sound:destroy()
         layer:Destroy()
         onClose(sim.gears)
     end
-    local left=W.button(layer,"Left","◀",219,338,58,42,function() sim.targetX=math.clamp(sim.targetX-45,238,402) end)
-    local right=W.button(layer,"Right","▶",363,338,58,42,function() sim.targetX=math.clamp(sim.targetX+45,238,402) end)
-    local leave=W.button(layer,"Exit","Surface",281,338,78,42,function()
-        if sim.finished then close() else sim:SaveYourself() end
+    local left = W.button(layer, "Left", "◀", 219, 338, 58, 42, function()
+        sim.targetX = math.clamp(sim.targetX - 45, 238, 402)
     end)
-    for _,v in ipairs({{left,-1},{right,1}}) do
-        table.insert(connections,v[1].InputBegan:Connect(function(i)
-            if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then sim.direction=v[2] end
-        end))
+    local right = W.button(layer, "Right", "▶", 363, 338, 58, 42, function()
+        sim.targetX = math.clamp(sim.targetX + 45, 238, 402)
+    end)
+    local leave = W.button(layer, "Exit", "Surface", 281, 338, 78, 42, function()
+        if sim.finished then
+            close()
+        else
+            sim:SaveYourself()
+        end
+    end)
+    for _, v in ipairs({ { left, -1 }, { right, 1 } }) do
+        table.insert(
+            connections,
+            v[1].InputBegan:Connect(function(i)
+                if
+                    i.UserInputType == Enum.UserInputType.MouseButton1
+                    or i.UserInputType == Enum.UserInputType.Touch
+                then
+                    sim.direction = v[2]
+                end
+            end)
+        )
     end
     local function inputEnd(i)
-        if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch or i.KeyCode==Enum.KeyCode.Left or i.KeyCode==Enum.KeyCode.Right or i.KeyCode==Enum.KeyCode.A or i.KeyCode==Enum.KeyCode.D then sim.direction=0 end
+        if
+            i.UserInputType == Enum.UserInputType.MouseButton1
+            or i.UserInputType == Enum.UserInputType.Touch
+            or i.KeyCode == Enum.KeyCode.Left
+            or i.KeyCode == Enum.KeyCode.Right
+            or i.KeyCode == Enum.KeyCode.A
+            or i.KeyCode == Enum.KeyCode.D
+        then
+            sim.direction = 0
+        end
     end
-    table.insert(connections,UserInputService.InputEnded:Connect(inputEnd))
-    table.insert(connections,UserInputService.InputBegan:Connect(function(i,processed)
-        if processed then return end
-        if i.KeyCode==Enum.KeyCode.Left or i.KeyCode==Enum.KeyCode.A then sim.direction=-1
-        elseif i.KeyCode==Enum.KeyCode.Right or i.KeyCode==Enum.KeyCode.D then sim.direction=1
-        elseif i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then
-            local p=canvas:point(i.Position)
-            if p.X>=219 and p.X<=421 and p.Y>=29 and p.Y<=310 then sim.targetX=math.clamp(p.X,238,402) end
-        end
-    end))
-    table.insert(connections,RunService.RenderStepped:Connect(function(dt)
-        sim:tick(dt)
-        for _,entry in ipairs(scrolls) do
-            entry.offset=(entry.offset-sim.speed*entry.factor*(sim.finished and 0 or math.min(dt,.1)))%256
-            entry.sprite:pose(-9,entry.offset-128,1,1,0,1,entry.z)
-        end
-        local animated=false
-        if anim then
-            local name=sim.finished and "end" or (math.abs(sim.targetX-sim.x)>1 or sim.direction~=0) and "moving" or "idle"
-            if anim.comp.name~=name and robotGroup[name] then anim:setAnimation(name) end
-            anim.origin=Vector2.new(sim.x-219-anim.comp.width/2,sim.y-29-anim.comp.height/2)
-            anim:seek(anim.comp.duration>0 and sim.elapsed%anim.comp.duration or 0)
-            for _,s in ipairs(anim.sprites) do if s.gui.Visible then animated=true;break end end
-        end
-        centered(robot,sim.x-219,sim.y-29,215)
-        if animated then robot.gui.Visible=false end
-        robotFallback.Visible=not animated and not robot.gui.Visible
-        if sim.gears>lastGears then lastGears=sim.gears;sound:play("audio/sfx/diving_game_collect.wav") end
-        if sim.finished and not ended then ended=true;sound:play("audio/sfx/diving_game_end.wav") end
-        robotFallback.Position=UDim2.fromOffset(sim.x-219-32,sim.y-29-20)
-        rope.Position=UDim2.fromOffset(sim.x-219+3,0)
-        for item,v in pairs(visuals) do
-            if not table.find(sim.items,item) then v.sprite:destroy();v.fallback:Destroy();visuals[item]=nil end
-        end
-        for _,item in ipairs(sim.items) do
-            local v=visuals[item]
-            if not v then
-                local s=art(item.kind=="Mine" and "diving_mine" or "diving_gear",panel)
-                local fallback=W.text(panel,item.kind,item.kind=="Mine" and "MINE" or "⚙",0,0,42,32,214)
-                v={sprite=s,fallback=fallback};visuals[item]=v
+    table.insert(connections, UserInputService.InputEnded:Connect(inputEnd))
+    table.insert(
+        connections,
+        UserInputService.InputBegan:Connect(function(i, processed)
+            if processed then
+                return
             end
-            centered(v.sprite,item.x-219,item.y-29,214)
-            v.fallback.Visible=not v.sprite.gui.Visible
-            v.fallback.Position=UDim2.fromOffset(item.x-219-21,item.y-29-16)
-        end
-        gear.Text="Gears: "..sim.gears
-        time.Text=string.format("00:00:%02d",math.floor(sim.remaining))
-        if sim.finished then title.Text="DIVE COMPLETE";leave.Text="Return";left.Active=false;right.Active=false end
-    end))
-    return {close=close}
+            if i.KeyCode == Enum.KeyCode.Left or i.KeyCode == Enum.KeyCode.A then
+                sim.direction = -1
+            elseif i.KeyCode == Enum.KeyCode.Right or i.KeyCode == Enum.KeyCode.D then
+                sim.direction = 1
+            elseif
+                i.UserInputType == Enum.UserInputType.MouseButton1
+                or i.UserInputType == Enum.UserInputType.Touch
+            then
+                local p = canvas:point(i.Position)
+                if p.X >= 219 and p.X <= 421 and p.Y >= 29 and p.Y <= 310 then
+                    sim.targetX = math.clamp(p.X, 238, 402)
+                end
+            end
+        end)
+    )
+    table.insert(
+        connections,
+        RunService.RenderStepped:Connect(function(dt)
+            sim:tick(dt)
+            for _, entry in ipairs(scrolls) do
+                entry.offset = (
+                    entry.offset
+                    - sim.speed * entry.factor * (sim.finished and 0 or math.min(dt, 0.1))
+                ) % 256
+                entry.sprite:pose(-9, entry.offset - 128, 1, 1, 0, 1, entry.z)
+            end
+            local animated = false
+            if anim then
+                local name = sim.finished and "end"
+                    or (math.abs(sim.targetX - sim.x) > 1 or sim.direction ~= 0) and "moving"
+                    or "idle"
+                if anim.comp.name ~= name and robotGroup[name] then
+                    anim:setAnimation(name)
+                end
+                anim.origin = Vector2.new(
+                    sim.x - 219 - anim.comp.width / 2,
+                    sim.y - 29 - anim.comp.height / 2
+                )
+                anim:seek(anim.comp.duration > 0 and sim.elapsed % anim.comp.duration or 0)
+                for _, s in ipairs(anim.sprites) do
+                    if s.gui.Visible then
+                        animated = true
+                        break
+                    end
+                end
+            end
+            centered(robot, sim.x - 219, sim.y - 29, 215)
+            if animated then
+                robot.gui.Visible = false
+            end
+            robotFallback.Visible = not animated and not robot.gui.Visible
+            if sim.gears > lastGears then
+                lastGears = sim.gears
+                sound:play("audio/sfx/diving_game_collect.wav")
+            end
+            if sim.finished and not ended then
+                ended = true
+                sound:play("audio/sfx/diving_game_end.wav")
+            end
+            robotFallback.Position = UDim2.fromOffset(sim.x - 219 - 32, sim.y - 29 - 20)
+            rope.Position = UDim2.fromOffset(sim.x - 219 + 3, 0)
+            for item, v in pairs(visuals) do
+                if not table.find(sim.items, item) then
+                    v.sprite:destroy()
+                    v.fallback:Destroy()
+                    visuals[item] = nil
+                end
+            end
+            for _, item in ipairs(sim.items) do
+                local v = visuals[item]
+                if not v then
+                    local s = art(item.kind == "Mine" and "diving_mine" or "diving_gear", panel)
+                    local fallback = W.text(
+                        panel,
+                        item.kind,
+                        item.kind == "Mine" and "MINE" or "⚙",
+                        0,
+                        0,
+                        42,
+                        32,
+                        214
+                    )
+                    v = { sprite = s, fallback = fallback }
+                    visuals[item] = v
+                end
+                centered(v.sprite, item.x - 219, item.y - 29, 214)
+                v.fallback.Visible = not v.sprite.gui.Visible
+                v.fallback.Position = UDim2.fromOffset(item.x - 219 - 21, item.y - 29 - 16)
+            end
+            gear.Text = "Gears: " .. sim.gears
+            time.Text = string.format("00:00:%02d", math.floor(sim.remaining))
+            if sim.finished then
+                title.Text = "DIVE COMPLETE"
+                leave.Text = "Return"
+                left.Active = false
+                right.Active = false
+            end
+        end)
+    )
+    return { close = close }
 end
 return DiveView

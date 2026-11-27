@@ -6,7 +6,9 @@ local function integer(v, low, high)
 end
 local function index(rows, key)
     local result = {}
-    for _, row in ipairs(rows) do result[row[key]] = row end
+    for _, row in ipairs(rows) do
+        result[row[key]] = row
+    end
     return result
 end
 function Rules.catalogue(data)
@@ -27,248 +29,473 @@ function Rules.catalogue(data)
         local cells = {}
         for i = 4, #words do
             local x, y = words[i]:match("^(%-?%d+),(%-?%d+)$")
-            if x then table.insert(cells, {tonumber(x), tonumber(y)}) end
+            if x then
+                table.insert(cells, { tonumber(x), tonumber(y) })
+            end
         end
-        result.footprints[id] = {kind=tonumber(kind),cells=cells,asset=words[1],offsetX=tonumber(words[2]),offsetY=tonumber(words[3])}
+        result.footprints[id] = {
+            kind = tonumber(kind),
+            cells = cells,
+            asset = words[1],
+            offsetX = tonumber(words[2]),
+            offsetY = tonumber(words[3]),
+        }
     end
     return result
 end
 local function findRaft(data, id)
     for i, raft in ipairs(data.rafts) do
-        if raft.user_raft_id == id then return raft, i end
-    end
-end
-local function findObject(data, parent, id)
-    if parent == 0 then return findRaft(data, id) end
-    local raft = findRaft(data, parent)
-    if raft then
-        for i, part in ipairs(raft.components) do
-            if part.user_raft_component_id == id then return part, i, raft end
+        if raft.user_raft_id == id then
+            return raft, i
         end
     end
 end
-local function balance(data,id)
+local function findObject(data, parent, id)
+    if parent == 0 then
+        return findRaft(data, id)
+    end
+    local raft = findRaft(data, parent)
+    if raft then
+        for i, part in ipairs(raft.components) do
+            if part.user_raft_component_id == id then
+                return part, i, raft
+            end
+        end
+    end
+end
+local function balance(data, id)
     return data.materials[tostring(id)] or 0
 end
-local function change(data,id,amount)
-    local n = balance(data,id) + amount
-    if n < 0 or n > MAX_BALANCE then return false end
+local function change(data, id, amount)
+    local n = balance(data, id) + amount
+    if n < 0 or n > MAX_BALANCE then
+        return false
+    end
     data.materials[tostring(id)] = n
     return true
 end
-local function advanceQuest(data,c,event,questId)
-    local q = c.quests[data.quest_index+1]
-    if not q then return end
+local function advanceQuest(data, c, event, questId)
+    local q = c.quests[data.quest_index + 1]
+    if not q then
+        return
+    end
     if event == "read" then
-        if questId ~= q.id then return end
+        if questId ~= q.id then
+            return
+        end
         data.quest_unread = false
     end
-    if q.event ~= event then return end
-    for id, amount in pairs(q.rewards or {}) do change(data,tonumber(id),amount) end
+    if q.event ~= event then
+        return
+    end
+    for id, amount in pairs(q.rewards or {}) do
+        change(data, tonumber(id), amount)
+    end
     data.quest_index += 1
     data.quest_unread = true
 end
-local function footprint(c,id,x,y,flip)
+local function footprint(c, id, x, y, flip)
     local f = c.footprints[id]
     local cells = {}
     for _, point in ipairs(f and f.cells or {}) do
-        local a,b = point[1],point[2]
-        table.insert(cells,{x+(flip and b or a),y+(flip and a or b)})
+        local a, b = point[1], point[2]
+        table.insert(cells, { x + (flip and b or a), y + (flip and a or b) })
     end
     return cells
 end
-local function canPlace(c,raft,id,x,y,flip,ignore)
-    if not raft or raft.state == 2 or not integer(x,0,5) or not integer(y,0,5) then return false end
-    local cells = footprint(c,id,x,y,flip)
-    if #cells == 0 then return false end
+local function canPlace(c, raft, id, x, y, flip, ignore)
+    if not raft or raft.state == 2 or not integer(x, 0, 5) or not integer(y, 0, 5) then
+        return false
+    end
+    local cells = footprint(c, id, x, y, flip)
+    if #cells == 0 then
+        return false
+    end
     local occupied = {}
     for _, p in ipairs(raft.components) do
         if p ~= ignore then
-            for _, v in ipairs(footprint(c,p.component_id,p.pos_x,p.pos_y,p.flipped==1)) do
-                occupied[v[1]..":"..v[2]] = true
+            for _, v in ipairs(footprint(c, p.component_id, p.pos_x, p.pos_y, p.flipped == 1)) do
+                occupied[v[1] .. ":" .. v[2]] = true
             end
         end
     end
     for _, v in ipairs(cells) do
-        if not integer(v[1],0,5) or not integer(v[2],0,5) or occupied[v[1]..":"..v[2]] then return false end
+        if not integer(v[1], 0, 5) or not integer(v[2], 0, 5) or occupied[v[1] .. ":" .. v[2]] then
+            return false
+        end
     end
     return true
 end
-local function regen(world,now)
-    if world.regen_at <= 0 or world.actions >= 100 then world.regen_at=now;return end
-    local n=math.max(0,math.floor((now-world.regen_at)/60))
-    world.actions=math.min(100,world.actions+n)
-    world.regen_at=world.actions==100 and now or world.regen_at+n*60
+local function regen(world, now)
+    if world.regen_at <= 0 or world.actions >= 100 then
+        world.regen_at = now
+        return
+    end
+    local n = math.max(0, math.floor((now - world.regen_at) / 60))
+    world.actions = math.min(100, world.actions + n)
+    world.regen_at = world.actions == 100 and now or world.regen_at + n * 60
 end
-local function tile(map,x,y)
-    local tx=math.clamp(math.floor((x+100)*map.width/200),0,map.width-1)
-    local ty=math.clamp(math.floor((y+100)*map.height/200),0,map.height-1)
-    return ty*map.width+tx
+local function tile(map, x, y)
+    local tx = math.clamp(math.floor((x + 100) * map.width / 200), 0, map.width - 1)
+    local ty = math.clamp(math.floor((y + 100) * map.height / 200), 0, map.height - 1)
+    return ty * map.width + tx
 end
-local function travel(data,c,id)
-    local z,m=c.zones[id],c.maps[tostring(id)]
-    if not z or not m then return false end
-    local w=data.world
-    w.zone=id
-    w.x=math.round(z.defaultpos_safe_x*200/(m.width*m.tilewidth)-100)
-    w.y=math.round(z.defaultpos_safe_y*200/(m.height*m.tileheight)-100)
-    w.safe=table.find(m.safe,tile(m,w.x,w.y))~=nil
+local function travel(data, c, id)
+    local z, m = c.zones[id], c.maps[tostring(id)]
+    if not z or not m then
+        return false
+    end
+    local w = data.world
+    w.zone = id
+    w.x = math.round(z.defaultpos_safe_x * 200 / (m.width * m.tilewidth) - 100)
+    w.y = math.round(z.defaultpos_safe_y * 200 / (m.height * m.tileheight) - 100)
+    w.safe = table.find(m.safe, tile(m, w.x, w.y)) ~= nil
     return true
 end
-function Rules.initialize(data,c,now,displayName)
-    if data.display_name=="" then data.display_name=displayName end
-    if data.world.regen_at==0 then travel(data,c,1) end
-    regen(data.world,now)
+function Rules.initialize(data, c, now, displayName)
+    if data.display_name == "" then
+        data.display_name = displayName
+    end
+    if data.world.regen_at == 0 then
+        travel(data, c, 1)
+    end
+    regen(data.world, now)
 end
-local function diveKey(parent,id) return tostring(parent)..":"..tostring(id) end
-local function success(extra) return true,extra or {} end
-local function fail(message) return false,message end
-function Rules.apply(data,c,cmd,p,now)
-    local parent,id=p.parent_id,p.object_id
-    if cmd=="gs_build_add" then
-        if not integer(parent,0,MAX_BALANCE) or not integer(id,1,MAX_BALANCE) then return fail("Invalid object") end
-        local def,fp=c.objects[id],c.footprints[id]
-        if not def or not fp or fp.kind~=(parent==0 and 0 or 1) then return fail("Invalid object type") end
+local function diveKey(parent, id)
+    return tostring(parent) .. ":" .. tostring(id)
+end
+local function success(extra)
+    return true, extra or {}
+end
+local function fail(message)
+    return false, message
+end
+function Rules.apply(data, c, cmd, p, now)
+    local parent, id = p.parent_id, p.object_id
+    if cmd == "gs_build_add" then
+        if not integer(parent, 0, MAX_BALANCE) or not integer(id, 1, MAX_BALANCE) then
+            return fail("Invalid object")
+        end
+        local def, fp = c.objects[id], c.footprints[id]
+        if not def or not fp or fp.kind ~= (parent == 0 and 0 or 1) then
+            return fail("Invalid object type")
+        end
         local bp
-        for _,owned in ipairs(data.blueprints) do
-            local row=c.blueprints[owned]
-            if row and row.object_id==id and row.depricated==0 then bp=row;break end
-        end
-        if not bp then return fail("Blueprint not owned") end
-        local x,y=p.pos_x,p.pos_y
-        if not integer(x,-32,32) or not integer(y,-32,32) then return fail("Invalid position") end
-        local raft=findRaft(data,parent)
-        if parent~=0 then
-            if not canPlace(c,raft,id,x,y,false) then return fail("Construction rejected") end
-        else
-            local adjacent=false
-            for _,r in ipairs(data.rafts) do
-                if r.pos_x==x and r.pos_y==y then return fail("Position occupied") end
-                if r.state~=2 and math.abs(r.pos_x-x)+math.abs(r.pos_y-y)==1 then adjacent=true end
+        for _, owned in ipairs(data.blueprints) do
+            local row = c.blueprints[owned]
+            if row and row.object_id == id and row.depricated == 0 then
+                bp = row
+                break
             end
-            if #data.rafts>=100 or not adjacent then return fail("Construction rejected") end
         end
-        local costs={}
-        for i=1,4 do
-            local k=bp["material_"..i];local n=bp["material_"..i.."_amount"]
-            if k and k>0 and n and n>0 then costs[k]=(costs[k] or 0)+n end
+        if not bp then
+            return fail("Blueprint not owned")
         end
-        for k,n in pairs(costs) do if balance(data,k)<n then return fail("Insufficient materials") end end
-        if data.next_object_id>=MAX_BALANCE then return fail("Object limit") end
-        for k,n in pairs(costs) do change(data,k,-n) end
-        local uid=data.next_object_id;data.next_object_id+=1
-        local seconds=math.max(0,bp.build_seconds or 0)
-        if parent~=0 then
-            table.insert(raft.components,{user_raft_component_id=uid,component_id=id,current_bp=def.battle_points,flipped=0,time_remaining_secs=seconds,state=seconds>0 and 1 or 0,pos_x=x,pos_y=y,finish_at=seconds>0 and now+seconds or 0})
+        local x, y = p.pos_x, p.pos_y
+        if not integer(x, -32, 32) or not integer(y, -32, 32) then
+            return fail("Invalid position")
+        end
+        local raft = findRaft(data, parent)
+        if parent ~= 0 then
+            if not canPlace(c, raft, id, x, y, false) then
+                return fail("Construction rejected")
+            end
         else
-            table.insert(data.rafts,{user_raft_id=uid,raft_id=id,pos_x=x,pos_y=y,current_bp=def.battle_points,state=seconds>0 and 1 or 0,components={},finish_at=seconds>0 and now+seconds or 0})
+            local adjacent = false
+            for _, r in ipairs(data.rafts) do
+                if r.pos_x == x and r.pos_y == y then
+                    return fail("Position occupied")
+                end
+                if r.state ~= 2 and math.abs(r.pos_x - x) + math.abs(r.pos_y - y) == 1 then
+                    adjacent = true
+                end
+            end
+            if #data.rafts >= 100 or not adjacent then
+                return fail("Construction rejected")
+            end
         end
-        advanceQuest(data,c,parent~=0 and "build_component" or "build_raft")
-        return success({object_id=uid})
-    elseif cmd=="gs_build_remove" or cmd=="gs_build_update" or cmd=="gs_build_repair" or cmd=="gs_build_complete" or cmd=="gs_use_clock" then
-        if not integer(parent,0,MAX_BALANCE) or not integer(id,1,MAX_BALANCE) then return fail("Invalid object") end
-        local obj,i,raft=findObject(data,parent,id)
-        if not obj then return fail("Object not found") end
-        if cmd=="gs_build_remove" then
-            if parent==0 then
-                if id==1 or id==2 then return fail("Cannot remove starter raft") end
-                table.remove(data.rafts,i)
-                for _,part in ipairs(obj.components) do data.active_dives[diveKey(id,part.user_raft_component_id)]=nil end
-            else table.remove(raft.components,i);data.active_dives[diveKey(parent,id)]=nil end
-        elseif cmd=="gs_build_update" then
-            if parent==0 or not integer(p.new_parent_id,1,MAX_BALANCE) then return fail("Invalid parent") end
-            if p.flipped~=nil and p.flipped~=0 and p.flipped~=1 and type(p.flipped)~="boolean" then return fail("Invalid flip") end
-            local target=findRaft(data,p.new_parent_id)
-            local flip=p.flipped==nil and obj.flipped==1 or p.flipped==1 or p.flipped==true
-            if not canPlace(c,target,obj.component_id,p.pos_x,p.pos_y,flip,obj) then return fail("Invalid placement") end
-            table.remove(raft.components,i)
-            obj.pos_x,obj.pos_y,obj.flipped=p.pos_x,p.pos_y,flip and 1 or 0
-            table.insert(target.components,obj)
-            local old=diveKey(parent,id)
-            if data.active_dives[old] then data.active_dives[diveKey(p.new_parent_id,id)]=data.active_dives[old];data.active_dives[old]=nil end
-        elseif cmd=="gs_build_repair" then
-            local def=c.objects[obj.component_id or obj.raft_id]
-            if not def then return fail("Missing definition") end
-            if (obj.finish_at or 0)>0 then return fail("Construction in progress") end
-            obj.current_bp=def.battle_points;obj.state=0
+        local costs = {}
+        for i = 1, 4 do
+            local k = bp["material_" .. i]
+            local n = bp["material_" .. i .. "_amount"]
+            if k and k > 0 and n and n > 0 then
+                costs[k] = (costs[k] or 0) + n
+            end
+        end
+        for k, n in pairs(costs) do
+            if balance(data, k) < n then
+                return fail("Insufficient materials")
+            end
+        end
+        if data.next_object_id >= MAX_BALANCE then
+            return fail("Object limit")
+        end
+        for k, n in pairs(costs) do
+            change(data, k, -n)
+        end
+        local uid = data.next_object_id
+        data.next_object_id += 1
+        local seconds = math.max(0, bp.build_seconds or 0)
+        if parent ~= 0 then
+            table.insert(
+                raft.components,
+                {
+                    user_raft_component_id = uid,
+                    component_id = id,
+                    current_bp = def.battle_points,
+                    flipped = 0,
+                    time_remaining_secs = seconds,
+                    state = seconds > 0 and 1 or 0,
+                    pos_x = x,
+                    pos_y = y,
+                    finish_at = seconds > 0 and now + seconds or 0,
+                }
+            )
         else
-            if (obj.finish_at or 0)<=0 then return fail("No construction in progress") end
-            if cmd=="gs_use_clock" then if not change(data,9,-1) then return fail("No Time Pieces") end
-            elseif now<obj.finish_at then return fail("Construction not ready") end
-            obj.finish_at=0;obj.time_remaining_secs=0;obj.state=0
+            table.insert(
+                data.rafts,
+                {
+                    user_raft_id = uid,
+                    raft_id = id,
+                    pos_x = x,
+                    pos_y = y,
+                    current_bp = def.battle_points,
+                    state = seconds > 0 and 1 or 0,
+                    components = {},
+                    finish_at = seconds > 0 and now + seconds or 0,
+                }
+            )
+        end
+        advanceQuest(data, c, parent ~= 0 and "build_component" or "build_raft")
+        return success({ object_id = uid })
+    elseif
+        cmd == "gs_build_remove"
+        or cmd == "gs_build_update"
+        or cmd == "gs_build_repair"
+        or cmd == "gs_build_complete"
+        or cmd == "gs_use_clock"
+    then
+        if not integer(parent, 0, MAX_BALANCE) or not integer(id, 1, MAX_BALANCE) then
+            return fail("Invalid object")
+        end
+        local obj, i, raft = findObject(data, parent, id)
+        if not obj then
+            return fail("Object not found")
+        end
+        if cmd == "gs_build_remove" then
+            if parent == 0 then
+                if id == 1 or id == 2 then
+                    return fail("Cannot remove starter raft")
+                end
+                table.remove(data.rafts, i)
+                for _, part in ipairs(obj.components) do
+                    data.active_dives[diveKey(id, part.user_raft_component_id)] = nil
+                end
+            else
+                table.remove(raft.components, i)
+                data.active_dives[diveKey(parent, id)] = nil
+            end
+        elseif cmd == "gs_build_update" then
+            if parent == 0 or not integer(p.new_parent_id, 1, MAX_BALANCE) then
+                return fail("Invalid parent")
+            end
+            if
+                p.flipped ~= nil
+                and p.flipped ~= 0
+                and p.flipped ~= 1
+                and type(p.flipped) ~= "boolean"
+            then
+                return fail("Invalid flip")
+            end
+            local target = findRaft(data, p.new_parent_id)
+            local flip = p.flipped == nil and obj.flipped == 1
+                or p.flipped == 1
+                or p.flipped == true
+            if not canPlace(c, target, obj.component_id, p.pos_x, p.pos_y, flip, obj) then
+                return fail("Invalid placement")
+            end
+            table.remove(raft.components, i)
+            obj.pos_x, obj.pos_y, obj.flipped = p.pos_x, p.pos_y, flip and 1 or 0
+            table.insert(target.components, obj)
+            local old = diveKey(parent, id)
+            if data.active_dives[old] then
+                data.active_dives[diveKey(p.new_parent_id, id)] = data.active_dives[old]
+                data.active_dives[old] = nil
+            end
+        elseif cmd == "gs_build_repair" then
+            local def = c.objects[obj.component_id or obj.raft_id]
+            if not def then
+                return fail("Missing definition")
+            end
+            if (obj.finish_at or 0) > 0 then
+                return fail("Construction in progress")
+            end
+            obj.current_bp = def.battle_points
+            obj.state = 0
+        else
+            if (obj.finish_at or 0) <= 0 then
+                return fail("No construction in progress")
+            end
+            if cmd == "gs_use_clock" then
+                if not change(data, 9, -1) then
+                    return fail("No Time Pieces")
+                end
+            elseif now < obj.finish_at then
+                return fail("Construction not ready")
+            end
+            obj.finish_at = 0
+            obj.time_remaining_secs = 0
+            obj.state = 0
         end
         return success()
-    elseif cmd=="dive_start" or cmd=="dive_collect" then
-        if not integer(parent,1,MAX_BALANCE) or not integer(id,1,MAX_BALANCE) then return fail("Invalid diving unit") end
-        local unit=findObject(data,parent,id)
-        if not unit or unit.component_id~=3 or unit.state~=0 then return fail("Diving unit not found") end
-        local key=diveKey(parent,id)
-        if cmd=="dive_start" then
-            if not data.active_dives[key] then data.active_dives[key]=now+8;advanceQuest(data,c,"dive_start") end
-            return success({finish_at=data.active_dives[key]})
+    elseif cmd == "dive_start" or cmd == "dive_collect" then
+        if not integer(parent, 1, MAX_BALANCE) or not integer(id, 1, MAX_BALANCE) then
+            return fail("Invalid diving unit")
         end
-        local finish=data.active_dives[key]
-        if not finish or now<finish then return fail("Dive is not ready to collect") end
-        for _,k in ipairs({2,3,4}) do if balance(data,k)>MAX_BALANCE-5 then return fail("Inventory full") end end
-        data.active_dives[key]=nil
-        for _,k in ipairs({2,3,4}) do change(data,k,5) end
-        advanceQuest(data,c,"dive_collect")
+        local unit = findObject(data, parent, id)
+        if not unit or unit.component_id ~= 3 or unit.state ~= 0 then
+            return fail("Diving unit not found")
+        end
+        local key = diveKey(parent, id)
+        if cmd == "dive_start" then
+            if not data.active_dives[key] then
+                data.active_dives[key] = now + 8
+                advanceQuest(data, c, "dive_start")
+            end
+            return success({ finish_at = data.active_dives[key] })
+        end
+        local finish = data.active_dives[key]
+        if not finish or now < finish then
+            return fail("Dive is not ready to collect")
+        end
+        for _, k in ipairs({ 2, 3, 4 }) do
+            if balance(data, k) > MAX_BALANCE - 5 then
+                return fail("Inventory full")
+            end
+        end
+        data.active_dives[key] = nil
+        for _, k in ipairs({ 2, 3, 4 }) do
+            change(data, k, 5)
+        end
+        advanceQuest(data, c, "dive_collect")
         return success()
-    elseif cmd=="purchase_item" then
-        if type(p.itemname)~="string" or #p.itemname>100 then return fail("Invalid item") end
-        local item=c.store[p.itemname]
-        if not item or item.currency_id==11 or not integer(item.price,0,MAX_BALANCE) then return fail("Item unavailable") end -- no platform-money grants
-        if balance(data,item.currency_id)<item.price then return fail("Insufficient materials") end
+    elseif cmd == "purchase_item" then
+        if type(p.itemname) ~= "string" or #p.itemname > 100 then
+            return fail("Invalid item")
+        end
+        local item = c.store[p.itemname]
+        if not item or item.currency_id == 11 or not integer(item.price, 0, MAX_BALANCE) then
+            return fail("Item unavailable")
+        end -- no platform-money grants
+        if balance(data, item.currency_id) < item.price then
+            return fail("Insufficient materials")
+        end
         local bought
-        if item.group_name=="blueprints" then
-            for _,row in pairs(c.blueprints) do if row.name==item.item_name then bought=row;break end end
-            if not bought or bought.depricated~=0 or bought.purchasable_at_zone>data.world.zone or table.find(data.blueprints,bought.blueprint_id) then return fail("Blueprint unavailable") end
-            table.insert(data.blueprints,bought.blueprint_id)
-        elseif item.grant_kind=="material" then
-            if not change(data,item.grant_material,item.amount) then return fail("Inventory full") end
-        elseif item.grant_kind=="salvage" then
-            local amount=item.grant_amount*item.amount
-            if balance(data,2)>MAX_BALANCE-amount or balance(data,3)>MAX_BALANCE-amount then return fail("Inventory full") end
-            change(data,2,amount);change(data,3,amount)
-        elseif item.grant_kind=="moves" then
-            regen(data.world,now)
-            if data.world.actions+item.amount>100 then return fail("Map moves full") end
-            data.world.actions+=item.amount
-        else return fail("Item unavailable") end
-        if not change(data,item.currency_id,-item.price) then return fail("Insufficient materials") end
-        if bought then advanceQuest(data,c,"purchase_blueprint") end
-        return success()
-    elseif cmd=="zone_goto" then
-        if not integer(p.zoneid,1,MAX_BALANCE) or not travel(data,c,p.zoneid) then return fail("Unknown zone") end
-        advanceQuest(data,c,"zone_goto");return success()
-    elseif cmd=="gs_map_move" then
-        local x,y=p.map_x,p.map_y
-        if not integer(x,-95,95) or not integer(y,-95,95) then return fail("Invalid destination") end
-        local w=data.world;local m=c.maps[tostring(w.zone)]
-        regen(w,now)
-        if not m or table.find(m.land,tile(m,x,y)) or w.actions<=0 then return fail("Cannot sail there") end
-        if x~=w.x or y~=w.y then
-            if w.actions==100 then w.regen_at=now end
-            w.actions-=1;w.x=x;w.y=y;w.safe=table.find(m.safe,tile(m,x,y))~=nil
-            advanceQuest(data,c,"gs_map_move")
+        if item.group_name == "blueprints" then
+            for _, row in pairs(c.blueprints) do
+                if row.name == item.item_name then
+                    bought = row
+                    break
+                end
+            end
+            if
+                not bought
+                or bought.depricated ~= 0
+                or bought.purchasable_at_zone > data.world.zone
+                or table.find(data.blueprints, bought.blueprint_id)
+            then
+                return fail("Blueprint unavailable")
+            end
+            table.insert(data.blueprints, bought.blueprint_id)
+        elseif item.grant_kind == "material" then
+            if not change(data, item.grant_material, item.amount) then
+                return fail("Inventory full")
+            end
+        elseif item.grant_kind == "salvage" then
+            local amount = item.grant_amount * item.amount
+            if
+                balance(data, 2) > MAX_BALANCE - amount or balance(data, 3) > MAX_BALANCE - amount
+            then
+                return fail("Inventory full")
+            end
+            change(data, 2, amount)
+            change(data, 3, amount)
+        elseif item.grant_kind == "moves" then
+            regen(data.world, now)
+            if data.world.actions + item.amount > 100 then
+                return fail("Map moves full")
+            end
+            data.world.actions += item.amount
+        else
+            return fail("Item unavailable")
+        end
+        if not change(data, item.currency_id, -item.price) then
+            return fail("Insufficient materials")
+        end
+        if bought then
+            advanceQuest(data, c, "purchase_blueprint")
         end
         return success()
-    elseif cmd=="gs_quest_read" then
-        if not integer(p.quest_id,1,MAX_BALANCE) then return fail("Invalid quest") end
-        local q=c.quests[data.quest_index+1]
-        if not q or q.id~=p.quest_id then return fail("Unknown quest") end
-        advanceQuest(data,c,"read",p.quest_id);return success()
-    elseif cmd=="set_auto_safe_enabled" then
-        if type(p.is_enabled)~="boolean" then return fail("Invalid option") end
-        data.auto_safe=p.is_enabled and 1 or 0;return success()
-    elseif cmd=="discovery_goto" then
-        local row=integer(p.discoveryid,1,MAX_BALANCE) and c.discoveries[p.discoveryid]
-        if not row or row.zoneLocation~=data.world.zone then return fail("Unknown discovery") end
-        if not table.find(data.discoveries,p.discoveryid) then table.insert(data.discoveries,p.discoveryid) end
+    elseif cmd == "zone_goto" then
+        if not integer(p.zoneid, 1, MAX_BALANCE) or not travel(data, c, p.zoneid) then
+            return fail("Unknown zone")
+        end
+        advanceQuest(data, c, "zone_goto")
         return success()
-    elseif cmd=="daring_advance" then
-        if data.daring_finish>now or data.daring_level>=100 then return fail("Daring unavailable") end
-        data.daring_level+=1;data.daring_finish=now+60;return success()
+    elseif cmd == "gs_map_move" then
+        local x, y = p.map_x, p.map_y
+        if not integer(x, -95, 95) or not integer(y, -95, 95) then
+            return fail("Invalid destination")
+        end
+        local w = data.world
+        local m = c.maps[tostring(w.zone)]
+        regen(w, now)
+        if not m or table.find(m.land, tile(m, x, y)) or w.actions <= 0 then
+            return fail("Cannot sail there")
+        end
+        if x ~= w.x or y ~= w.y then
+            if w.actions == 100 then
+                w.regen_at = now
+            end
+            w.actions -= 1
+            w.x = x
+            w.y = y
+            w.safe = table.find(m.safe, tile(m, x, y)) ~= nil
+            advanceQuest(data, c, "gs_map_move")
+        end
+        return success()
+    elseif cmd == "gs_quest_read" then
+        if not integer(p.quest_id, 1, MAX_BALANCE) then
+            return fail("Invalid quest")
+        end
+        local q = c.quests[data.quest_index + 1]
+        if not q or q.id ~= p.quest_id then
+            return fail("Unknown quest")
+        end
+        advanceQuest(data, c, "read", p.quest_id)
+        return success()
+    elseif cmd == "set_auto_safe_enabled" then
+        if type(p.is_enabled) ~= "boolean" then
+            return fail("Invalid option")
+        end
+        data.auto_safe = p.is_enabled and 1 or 0
+        return success()
+    elseif cmd == "discovery_goto" then
+        local row = integer(p.discoveryid, 1, MAX_BALANCE) and c.discoveries[p.discoveryid]
+        if not row or row.zoneLocation ~= data.world.zone then
+            return fail("Unknown discovery")
+        end
+        if not table.find(data.discoveries, p.discoveryid) then
+            table.insert(data.discoveries, p.discoveryid)
+        end
+        return success()
+    elseif cmd == "daring_advance" then
+        if data.daring_finish > now or data.daring_level >= 100 then
+            return fail("Daring unavailable")
+        end
+        data.daring_level += 1
+        data.daring_finish = now + 60
+        return success()
     end
     return fail("Unsupported command")
 end

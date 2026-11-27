@@ -1,15 +1,104 @@
-local Rules=require("../src/Server/Rules")
-local data={revision=0,display_name="",rafts={{user_raft_id=1,raft_id=1,pos_x=0,pos_y=0,current_bp=1000,state=0,components={{user_raft_component_id=2,component_id=3,pos_x=0,pos_y=0,current_bp=1000,state=0,flipped=0}}}},materials={["2"]=2000,["3"]=100,["4"]=100,["9"]=1},blueprints={1},world={zone=1,x=0,y=0,safe=true,actions=100,regen_at=0},quest_index=0,quest_unread=true,active_dives={},next_object_id=1000,daring_level=0,daring_finish=0,discoveries={}}
-local c=Rules.catalogue({grid_objects={{object_id=1,name="Core",data_string="0;core.png 0 0 0,0;",battle_points=1000},{object_id=3,name="Diver",data_string="1;dive.bin 0 0 0,0;",battle_points=1000},{object_id=4,name="Sprinkler",data_string="1;gun.bin 0 0 0,1 1,0 1,1 1,2 2,1;",battle_points=1000}},blueprints={{blueprint_id=1,object_id=4,depricated=0,material_1=2,material_1_amount=1500,material_2=3,material_2_amount=100,material_3=4,material_3_amount=100,build_seconds=0}},store_items={},zones={},materials={},discoveries={},quests={},map_collision={}})
-assert(Rules.apply(data,c,"gs_build_add",{parent_id=1,object_id=4,pos_x=1,pos_y=1},100))
-assert(data.materials["2"]==500 and #data.rafts[1].components==2)
-assert(not Rules.apply(data,c,"gs_build_add",{parent_id=1,object_id=4,pos_x=1,pos_y=1},100))
-assert(not Rules.apply(data,c,"gs_build_update",{parent_id=1,new_parent_id=1,object_id=1000,pos_x=5,pos_y=5},100))
-assert(Rules.apply(data,c,"dive_start",{parent_id=1,object_id=2},100))
-assert(not Rules.apply(data,c,"dive_collect",{parent_id=1,object_id=2},107))
-assert(Rules.apply(data,c,"dive_collect",{parent_id=1,object_id=2},108))
-assert(not Rules.apply(data,c,"dive_collect",{parent_id=1,object_id=2},109))
-assert(data.materials["2"]==505)
-assert(not Rules.apply(data,c,"gs_build_remove",{parent_id=0,object_id=1},100))
-assert(Rules.apply(data,c,"gs_build_remove",{parent_id=1,object_id=1000},100))
+local Rules = require("../src/Server/Rules")
+local data = {
+    revision = 0,
+    display_name = "",
+    rafts = {
+        {
+            user_raft_id = 1,
+            raft_id = 1,
+            pos_x = 0,
+            pos_y = 0,
+            current_bp = 1000,
+            state = 0,
+            components = {
+                {
+                    user_raft_component_id = 2,
+                    component_id = 3,
+                    pos_x = 0,
+                    pos_y = 0,
+                    current_bp = 1000,
+                    state = 0,
+                    flipped = 0,
+                },
+            },
+        },
+    },
+    materials = { ["2"] = 2000, ["3"] = 100, ["4"] = 100, ["9"] = 1 },
+    blueprints = { 1 },
+    world = { zone = 1, x = 0, y = 0, safe = true, actions = 100, regen_at = 0 },
+    quest_index = 0,
+    quest_unread = true,
+    active_dives = {},
+    next_object_id = 1000,
+    daring_level = 0,
+    daring_finish = 0,
+    discoveries = {},
+}
+local c = Rules.catalogue({
+    grid_objects = {
+        { object_id = 1, name = "Core", data_string = "0;core.png 0 0 0,0;", battle_points = 1000 },
+        { object_id = 3, name = "Diver", data_string = "1;dive.bin 0 0 0,0;", battle_points = 1000 },
+        {
+            object_id = 4,
+            name = "Sprinkler",
+            data_string = "1;gun.bin 0 0 0,1 1,0 1,1 1,2 2,1;",
+            battle_points = 1000,
+        },
+    },
+    blueprints = {
+        {
+            blueprint_id = 1,
+            object_id = 4,
+            depricated = 0,
+            material_1 = 2,
+            material_1_amount = 1500,
+            material_2 = 3,
+            material_2_amount = 100,
+            material_3 = 4,
+            material_3_amount = 100,
+            build_seconds = 0,
+        },
+    },
+    store_items = {},
+    zones = {},
+    materials = {},
+    discoveries = {},
+    quests = {},
+    map_collision = {},
+})
+assert(
+    Rules.apply(
+        data,
+        c,
+        "gs_build_add",
+        { parent_id = 1, object_id = 4, pos_x = 1, pos_y = 1 },
+        100
+    )
+)
+assert(data.materials["2"] == 500 and #data.rafts[1].components == 2)
+assert(
+    not Rules.apply(
+        data,
+        c,
+        "gs_build_add",
+        { parent_id = 1, object_id = 4, pos_x = 1, pos_y = 1 },
+        100
+    )
+)
+assert(
+    not Rules.apply(
+        data,
+        c,
+        "gs_build_update",
+        { parent_id = 1, new_parent_id = 1, object_id = 1000, pos_x = 5, pos_y = 5 },
+        100
+    )
+)
+assert(Rules.apply(data, c, "dive_start", { parent_id = 1, object_id = 2 }, 100))
+assert(not Rules.apply(data, c, "dive_collect", { parent_id = 1, object_id = 2 }, 107))
+assert(Rules.apply(data, c, "dive_collect", { parent_id = 1, object_id = 2 }, 108))
+assert(not Rules.apply(data, c, "dive_collect", { parent_id = 1, object_id = 2 }, 109))
+assert(data.materials["2"] == 505)
+assert(not Rules.apply(data, c, "gs_build_remove", { parent_id = 0, object_id = 1 }, 100))
+assert(Rules.apply(data, c, "gs_build_remove", { parent_id = 1, object_id = 1000 }, 100))
 print("Authoritative rules tests passed")
