@@ -134,8 +134,12 @@ function ClientController.start(ownerScript: LocalScript)
             if overlay or dive or battleOverlay then
                 return
             end
-            local view = (kind == "Shop" or kind == "Blueprints" or kind == "Inventory") and StoreView or PanelView
-            local restore = view == StoreView and function() needsRedraw = true end or hideScene()
+            local view = (kind == "Shop" or kind == "Blueprints" or kind == "Inventory")
+                    and StoreView
+                or PanelView
+            local restore = view == StoreView and function()
+                needsRedraw = true
+            end or hideScene()
             overlay = view.open(scene, resources, kind, playerProfile, catalogue, function()
                 overlay = nil
                 restore()
@@ -335,15 +339,12 @@ function ClientController.start(ownerScript: LocalScript)
                     { parent_id = 0, object_id = selectedDefinition.id, pos_x = p.X, pos_y = p.Y }
                 )
             elseif selectedDefinition.type == 1 and r then
-                request(
-                    "gs_build_add",
-                    {
-                        parent_id = r.id,
-                        object_id = selectedDefinition.id,
-                        pos_x = p.X,
-                        pos_y = p.Y,
-                    }
-                )
+                request("gs_build_add", {
+                    parent_id = r.id,
+                    object_id = selectedDefinition.id,
+                    pos_x = p.X,
+                    pos_y = p.Y,
+                })
             end
         elseif buildMode == "Move" and r then
             if selectedComponent then
@@ -391,7 +392,10 @@ function ClientController.start(ownerScript: LocalScript)
             if fleet then
                 for _, raft in fleet.rafts do
                     for _, component in raft.components do
-                        if component.state == 1 then needsRedraw = true; break end
+                        if component.state == 1 then
+                            needsRedraw = true
+                            break
+                        end
                     end
                 end
             end

@@ -100,18 +100,15 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
                     for _, raft in otherProfile.rafts do
                         battlePoints += raft.current_bp
                     end
-                    table.insert(
-                        infos,
-                        {
-                            user_id = otherPlayer.UserId,
-                            display_name = otherPlayer.DisplayName,
-                            zone = otherProfile.world.zone,
-                            map_x = otherProfile.world.x,
-                            map_y = otherProfile.world.y,
-                            safe = otherProfile.world.safe and 1 or 0,
-                            battle_points = battlePoints,
-                        }
-                    )
+                    table.insert(infos, {
+                        user_id = otherPlayer.UserId,
+                        display_name = otherPlayer.DisplayName,
+                        zone = otherProfile.world.zone,
+                        map_x = otherProfile.world.x,
+                        map_y = otherProfile.world.y,
+                        safe = otherProfile.world.safe and 1 or 0,
+                        battle_points = battlePoints,
+                    })
                 end
             end
             result.infos = infos

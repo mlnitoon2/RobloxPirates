@@ -95,18 +95,15 @@ local function parse(lines)
             local variable, bounds = line:match("^for%s+([%a_][%w_]*)%s*=%s*(.-)%s+do$")
 
             if inlineCondition then
-                table.insert(
-                    nodes,
-                    {
-                        kind = "if",
-                        branches = {
-                            {
-                                condition = inlineCondition,
-                                body = { { kind = "statement", line = inlineStatement } },
-                            },
+                table.insert(nodes, {
+                    kind = "if",
+                    branches = {
+                        {
+                            condition = inlineCondition,
+                            body = { { kind = "statement", line = inlineStatement } },
                         },
-                    }
-                )
+                    },
+                })
             elseif condition then
                 local branches = { { condition = condition, body = parseBlock() } }
                 while lines[index] and lines[index]:match("^elseif%s") do
@@ -131,17 +128,14 @@ local function parse(lines)
                 local body = parseBlock()
                 assert(lines[index] == "end", "Unclosed loop")
                 index += 1
-                table.insert(
-                    nodes,
-                    {
-                        kind = "for",
-                        variable = variable,
-                        first = first,
-                        last = last,
-                        step = step or "1",
-                        body = body,
-                    }
-                )
+                table.insert(nodes, {
+                    kind = "for",
+                    variable = variable,
+                    first = first,
+                    last = last,
+                    step = step or "1",
+                    body = body,
+                })
             elseif
                 line:match("^for%s")
                 or line:match("^while%s")

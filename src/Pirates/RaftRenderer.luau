@@ -6,7 +6,14 @@ RaftRenderer.__index = RaftRenderer
 
 function RaftRenderer.new(parent, resources)
     return setmetatable(
-        { parent = parent, resources = resources, sprites = {}, animations = {}, timers = {}, showGrid = false },
+        {
+            parent = parent,
+            resources = resources,
+            sprites = {},
+            animations = {},
+            timers = {},
+            showGrid = false,
+        },
         RaftRenderer
     )
 end
@@ -55,10 +62,15 @@ function RaftRenderer:draw(raft, ocean)
         local p = ocean:WorldToScreen(raft.position + c.position)
         local cell
         local asset = c.definition.asset
-        if asset and asset:match("%.pvr$") then asset = asset:gsub("%.pvr$", ".png") end
+        if asset and asset:match("%.pvr$") then
+            asset = asset:gsub("%.pvr$", ".png")
+        end
         if c.state == 1 then
-            local construction = self.resources:cell("xml_resources/rp_menu.xml", "construction_robots")
-            if drawCell("construction" .. id, construction, p, scale, 80) then covered[id] = true end
+            local construction =
+                self.resources:cell("xml_resources/rp_menu.xml", "construction_robots")
+            if drawCell("construction" .. id, construction, p, scale, 80) then
+                covered[id] = true
+            end
             seenTimers[id] = true
             local timer = self.timers[id]
             if not timer then
@@ -77,8 +89,11 @@ function RaftRenderer:draw(raft, ocean)
             timer.Size = UDim2.fromOffset(90, 18)
             timer.Text = math.max(0, (c.finish_at or 0) - os.time()) .. "s"
         elseif c.state == 2 then
-            local damaged = self.resources:cell("xml_resources/texture_busted_raft.xml", "busted_raft_001")
-            if drawCell("destroyed" .. id, damaged, p, scale, 80) then covered[id] = true end
+            local damaged =
+                self.resources:cell("xml_resources/texture_busted_raft.xml", "busted_raft_001")
+            if drawCell("destroyed" .. id, damaged, p, scale, 80) then
+                covered[id] = true
+            end
         elseif asset and asset:match("%.bin$") then
             local group = (self.resources.data.animations or {})[asset]
             local comp = group and (group.idle or group.Idle or group["idle_front"])
@@ -131,7 +146,10 @@ function RaftRenderer:draw(raft, ocean)
         end
     end
     for id, timer in self.timers do
-        if not seenTimers[id] then timer:Destroy(); self.timers[id] = nil end
+        if not seenTimers[id] then
+            timer:Destroy()
+            self.timers[id] = nil
+        end
     end
     for key, s in pairs(self.sprites) do
         if not seen[key] then
@@ -149,7 +167,9 @@ function RaftRenderer:draw(raft, ocean)
 end
 
 function RaftRenderer:destroy()
-    for _, timer in self.timers do timer:Destroy() end
+    for _, timer in self.timers do
+        timer:Destroy()
+    end
     table.clear(self.timers)
     for _, a in pairs(self.animations) do
         a:destroy()

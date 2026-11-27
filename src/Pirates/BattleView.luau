@@ -12,7 +12,9 @@ local function makeMeter(parent, resources, x, color)
     local fill = Hydra.Sprite.new(parent, resources)
     local baseCell = resources:cell(MENU_SHEET, "battle_healthbar_base")
     local fillCell = resources:cell(MENU_SHEET, "battle_healthbar_" .. color)
-    if base:setCell(baseCell) then base:pose(x, 3, 1, 1, 0, 1, 241) end
+    if base:setCell(baseCell) then
+        base:pose(x, 3, 1, 1, 0, 1, 241)
+    end
     local label = Widgets.text(parent, "BattlePoints", "", x, 4, 147, 19, 246)
     local maximum = 1
     return function(value)

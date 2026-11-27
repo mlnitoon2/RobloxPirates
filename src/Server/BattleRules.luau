@@ -116,14 +116,11 @@ function BattleRules.apply(battle, command, parameters, rollDice)
         battle.phase = "fight"
         battle.ready = false
 
-        local response = packet(
-            command,
-            {
-                sync_counter = battle.sync,
-                attack_raft = parameters.attack_raft,
-                defend_raft = parameters.defend_raft,
-            }
-        )
+        local response = packet(command, {
+            sync_counter = battle.sync,
+            attack_raft = parameters.attack_raft,
+            defend_raft = parameters.defend_raft,
+        })
         battle.sync += 1
         return true, { response }
     elseif command == "gs_battle_client_ready" then

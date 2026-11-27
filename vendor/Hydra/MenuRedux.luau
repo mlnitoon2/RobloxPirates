@@ -234,16 +234,13 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
         local function schedule(node, owner, component)
             for _, e in ipairs(node.children or {}) do
                 if e.tag == "event" or e.tag == "function" then
-                    table.insert(
-                        pending,
-                        {
-                            element = owner,
-                            component = component,
-                            event = e,
-                            key = key,
-                            variables = table.clone(vars),
-                        }
-                    )
+                    table.insert(pending, {
+                        element = owner,
+                        component = component,
+                        event = e,
+                        key = key,
+                        variables = table.clone(vars),
+                    })
                 end
             end
         end
@@ -712,7 +709,9 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
         if solved[frame] then
             return
         end
-        if solving[frame] then return end
+        if solving[frame] then
+            return
+        end
         solving[frame] = true
         local l = layout[frame]
         if not l then
@@ -721,15 +720,21 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
         local sizeReference = l.size and l.size.dependentOnElement
         if sizeReference and sizeReference ~= "element:name()" then
             local targetName = sizeReference:match('^element%["([^"]+)"%]') or sizeReference
-            local target = context.elements[l.prefix .. targetName] or context.elements[l.key .. "/" .. targetName]
+            local target = context.elements[l.prefix .. targetName]
+                or context.elements[l.key .. "/" .. targetName]
             if target and target ~= frame then
                 solve(target)
                 local targetSize = dimensions[target]
                 if targetSize then
                     local componentName = l.size.dependentOnComponent
-                    local targetObject = context.elementObjects[l.prefix .. targetName] or context.elementObjects[l.key .. "/" .. targetName]
-                    local component = targetObject and componentName and targetObject:GetComponent(componentName)
-                    if component then targetSize = component:getSize() end
+                    local targetObject = context.elementObjects[l.prefix .. targetName]
+                        or context.elementObjects[l.key .. "/" .. targetName]
+                    local component = targetObject
+                        and componentName
+                        and targetObject:GetComponent(componentName)
+                    if component then
+                        targetSize = component:getSize()
+                    end
                     dimensions[frame] = targetSize
                     frame.Size = UDim2.fromOffset(targetSize.X, targetSize.Y)
                 end
@@ -897,28 +902,48 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
         for _, eventName in { "onInit", "onPostInit", "onPostSolve", "onShow" } do
             for index = firstIndex, lastIndex do
                 local entry = pending[index]
-                if entry.event.attrs.name == eventName then run(entry) end
+                if entry.event.attrs.name == eventName then
+                    run(entry)
+                end
             end
-            if context.dirty then context:solve() end
+            if context.dirty then
+                context:solve()
+            end
         end
         for index = firstIndex, lastIndex do
             local entry = pending[index]
-            if entry.event.attrs.name == "onTick" then table.insert(tickEntries, entry) end
+            if entry.event.attrs.name == "onTick" then
+                table.insert(tickEntries, entry)
+            end
         end
     end
 
     function context:addTemplateElement(templateName, instanceName, parentElement)
-        if destroyed or templateSequence >= 512 then return nil end
+        if destroyed or templateSequence >= 512 then
+            return nil
+        end
         local parentFrame = frameByObject[parentElement]
-        if not parentFrame then return nil end
+        if not parentFrame then
+            return nil
+        end
         local parentLayout = layout[parentFrame]
-        if not parentLayout then return nil end
+        if not parentLayout then
+            return nil
+        end
         templateSequence += 1
-        local name = instanceName ~= "" and instanceName or templateName .. tostring(templateSequence)
+        local name = instanceName ~= "" and instanceName
+            or templateName .. tostring(templateSequence)
         local path = parentLayout.key .. "/" .. name
-        if self.elementObjects[path] then return self.elementObjects[path] end
+        if self.elementObjects[path] then
+            return self.elementObjects[path]
+        end
         local firstIndex = #pending + 1
-        element({ tag = "template", attrs = { type = templateName, name = name }, children = {} }, parentFrame, {}, parentLayout.key .. "/")
+        element(
+            { tag = "template", attrs = { type = templateName, name = name }, children = {} },
+            parentFrame,
+            {},
+            parentLayout.key .. "/"
+        )
         self:solve()
         initializeEntries(firstIndex)
         return self.elementObjects[path]
@@ -926,15 +951,21 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
 
     function context:showPopUp(visible)
         container.Visible = visible == true or visible == 1
-        if actions.onVisibility then actions.onVisibility(container.Visible) end
+        if actions.onVisibility then
+            actions.onVisibility(container.Visible)
+        end
     end
 
     function context:pushPopUp(name)
-        if actions.onPush then actions.onPush(name) end
+        if actions.onPush then
+            actions.onPush(name)
+        end
     end
 
     function context:popPopUp()
-        if actions.onPop then actions.onPop() end
+        if actions.onPop then
+            actions.onPop()
+        end
     end
 
     function context:popUpName()
@@ -942,11 +973,19 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
     end
 
     function context:destroy()
-        if destroyed then return end
+        if destroyed then
+            return
+        end
         destroyed = true
-        if self.tickConnection then self.tickConnection:Disconnect() end
-        for _, sub in self.subscriptions do sub:Disconnect() end
-        for _, anim in self.animations do anim:destroy() end
+        if self.tickConnection then
+            self.tickConnection:Disconnect()
+        end
+        for _, sub in self.subscriptions do
+            sub:Disconnect()
+        end
+        for _, anim in self.animations do
+            anim:destroy()
+        end
         soundEngine:destroy()
         container:Destroy()
     end
@@ -955,17 +994,25 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
 
     if #tickEntries > 0 then
         context.tickConnection = FrameScheduler.connect(function(deltaTime)
-            if destroyed or not container.Visible then return end
+            if destroyed or not container.Visible then
+                return
+            end
             for _, entry in tickEntries do
                 local frame = frameByObject[entry.element]
-                if frame and frame.Parent then run(entry, deltaTime) end
+                if frame and frame.Parent then
+                    run(entry, deltaTime)
+                end
             end
-            if context.dirty then context:solve() end
+            if context.dirty then
+                context:solve()
+            end
         end)
     end
 
     container.Destroying:Connect(function()
-        if not destroyed then context:destroy() end
+        if not destroyed then
+            context:destroy()
+        end
     end)
     return context
 end

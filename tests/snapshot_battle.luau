@@ -1,6 +1,8 @@
 local BattleRules = require("../src/Server/BattleRules")
-local own =
-    { display_name = "Own", rafts = { { user_raft_id = 1, current_bp = 100, state = 0, components = {} } } }
+local own = {
+    display_name = "Own",
+    rafts = { { user_raft_id = 1, current_bp = 100, state = 0, components = {} } },
+}
 local enemy = {
     display_name = "Enemy",
     rafts = { { user_raft_id = 1, current_bp = 50, state = 0, components = {} } },

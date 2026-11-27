@@ -66,14 +66,11 @@ local function getOpponents(player)
         end
 
         if battlePoints > 0 then
-            table.insert(
-                opponents,
-                {
-                    userId = opponent.UserId,
-                    displayName = opponent.DisplayName,
-                    battlePoints = battlePoints,
-                }
-            )
+            table.insert(opponents, {
+                userId = opponent.UserId,
+                displayName = opponent.DisplayName,
+                battlePoints = battlePoints,
+            })
         end
     end
 
