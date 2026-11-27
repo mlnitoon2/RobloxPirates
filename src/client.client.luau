@@ -7,6 +7,8 @@ local Raft=require(Pirates.Raft)
 local OceanView=require(Pirates.OceanView)
 local W=require(Pirates.Widgets)
 local DiveView=require(Pirates.DiveView)
+local RaftRenderer=require(Pirates.RaftRenderer)
+local PanelView=require(Pirates.PanelView)
 local resources=Hydra.Resources.new(require(RS.Generated),require(RS.AssetIds))
 local canvas=Hydra.Canvas.new(Players.LocalPlayer:WaitForChild("PlayerGui"),640,400)
 local root=canvas.root
@@ -25,11 +27,14 @@ local nextId=2
 local selection=1
 local mode="Build"
 local dive=nil
+local overlay=nil
+local renderer=nil
 local gearCount=0
 local board,info,modeButton
 local drag
 local function clear()
     if titleMenu then titleMenu:destroy();titleMenu=nil end
+    if renderer then renderer:destroy();renderer=nil end
     if scene then scene:Destroy() end
     scene=W.frame(root,"Scene",0,0,640,400,nil,1)
 end
@@ -45,7 +50,10 @@ local function diamond(parent,center,w,h,color,z)
 end
 local function draw()
     if not board then return end
+    if renderer then renderer:destroy() end
     board:ClearAllChildren()
+    renderer=RaftRenderer.new(board,resources)
+    local artwork,covered=renderer:draw(raft,ocean)
     local size=ocean.unit*ocean.zoom
     for y=0,5 do
         for x=0,5 do
@@ -53,9 +61,9 @@ local function draw()
             local center=ocean:WorldToScreen(p)
             local id=raft.grid:getObjectAt(p)
             local col=id~=0 and raft.components[id].definition.color or Color3.fromRGB(115,81,50)
-            diamond(board,center,size*2,size,col,10+x+y)
+            if not artwork or (id~=0 and not covered[id]) then diamond(board,center,size*2,size,col,10+x+y) end
             local c=raft.components[id]
-            if c and c.position==p then
+            if c and c.position==p and not covered[id] then
                 local txt=W.text(board,"Part",c.definition.name,center.X-35,center.Y-24,70,22,35+x+y)
                 txt.TextSize=11
             end
@@ -85,6 +93,18 @@ local function showOcean()
     end)
     W.button(scene,"ZoomOut","−",514,346,49,42,function() ocean:ZoomAt(.85,ocean.position);draw() end)
     W.button(scene,"ZoomIn","+",569,346,49,42,function() ocean:ZoomAt(1.18,ocean.position);draw() end)
+    local function openPanel(kind)
+        if overlay or dive then return end
+        local hidden={}
+        for _,child in ipairs(scene:GetChildren()) do if child:IsA("GuiObject") and child.Visible then child.Visible=false;table.insert(hidden,child) end end
+        overlay=PanelView.open(scene,resources,kind,raft,gearCount,function()
+            for _,child in ipairs(hidden) do child.Visible=true end
+            overlay=nil
+        end)
+    end
+    for i,kind in ipairs({"Shop","Inventory","Map"}) do
+        W.button(scene,kind,kind,15+(i-1)*85,42,80,28,function() openPanel(kind) end)
+    end
     W.text(scene,"Hint","Tap a cell to build/remove • Drag to pan",12,311,616,24,240)
     draw()
 end
@@ -104,14 +124,14 @@ local function showTitle()
     W.button(scene,"SetSail","SET SAIL",230,240,180,48,showOcean)
 end
 UIS.InputBegan:Connect(function(input,processed)
-    if processed or dive or not board or not board.Parent then return end
+    if processed or dive or overlay or not board or not board.Parent then return end
     if input.UserInputType~=Enum.UserInputType.MouseButton1 and input.UserInputType~=Enum.UserInputType.Touch and input.UserInputType~=Enum.UserInputType.MouseButton2 then return end
     local p=canvas:point(input.Position)
     if p.X<0 or p.X>640 or p.Y<42 or p.Y>310 then return end
     drag={input=input,last=p,start=p,moved=false,panOnly=input.UserInputType==Enum.UserInputType.MouseButton2}
 end)
 UIS.InputChanged:Connect(function(input)
-    if dive or not board or not board.Parent then return end
+    if dive or overlay or not board or not board.Parent then return end
     if input.UserInputType==Enum.UserInputType.MouseWheel then
         local mouse=canvas:point(UIS:GetMouseLocation())
         if mouse.Y>=42 and mouse.Y<=310 then ocean:ZoomAt(input.Position.Z>0 and 1.12 or 1/1.12,mouse);draw() end
@@ -125,7 +145,7 @@ end)
 UIS.InputEnded:Connect(function(input)
     if not drag or input~=drag.input then return end
     local d=drag;drag=nil
-    if dive or d.moved or d.panOnly then return end
+    if dive or overlay or d.moved or d.panOnly then return end
     local w=ocean:ScreenToWorld(d.start)
     local p=Vector2.new(math.floor(w.X+.5),math.floor(w.Y+.5))
     if mode=="Remove" then raft:RemoveObject(raft.grid:getObjectAt(p))

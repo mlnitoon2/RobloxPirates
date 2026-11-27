@@ -1,5 +1,6 @@
 -- Static Menu Redux layout adapter. Events are data, not executable source.
 local Sprite=require(script.Parent.Sprite)
+local Variable=require(script.Parent.Variable)
 local MenuRedux={}
 local function child(n,tag)
     for _,c in ipairs(n.children or {}) do if c.tag==tag then return c end end
@@ -25,14 +26,14 @@ local function properties(node,vars)
     local p=table.clone(node.props or {})
     for k,v in pairs(p) do
         if type(v)=="string" then
-            p[k]=string.gsub(v,"%$[%w]+",function(key) return vars[key] or key end)
+            p[k]=string.gsub(v,"%$[%w_]+",function(key) return vars[key] or key end)
         end
     end
     return p
 end
 function MenuRedux.mount(root,resources,definition,actions,width,height)
     actions=actions or {}
-    local context={elements={},animations={},unresolved={}}
+    local context={elements={},components={},animations={},unresolved={}}
     local layout={}
     local dimensions={}
     local function element(n,parent,vars,prefix)
@@ -71,6 +72,18 @@ function MenuRedux.mount(root,resources,definition,actions,width,height)
         end
         local w,h=val(size.width,width,height,nil),val(size.height,width,height,nil)
         local visuals={}
+        local components={}
+        context.components[key]=components
+        local function register(c,p,apply)
+            local object={vars={}}
+            function object:GetVar(name)
+                if not self.vars[name] then self.vars[name]=Variable.new(p[name],function(v) p[name]=v;apply(name,v) end) end
+                return self.vars[name]
+            end
+            setmetatable(object,{__call=function(self,name) return self:GetVar(name) end})
+            components[c.attrs.name or c.tag]=object
+            return object
+        end
         for _,c in ipairs(children) do
             local p=properties(c,vars)
             local cell
@@ -87,6 +100,14 @@ function MenuRedux.mount(root,resources,definition,actions,width,height)
                     s:setCell(cell)
                     s:pose(0,0,w/(cell.ow or cell.w),h/(cell.oh or cell.h),0,p.visible==0 and 0 or 1,100-math.clamp(tonumber(orientation.priority) or 0,-50,50))
                     table.insert(visuals,s.gui)
+                    register(c,p,function(name,value)
+                        if name=="visible" then s.gui.Visible=value~=0 and s.gui.Image~=""
+                        elseif name=="red" or name=="green" or name=="blue" then s.gui.ImageColor3=Color3.new(tonumber(p.red) or 1,tonumber(p.green) or 1,tonumber(p.blue) or 1)
+                        elseif name=="spriteName" and p.sheetName then
+                            local nextCell=resources:cell(p.sheetName,value)
+                            if s:setCell(nextCell) then s:pose(0,0,w/(nextCell.ow or nextCell.w),h/(nextCell.oh or nextCell.h),0,p.visible==0 and 0 or 1,s.gui.ZIndex) end
+                        end
+                    end)
                 end
             elseif c.tag=="textComponent" then
                 local label=Instance.new("TextLabel")
@@ -98,13 +119,22 @@ function MenuRedux.mount(root,resources,definition,actions,width,height)
                 label.Size=UDim2.fromScale(1,1)
                 label.ZIndex=160
                 label.Parent=frame
+                register(c,p,function(name,value)
+                    if name=="text" then label.Text=tostring(value)
+                    elseif name=="visible" then label.Visible=value~=0
+                    elseif name=="red" or name=="green" or name=="blue" then label.TextColor3=Color3.new(tonumber(p.red) or 1,tonumber(p.green) or 1,tonumber(p.blue) or 1) end
+                end)
                 w=w or 180;h=h or 30
             elseif c.tag=="aeComponent" then
                 local group=(resources.data.animations or {})[p.animationName or ""]
                 local comp=group and group[p.animation or ""]
                 if comp then
-                    local anim=require(script.Parent.AEAnim).new(frame,resources,comp)
-                    anim:play(true)
+                    local anim=require(script.Parent.AEAnim).new(frame,resources,comp,group)
+                    anim:play()
+                    register(c,p,function(name,value)
+                        if name=="animation" and anim:hasAnimation(value) then anim:setAnimation(value);anim:play()
+                        elseif name=="visible" then for _,s in ipairs(anim.sprites) do s.gui.Visible=value~=0 end end
+                    end)
                     table.insert(context.animations,anim)
                     w=w or comp.width;h=h or comp.height
                 end
@@ -126,7 +156,25 @@ function MenuRedux.mount(root,resources,definition,actions,width,height)
                 button.Text="";button.BackgroundTransparency=1;button.Size=UDim2.fromScale(1,1)
                 button.ZIndex=190;button.Parent=frame
                 local action=actions[key] or actions[name]
-                if action then button.Activated:Connect(action) else button.Active=false;button.Visible=false end
+                local p=properties(c,vars)
+                local component=register(c,p,function(var,value)
+                    if var=="enabled" then button.Active=value~=0;button.Visible=value~=0 end
+                end)
+                if action then
+                    button.Activated:Connect(function() action(context,key,component) end)
+                    button.InputBegan:Connect(function(input)
+                        if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
+                            if components.UpSprite then components.UpSprite("visible"):SetInt(0) end
+                            if components.DownSprite then components.DownSprite("visible"):SetInt(1) end
+                        end
+                    end)
+                    button.InputEnded:Connect(function(input)
+                        if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
+                            if components.UpSprite then components.UpSprite("visible"):SetInt(1) end
+                            if components.DownSprite then components.DownSprite("visible"):SetInt(0) end
+                        end
+                    end)
+                else button.Active=false;button.Visible=false end
             end
         end
         return frame
@@ -159,6 +207,14 @@ function MenuRedux.mount(root,resources,definition,actions,width,height)
         end
     end
     for frame in pairs(layout) do solve(frame) end
+    function context:GetComponent(elementPath,componentName)
+        local group=self.components[elementPath]
+        return group and group[componentName]
+    end
+    function context:dispatch(elementPath,event,...)
+        local handler=actions[elementPath..":"..event]
+        if handler then return handler(self,elementPath,...) end
+    end
     function context:destroy()
         for _,anim in ipairs(self.animations) do anim:destroy() end
         container:Destroy()
