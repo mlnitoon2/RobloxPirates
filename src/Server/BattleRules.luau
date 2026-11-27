@@ -1,0 +1,159 @@
+-- Snapshot battle rules reconstructed from RaftPrivate/server.py.
+local BattleRules = {}
+
+local function integer(value, minimum, maximum)
+    return type(value) == "number" and value == value and value >= minimum and value <= maximum and value % 1 == 0
+end
+
+local function findRaft(rafts, id)
+    for _, raft in rafts do
+        if raft.user_raft_id == id and raft.state == 0 and raft.current_bp > 0 then
+            return raft
+        end
+    end
+end
+
+local function packet(command, data)
+    return { command = command, data = data or {} }
+end
+
+function BattleRules.new(ownProfile, opponentProfile, attacker)
+    local highestId = 1000000
+    local ownRafts = {}
+
+    for _, raft in ownProfile.rafts do
+        highestId = math.max(highestId, raft.user_raft_id)
+        table.insert(ownRafts, table.clone(raft))
+    end
+
+    local opponentRafts = {}
+    for index, raft in opponentProfile.rafts do
+        local copy = table.clone(raft)
+        copy.user_raft_id = highestId + index
+        table.insert(opponentRafts, copy)
+    end
+
+    return {
+        phase = "position",
+        sync = 0,
+        attacker = attacker,
+        positioned = not attacker,
+        ready = false,
+        ownRafts = ownRafts,
+        opponentRafts = opponentRafts,
+        opponentName = opponentProfile.display_name,
+        won = false,
+    }
+end
+
+function BattleRules.startPackets(battle)
+    return {
+        packet("gs_start_battle", { attacker = battle.attacker }),
+        packet("gs_opponent", { player_object = { display_name = battle.opponentName, rafts = battle.opponentRafts } }),
+    }
+end
+
+function BattleRules.apply(battle, command, parameters, rollDice)
+    if command == "gs_battle_retreat" then
+        if battle.phase == "over" then return false, "Collect battle result first" end
+        return true, { packet(command) }, "end"
+    end
+
+    if command == "gs_battle_plunder" then
+        if battle.phase ~= "over" then return false, "Battle is not over" end
+        return true, { packet(command) }, "plunder"
+    end
+
+    if parameters.sync_counter ~= battle.sync then
+        return false, "Battle out of sync"
+    end
+
+    if command == "gs_battle_position" then
+        if battle.phase ~= "position" or not battle.attacker or battle.positioned then
+            return false, "Invalid battle phase"
+        end
+
+        local x, y = parameters.attack_x, parameters.attack_y
+        if not integer(x, -12, 12) or not integer(y, -12, 12) then
+            return false, "Invalid battle position"
+        end
+
+        battle.positioned = true
+        local response = packet(command, { sync_counter = battle.sync, attack_position_okay = true, attack_x = x, attack_y = y })
+        battle.sync += 1
+        return true, { response }
+    elseif command == "gs_battle_select_raft" then
+        if battle.phase ~= "position" or not battle.positioned then
+            return false, "Invalid battle phase"
+        end
+
+        local ownId = battle.attacker and parameters.attack_raft or parameters.defend_raft
+        local enemyId = battle.attacker and parameters.defend_raft or parameters.attack_raft
+        local ownRaft = findRaft(battle.ownRafts, ownId)
+        local opponentRaft = findRaft(battle.opponentRafts, enemyId)
+
+        if not ownRaft or not opponentRaft then
+            return false, "Invalid raft selection"
+        end
+
+        battle.ownRaft = ownRaft
+        battle.opponentRaft = opponentRaft
+        battle.phase = "fight"
+        battle.ready = false
+
+        local response = packet(command, { sync_counter = battle.sync, attack_raft = parameters.attack_raft, defend_raft = parameters.defend_raft })
+        battle.sync += 1
+        return true, { response }
+    elseif command == "gs_battle_client_ready" then
+        if battle.phase ~= "fight" or battle.ready then
+            return false, "Invalid ready state"
+        end
+
+        battle.ready = true
+        return true, { packet(command, { sync_counter = battle.sync }) }
+    elseif command == "gs_battle_attack" or command == "gs_battle_defend" then
+        if battle.phase ~= "fight" or not battle.ready or battle.attacker ~= (command == "gs_battle_attack") then
+            return false, "Invalid battle stance"
+        end
+
+        local count = battle.attacker and parameters.attack_dice or parameters.defend_dice
+        if not integer(count, 1, 8) then
+            return false, "Invalid dice count"
+        end
+
+        local results = {}
+        local damage = 0
+
+        for index = 1, count do
+            local attackRoll, defenseRoll = rollDice(), rollDice()
+            damage += math.max(0, battle.attacker and attackRoll - defenseRoll or defenseRoll - attackRoll)
+            results[index] = { attack_roll = attackRoll, defense_roll = defenseRoll }
+        end
+
+        local target = battle.opponentRaft
+        target.current_bp = math.max(0, target.current_bp - math.max(1, damage) * 10)
+        if target.current_bp == 0 then target.state = 2 end
+
+        results[1].target_raft = {
+            user_raft_id = target.user_raft_id,
+            current_bp = target.current_bp,
+            state = target.state,
+        }
+
+        local responses = { packet(command, { sync_counter = battle.sync, results = results }) }
+        battle.ready = false
+        battle.sync += 1
+
+        if target.state == 2 then
+            battle.phase = "over"
+            battle.won = true
+            table.insert(responses, packet("gs_battle_over", { winner = true }))
+        end
+
+        return true, responses
+    end
+
+    return false, "Unsupported battle command"
+end
+
+return BattleRules

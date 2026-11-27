@@ -1,7 +1,10 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
 local Network = require(script.Parent.Network)
 local Player = require(script.Parent.Player)
 local Battle = require(script.Parent.BattleModeState)
-local RunService = game:GetService("RunService")
+
 local GameClient = {}
 GameClient.__index = GameClient
 local commands = {
@@ -75,6 +78,9 @@ end
 function GameClient.new()
     local self = setmetatable({ network = Network.new(), player = Player.new() }, GameClient)
     self.battle = Battle.new(function(cmd, params)
+        if self.nativeBattle then
+            return self:requestBattle(cmd, params)
+        end
         return self.network:send(cmd, params, function(o)
             if o then
                 self:handleBattle(cmd, o)
@@ -95,6 +101,40 @@ function GameClient.new()
     return self
 end
 
+function GameClient:requestBattle(command, parameters)
+    local remote = ReplicatedStorage:FindFirstChild("BattleRequest")
+    if not remote then return false, "Battle service unavailable" end
+
+    local success, response = pcall(function()
+        return remote:InvokeServer(command, parameters)
+    end)
+
+    if not success or type(response) ~= "table" or not response.success then
+        local message = type(response) == "table" and response.message or "Battle request failed"
+        self.battle.message = message
+        return false, message
+    end
+
+    for _, packet in response.packets or {} do
+        if packet.command == "gs_opponent" then
+            self.opponent = Player.new()
+            self.opponent:initWithProfile(packet.data.player_object)
+        end
+        self:handleBattleData(packet.command, packet.data)
+    end
+
+    if self.battle.phase == "Idle" then self.nativeBattle = false end
+    return true, response.opponents
+end
+
+function GameClient:startSnapshotBattle(userId, ownProfile)
+    self.player:initWithProfile(ownProfile)
+    self.nativeBattle = true
+    local success, message = self:requestBattle("start_battle", { opponentUserId = userId })
+    if not success then self.nativeBattle = false end
+    return success, message
+end
+
 function GameClient:handleBattle(command, object)
     local p = decodeBattle(object)
     if command == "gs_opponent" then
@@ -108,8 +148,12 @@ function GameClient:handleBattle(command, object)
         opponent.playerName = object:getUtfString("opponent_name") or opponent.playerName
         self.opponent = opponent
     end
+    self:handleBattleData(command, p)
+end
+
+function GameClient:handleBattleData(command, packet)
     local before = self.battle.resultSequence
-    self.battle:handle(command, p)
+    self.battle:handle(command, packet)
     if self.battle.resultSequence > before then
         local own = self.player:GetRaftByID(self.battle.ownRaft)
         local enemy = self.opponent and self.opponent:GetRaftByID(self.battle.enemyRaft)
@@ -118,8 +162,8 @@ function GameClient:handleBattle(command, object)
             self.battle.message = "Ambiguous battle result ownership"
             return
         end
-        self.player:HandleBattleOutcome(p.results)
-        self.opponent:HandleBattleOutcome(p.results)
+        self.player:HandleBattleOutcome(packet.results)
+        self.opponent:HandleBattleOutcome(packet.results)
         if own.state == 2 or enemy.state == 2 then
             self.battle.phase = "Positioning"
             self.battle.needReady = false

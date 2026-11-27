@@ -60,6 +60,18 @@ function Player:initWithSFSObject(data)
     self.playerName = data:getUtfString("display_name") or ""
 end
 
+function Player:initWithProfile(profile)
+    self.playerName = profile.display_name or ""
+    self.rafts = {}
+    for _, raft in profile.rafts do
+        local entry = { id = raft.user_raft_id, type = raft.raft_id, x = raft.pos_x, y = raft.pos_y, bp = raft.current_bp, state = raft.state, components = {} }
+        for _, component in raft.components do
+            entry.components[component.user_raft_component_id] = { id = component.user_raft_component_id, type = component.component_id, bp = component.current_bp, state = component.state }
+        end
+        self.rafts[entry.id] = entry
+    end
+end
+
 function Player:GetRaftByID(id)
     return self.rafts[id]
 end

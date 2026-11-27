@@ -1,6 +1,6 @@
 # RobloxPirates — complete Windows setup
 
-This guide describes the current Pass 6 build, not a finished 1:1 game. No separate native Raft Pirates server, external TCP port, or real Roblox password is needed to run the local preview. Roblox Studio integration and actual media uploads have not been tested by the project yet.
+This guide describes the current Pass 7 build, not a finished 1:1 game. No separate native Raft Pirates server, external TCP port, or real Roblox password is needed to run the local preview. Roblox Studio integration and actual media uploads have not been tested by the project yet.
 
 ## 1. Prerequisites
 
@@ -139,13 +139,13 @@ return require(game:GetService("ReplicatedStorage").Pirates.DefaultData)
 
 In the existing PlayerStateConfig, preserve all unrelated defaults and set Server.Profile.Template to DefaultData as documented. Set Server.DataStore.Name to RunService:IsStudio() and "RaftPirates_DEV_v1" or "RaftPirates_PROD_v1", Scope to RunService:IsStudio() and "Testing" or "Production", Server.Leaderboard.Enabled to false. Define local RunService = game:GetService("RunService") at the top. Testing uses ProfileStore.Mock; live data is separate. Do not enable legacy migration or use a live profile for Studio tests. The starter 99,999 material values are copied from the development server; review them before publishing.
 
-Import the eight static tables (not the SQLite saves):
+The eight static tables are already in the repository as of Pass 7. No static-data ZIP import is required. To regenerate them from a newer authorized server archive (never SQLite saves):
 
 ```powershell
 py tools/import_server_static.py "$HOME\Downloads\RaftPrivate(1).zip"
 ```
 
-Or extract the supplied RobloxPirates-pass5-static.zip into the repository root. The server requires the original static tables and PlayerState at the documented require path. Startup fails explicitly if either is missing; it does not fall back to fake persistence. PlayerState.Init runs once per join, and gameplay remotes return acknowledgements while PlayerState Replica synchronizes the saved data. PlayerState owns session locking, reconciliation, autosaving and shutdown saving. SmartBlox is optional for the existing Roblox-native GameRequest transport.
+Do not overwrite the current committed data with an older pack unless deliberately reverting the static definitions. The server requires the original static tables and PlayerState at the documented require path. Startup fails explicitly if either is missing; it does not fall back to fake persistence. PlayerState.Init runs once per join, and gameplay remotes return acknowledgements while PlayerState Replica synchronizes the saved data. PlayerState owns session locking, reconciliation, autosaving and shutdown saving. SmartBlox is optional for the existing Roblox-native GameRequest transport.
 
 ## 5. Open in Roblox Studio
 

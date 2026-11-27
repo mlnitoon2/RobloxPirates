@@ -1,0 +1,426 @@
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local Hydra = require(ReplicatedStorage:WaitForChild("Hydra"))
+local Pirates = ReplicatedStorage:WaitForChild("Pirates")
+local OceanView = require(Pirates.OceanView)
+local Widgets = require(Pirates.Widgets)
+local DiveView = require(Pirates.DiveView)
+local FleetView = require(Pirates.FleetView)
+local Catalogue = require(Pirates.Catalogue)
+local ProfileClient = require(Pirates.ProfileClient)
+local PanelView = require(Pirates.PanelView)
+local Hud = require(Pirates.Hud)
+local GameClient = require(Pirates.GameClient)
+local BattleView = require(Pirates.BattleView)
+local BattleLobby = require(Pirates.BattleLobby)
+
+local StaticData = require(ReplicatedStorage.StaticData)
+local Generated = require(ReplicatedStorage.Generated)
+local AssetIds = require(ReplicatedStorage.AssetIds)
+
+local ClientController = {}
+
+function ClientController.start(ownerScript: LocalScript)
+    local gameClient = GameClient.new()
+    local playerProfile = ProfileClient.new()
+    local catalogue = Catalogue.new(StaticData)
+    local resources = Hydra.Resources.new(Generated, AssetIds)
+    local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+    local canvas = Hydra.Canvas.new(playerGui, 640, 400)
+    local root = canvas.root
+    local ocean = OceanView.new(23)
+    -- Scene references
+    local scene
+    local titleMenu
+    local hud
+    local board
+    local fleet
+    local statusLabel
+    local modeButton
+
+    -- Active overlays
+    local overlay
+    local dive
+    local battleOverlay
+
+    -- Build and input state
+    local buildMode = "Build"
+    local selectedDefinition
+    local selectedComponent
+    local showGrid = false
+    local dragGesture
+    local needsRedraw = false
+
+    local function draw()
+        if not fleet or not playerProfile.data then
+            return
+        end
+        local battlePoints = fleet:draw(ocean, showGrid)
+        statusLabel.Text = string.format(
+            "BP %d  |  Gold %d  |  %s",
+            battlePoints,
+            playerProfile.data.materials["4"] or 0,
+            buildMode == "Build" and (selectedDefinition and selectedDefinition.name or "Select blueprint") or buildMode
+        )
+    end
+
+    local function clear()
+        if titleMenu then
+            titleMenu:destroy()
+            titleMenu = nil
+        end
+        if hud then
+            hud.destroy()
+            hud = nil
+        end
+        if fleet then
+            fleet:destroy()
+            fleet = nil
+        end
+        if scene then
+            scene:Destroy()
+        end
+        scene = Widgets.frame(root, "Scene", 0, 0, 640, 400, nil, 1)
+        board = nil
+        dragGesture = nil
+    end
+
+    local function hideScene()
+        local hidden = {}
+        for _, child in ipairs(scene:GetChildren()) do
+            if child:IsA("GuiObject") and child.Visible then
+                child.Visible = false
+                table.insert(hidden, child)
+            end
+        end
+        return function()
+            for _, child in ipairs(hidden) do
+                if child.Parent then
+                    child.Visible = true
+                end
+            end
+            needsRedraw = true
+        end
+    end
+
+    local function request(command, parameters)
+        local success, message, result = playerProfile:request(command, parameters)
+        if not success and statusLabel then
+            statusLabel.Text = message
+        end
+        return success, result
+    end
+
+    local function showOcean()
+        clear()
+        scene.BackgroundColor3 = Color3.fromRGB(21, 92, 125)
+        scene.BackgroundTransparency = 0
+        board = Widgets.frame(scene, "Ocean", 0, 0, 640, 400, nil, 2)
+        fleet = FleetView.new(board, resources, catalogue)
+        fleet:load(playerProfile.data)
+        local ownedBlueprints = catalogue:owned(playerProfile.data)
+        selectedDefinition = ownedBlueprints[1] and catalogue.objects[ownedBlueprints[1].object_id] or nil
+        statusLabel = Widgets.text(scene, "HUD", "", 70, 10, 500, 28, 240)
+        local function panel(kind)
+            if overlay or dive or battleOverlay then
+                return
+            end
+            local restore = hideScene()
+            overlay = PanelView.open(scene, resources, kind, playerProfile, catalogue, function()
+                overlay = nil
+                restore()
+            end, function(def)
+                selectedDefinition = def
+                buildMode = "Build"
+                modeButton.Text = buildMode
+                needsRedraw = true
+            end)
+        end
+        Widgets.button(scene, "Blueprints", "Blueprints", 75, 346, 135, 42, function()
+            panel("Blueprints")
+        end)
+        modeButton = Widgets.button(scene, "Mode", "Build", 218, 346, 78, 42, function()
+            local modes = { "Build", "Move", "Remove", "Repair", "Complete", "Clock" }
+            buildMode = modes[(table.find(modes, buildMode) or 1) % #modes + 1]
+            selectedComponent = nil
+            modeButton.Text = buildMode
+            needsRedraw = true
+        end)
+        Widgets.button(scene, "Inventory", "Inventory", 302, 346, 84, 42, function()
+            panel("Inventory")
+        end)
+        Widgets.button(scene, "Dive", "Dive", 392, 346, 65, 42, function()
+            if dive or overlay or battleOverlay or playerProfile.busy then
+                return
+            end
+            local parent, id = fleet:diver()
+            if not parent then
+                statusLabel.Text = "Diving unit not found"
+                return
+            end
+            local params = { parent_id = parent, object_id = id }
+            local finish = playerProfile.data.active_dives[tostring(parent) .. ":" .. tostring(id)]
+            if finish then
+                request("dive_collect", params)
+                return
+            end
+            local ok = request("dive_start", params)
+            if not ok then
+                return
+            end
+            local restore = hideScene()
+            dive = DiveView.open(scene, canvas, resources, function(_gears)
+                -- Client minigame score is cosmetic. The server determines rewards.
+                dive = nil
+                restore()
+                request("dive_collect", params)
+            end)
+        end)
+        Widgets.button(scene, "ZoomOut", "−", 462, 346, 47, 42, function()
+            ocean:ZoomAt(0.85, ocean.position)
+            needsRedraw = true
+        end)
+        Widgets.button(scene, "ZoomIn", "+", 514, 346, 47, 42, function()
+            ocean:ZoomAt(1.18, ocean.position)
+            needsRedraw = true
+        end)
+        hud = Hud.mount(scene, resources, {
+            MainMenu = function()
+                panel("Shop")
+            end,
+            PirateMap = function()
+                panel("Map")
+            end,
+            QuestMenu = function()
+                panel("Quests")
+            end,
+            EventNotification = function()
+                showGrid = not showGrid
+                needsRedraw = true
+            end,
+        })
+        Widgets.text(scene, "Hint", "Tap to build or select • Drag to pan", 12, 311, 480, 24, 240)
+        Widgets.button(scene, "Battle", "Battle", 500, 309, 130, 30, function()
+            if overlay or dive or battleOverlay then return end
+            local restore = hideScene()
+            overlay = BattleLobby.open(scene, gameClient, playerProfile, function()
+                overlay = nil
+                restore()
+            end)
+        end)
+        draw()
+    end
+
+    local function showTitle()
+        clear()
+        local original = resources:menu("menus/title.xml")
+        local cell = resources:raw("gfx/menu/title_raft_pirates.png")
+        local art = cell.w > 0 and resources:image(cell.image) ~= ""
+        if original and art then
+            titleMenu = Hydra.MenuRedux.mount(scene, resources, original, {}, 640, 400)
+        end
+        local title = Widgets.text(scene, "Title", "ROBLOX PIRATES", 0, 95, 640, 68, 245)
+        title.TextSize = 36
+        title.Visible = not art
+        local status = Widgets.text(scene, "LoginStatus", "", 0, 296, 640, 32, 245)
+        local busy = false
+        Hud.button(
+            scene,
+            resources,
+            "SetSail",
+            "btn_set_sail",
+            "SET SAIL",
+            230,
+            240,
+            180,
+            48,
+            function()
+                if busy then
+                    return
+                end
+                busy = true
+                status.Text = "Signing in…"
+                local ok, message = gameClient:login()
+                if ok then
+                    ok, message = playerProfile:connect()
+                end
+                if ok then
+                    showOcean()
+                else
+                    status.Text = message or "Login failed"
+                    busy = false
+                end
+            end
+        )
+    end
+
+    local connections = {}
+
+    local function connect(signal, callback)
+        local connection = signal:Connect(callback)
+        table.insert(connections, connection)
+        return connection
+    end
+
+    connect(playerProfile.changed.Event, function(data)
+        if fleet then
+            fleet:load(data)
+            needsRedraw = true
+        end
+    end)
+    connect(UserInputService.InputBegan, function(input, processed)
+        if processed or not fleet or dive or overlay or battleOverlay then
+            return
+        end
+        local t = input.UserInputType
+        if
+            t ~= Enum.UserInputType.MouseButton1
+            and t ~= Enum.UserInputType.Touch
+            and t ~= Enum.UserInputType.MouseButton2
+        then
+            return
+        end
+        local p = canvas:point(input.Position)
+        if p.X < 0 or p.X > 640 or p.Y < 42 or p.Y > 310 then
+            return
+        end
+        dragGesture = {
+            input = input,
+            last = p,
+            start = p,
+            moved = false,
+            panOnly = t == Enum.UserInputType.MouseButton2,
+        }
+    end)
+    connect(UserInputService.InputChanged, function(input)
+        if not fleet or dive or overlay or battleOverlay then
+            return
+        end
+        if input.UserInputType == Enum.UserInputType.MouseWheel then
+            local p = canvas:point(UserInputService:GetMouseLocation())
+            if p.Y >= 42 and p.Y <= 310 then
+                ocean:ZoomAt(input.Position.Z > 0 and 1.12 or 1 / 1.12, p)
+                needsRedraw = true
+            end
+        elseif
+            dragGesture
+            and (
+                input == dragGesture.input
+                or (
+                    dragGesture.input.UserInputType ~= Enum.UserInputType.Touch
+                    and input.UserInputType == Enum.UserInputType.MouseMovement
+                )
+            )
+        then
+            local p = canvas:point(input.Position)
+            if (p - dragGesture.start).Magnitude > 5 then
+                dragGesture.moved = true
+            end
+            if dragGesture.moved then
+                ocean:Pan(p - dragGesture.last)
+                needsRedraw = true
+            end
+            dragGesture.last = p
+        end
+    end)
+    connect(UserInputService.InputEnded, function(input)
+        if not dragGesture or input ~= dragGesture.input then
+            return
+        end
+        local d = dragGesture
+        dragGesture = nil
+        if not fleet or dive or overlay or battleOverlay or d.moved or d.panOnly or playerProfile.busy then
+            return
+        end
+        local r, p, id = fleet:hit(ocean:ScreenToWorld(d.start))
+        if buildMode == "Build" and selectedDefinition then
+            if selectedDefinition.type == 0 and not r then
+                request(
+                    "gs_build_add",
+                    { parent_id = 0, object_id = selectedDefinition.id, pos_x = p.X, pos_y = p.Y }
+                )
+            elseif selectedDefinition.type == 1 and r then
+                request(
+                    "gs_build_add",
+                    { parent_id = r.id, object_id = selectedDefinition.id, pos_x = p.X, pos_y = p.Y }
+                )
+            end
+        elseif buildMode == "Move" and r then
+            if selectedComponent then
+                local ok = request("gs_build_update", {
+                    parent_id = selectedComponent.parent,
+                    object_id = selectedComponent.id,
+                    new_parent_id = r.id,
+                    pos_x = p.X,
+                    pos_y = p.Y,
+                })
+                if ok then
+                    selectedComponent = nil
+                end
+            elseif id ~= 0 then
+                selectedComponent = { parent = r.id, id = id }
+                statusLabel.Text = "Select destination"
+            end
+        elseif
+            r and (buildMode == "Remove" or buildMode == "Repair" or buildMode == "Complete" or buildMode == "Clock")
+        then
+            local commands = {
+                Remove = "gs_build_remove",
+                Repair = "gs_build_repair",
+                Complete = "gs_build_complete",
+                Clock = "gs_use_clock",
+            }
+            request(commands[buildMode], {
+                parent_id = id ~= 0 and r.id or 0,
+                object_id = id ~= 0 and id or r.id,
+            })
+        end
+    end)
+    connect(RunService.PreRender, function()
+        if needsRedraw and fleet and not overlay and not dive and not battleOverlay then
+            needsRedraw = false
+            draw()
+        end
+        if gameClient.battle.phase == "Idle" or battleOverlay or dive or overlay or not fleet then
+            return
+        end
+        local restore = hideScene()
+        battleOverlay = BattleView.open(scene, resources, gameClient, function()
+            battleOverlay = nil
+            restore()
+        end)
+    end)
+    ownerScript.Destroying:Connect(function()
+        for _, connection in ipairs(connections) do
+            connection:Disconnect()
+        end
+        if battleOverlay then
+            battleOverlay.close()
+        end
+        if overlay then
+            overlay.close()
+        end
+        if dive then
+            dive.close()
+        end
+        playerProfile:destroy()
+        gameClient:destroy()
+        if titleMenu then
+            titleMenu:destroy()
+        end
+        if hud then
+            hud.destroy()
+        end
+        if fleet then
+            fleet:destroy()
+        end
+        canvas:destroy()
+    end)
+
+    showTitle()
+end
+
+return ClientController

@@ -488,6 +488,10 @@ function Rules.apply(data, c, cmd, p, now)
         end
         advanceQuest(data, c, "read", p.quest_id)
         return success()
+    elseif cmd == "ping_sonar" then
+        if not change(data, 12, -1) then return fail("No sonar available") end
+        advanceQuest(data, c, "ping_sonar")
+        return success()
     elseif cmd == "set_auto_safe_enabled" then
         if type(p.is_enabled) ~= "boolean" then
             return fail("Invalid option")

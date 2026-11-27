@@ -1,8 +1,8 @@
 # RobloxPirates
 
-![Estimated client progress](https://img.shields.io/badge/Client_port-42%25-orange)
+![Estimated client progress](https://img.shields.io/badge/Client_port-47%25-orange)
 
-**Estimated client port progress: 42%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
+**Estimated client port progress: 47%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
 
 Roblox reconstruction of Raft Pirates, built with HydraLuau. This is an in-development Roblox client and server, not a finished game.
 
@@ -33,7 +33,11 @@ Connect the plugin and press Play. HydraLuau is vendored at a recorded commit so
 - Original atlas metadata for seven sheets and 6 menus / 4 templates; missing image IDs fall back to clearly identified debug graphics in the preview.
 - Generic Menu Redux and AE playback supplied by HydraLuau, including the actual extracted diving robot tracks. Optional raft artwork rendering, parallax diving layers, sound hooks, and offline inventory/map/shop inspection panels.
 
-Pass 5 replaces preview build objects and prices with the imported private-server catalogue. Server-backed construction, purchases, world state and tutorial progression are partially implemented. Full combat, progression, dynamic menus and multiplayer remain incomplete. Shop and inventory use PlayerState-backed data when the static pack is installed. Static menu data is included but not a verified recreation. PlayerState is required for persistence; the original combat backend and complete SmartBlox responses remain unfinished.
+Pass 5 replaces preview build objects and prices with the imported private-server catalogue. Server-backed construction, purchases, world state and tutorial progression are partially implemented. Snapshot battles are now available; live two-player combat, full progression and dynamic menus remain incomplete. Shop and inventory use PlayerState-backed data when the static pack is installed. Static menu data is included but not a verified recreation. PlayerState is required for persistence; the original combat backend and complete SmartBlox responses remain unfinished.
+
+## Pass 7
+
+All eight private-server static definition tables are now included in src/StaticData and mapped by Rojo. Their canonical checksums match the supplied RaftPrivate archive. The client has a dedicated controller and short entry point, clearly separated imports/state, and a battle lobby. Snapshot combat follows the Python server: same-zone active opponents, server-generated dice, selected rafts, sync counters, 2.5-second playback gate, one-time PlayerState reward. It is not live two-player PvP; opponent data is a snapshot and is never modified.
 
 ## Pass 6
 
@@ -43,7 +47,7 @@ Direct PlayerState require and Init lifecycle on the server. PlayerDataService u
 
 The native UI now sends GameRequest RemoteFunction actions and reads the PlayerState Replica; it no longer creates or changes fake local inventories. Fleet rendering uses the original asset paths and footprints. The client reuses grid visuals and coalesces camera redraws. A one-time/manual StyLua formatting workflow is included.
 
-PlayerState is the only authoritative player database. Static library data from the supplied private server is converted separately by `tools/import_server_static.py`. Install the original PlayerState Creator Store model, set its DefaultData module to require Pirates.DefaultData, and apply the configuration in [SETUP.md](SETUP.md). The server fails closed when the dependency or static data is missing. No SQLite player records or private server binaries are committed. The server validates and rate-limits every mutation, stages a clone and replaces the profile root once per accepted operation.
+PlayerState is the only authoritative player database. Static library data is committed as of Pass 7. The importer is retained for future updates. Install the original PlayerState Creator Store model, set its DefaultData module to require Pirates.DefaultData, and apply the configuration in [SETUP.md](SETUP.md). The server fails closed when the dependency or static data is missing. No SQLite player records or private server binaries are committed. The server validates and rate-limits every mutation, stages a clone and replaces the profile root once per accepted operation.
 
 ## Pass 4
 

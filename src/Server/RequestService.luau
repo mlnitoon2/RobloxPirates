@@ -40,6 +40,7 @@ local commandParameters = {
     set_auto_safe_enabled = { is_enabled = "boolean" },
     discovery_goto = { discoveryid = "number" },
     daring_advance = {},
+    ping_sonar = {},
 }
 
 function RequestService.allow(player: Player): boolean

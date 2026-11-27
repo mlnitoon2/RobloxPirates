@@ -10,6 +10,7 @@ local PlayerDataService = {}
 local catalogue = Rules.catalogue(StaticData)
 local initializedPlayers = {}
 local busyPlayers = {}
+local battleLockedPlayers = {}
 
 function PlayerDataService.initialize(player: Player): boolean
     if player.Parent ~= Players or not PlayerState.IsPlayerDataReady(player) then
@@ -48,6 +49,10 @@ function PlayerDataService.getProfile(player: Player)
 end
 
 function PlayerDataService.execute(player: Player, command: string, parameters: { [string]: any })
+    if battleLockedPlayers[player] and command ~= "gs_player" then
+        return { success = false, message = "Finish the battle first" }
+    end
+
     if busyPlayers[player] then
         return { success = false, message = "Request in progress" }
     end
@@ -97,9 +102,32 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
     return response
 end
 
+function PlayerDataService.setBattleLocked(player: Player, locked: boolean)
+    battleLockedPlayers[player] = locked and true or nil
+end
+
+function PlayerDataService.grantBattleReward(player: Player, goldAmount: number): boolean
+    if busyPlayers[player] or not battleLockedPlayers[player] then return false end
+
+    busyPlayers[player] = true
+    local success, result = pcall(function()
+        local profile = PlayerDataService.getProfile(player)
+        if not profile then return false end
+        local updatedProfile = PlayerState.Clone(profile, true)
+        local balance = updatedProfile.materials["4"] or 0
+        if balance + goldAmount > 2147483647 then return false end
+        updatedProfile.materials["4"] = balance + goldAmount
+        updatedProfile.revision += 1
+        return PlayerState.Set(player, "Pirates", updatedProfile) == true
+    end)
+    busyPlayers[player] = nil
+    return success and result
+end
+
 function PlayerDataService.removePlayer(player: Player)
     initializedPlayers[player] = nil
     busyPlayers[player] = nil
+    battleLockedPlayers[player] = nil
 end
 
 return PlayerDataService

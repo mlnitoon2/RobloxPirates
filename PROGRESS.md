@@ -1,3 +1,3 @@
-# Estimated client port progress: 42%
+# Estimated client port progress: 47%
 
-Implementation estimate, not Studio-tested parity. Pass 6 focuses on Roblox organization, direct PlayerState lifecycle and replication, and construction completion/clock controls. Complete battle backend and original UI behavior remain incomplete.
+Implementation estimate, not verified Studio parity. Pass 7 commits eight static tables, separates the client entrypoint and controller, and adds a packet-driven snapshot combat backend and lobby. Full live PvP, original layout and asset parity are still incomplete.
