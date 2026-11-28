@@ -53,29 +53,10 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
     local mapRoot = frame(root, "MapTiles", 640, 400, 0, 0, 201)
     local context, dialog
     local shade
-    local canvasRoot = parent.Parent
     local function shadeDialog()
-        if shade then
-            shade:Destroy()
-        end
-        -- A sibling of the logical canvas: not affected by UIScale or its
-        -- aspect ratio. This covers the actual screen on every resize.
-        shade = Instance.new("Frame")
-        shade.Name = "MapFullViewportShade"
-        shade.BackgroundColor3 = Color3.new(0, 0, 0)
-        shade.BackgroundTransparency = 0.48
-        shade.BorderSizePixel = 0
-        shade.Size = UDim2.fromScale(1, 1)
-        shade.ZIndex = 359
-        shade.Active = true
-        shade.Parent = canvasRoot.Parent
+        if shade then shade:Destroy() end
+        shade=Hydra.Canvas.modalShade(root,359,.48)
     end
-    root.Destroying:Connect(function()
-        if shade then
-            shade:Destroy()
-            shade = nil
-        end
-    end)
     local viewportConnections = {}
     local animations = {}
     local sonar = {}

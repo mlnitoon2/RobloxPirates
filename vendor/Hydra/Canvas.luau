@@ -5,6 +5,8 @@ function Canvas.new(parent, width, height)
     local gui = Instance.new("ScreenGui")
     gui.Name = "HydraCanvas"
     gui.IgnoreGuiInset = true
+    gui.ScreenInsets = Enum.ScreenInsets.None
+    gui.ClipToDeviceSafeArea = false
     gui.ResetOnSpawn = false
     gui.ZIndexBehavior = Enum.ZIndexBehavior.Global
     gui.Parent = parent
@@ -53,6 +55,25 @@ function Canvas.new(parent, width, height)
         scale = scale,
         connection = connection,
     }, Canvas)
+end
+
+-- Modal submenus must shade the real viewport, not the 640x400 game canvas.
+-- Keep the shade outside UIScale and destroy it with its owning dialog.
+function Canvas.modalShade(owner, priority, transparency)
+    local gui=owner:FindFirstAncestorOfClass("ScreenGui")
+    assert(gui,"Modal shade requires a ScreenGui")
+    local shade=Instance.new("Frame")
+    shade.Name="ViewportModalShade"
+    shade.BackgroundColor3=Color3.new(0,0,0)
+    shade.BackgroundTransparency=transparency or .48
+    shade.BorderSizePixel=0
+    shade.Size=UDim2.fromScale(1,1)
+    shade.ZIndex=priority or 199
+    shade.Active=true
+    shade.Parent=gui
+    local connection=owner.Destroying:Connect(function() shade:Destroy() end)
+    shade.Destroying:Connect(function() connection:Disconnect() end)
+    return shade
 end
 
 function Canvas:setModalDim(visible)

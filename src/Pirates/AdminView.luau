@@ -38,7 +38,7 @@ function AdminView.open(
     end
     local root = Widgets.frame(parent, "CheatMenu", 0, 0, 640, 400, nil, 350)
     local panel = Widgets.frame(root, "DialogPopup", 640, 0, 256, 400, nil, 350)
-    local cell = resources:cell("rp_menu", "menu_popup_half")
+    local cell = resources:cell("menu_popup_half", "menu_popup_half")
         or resources:raw("gfx/menu/menu_popup_half.png")
     local bg = Hydra.Sprite.new(panel, resources)
     if cell then
@@ -70,6 +70,10 @@ function AdminView.open(
     end
     local function art(name, x, y, w, h, callback)
         local c = resources:cell("rp_menu", name) or resources:raw("gfx/menu/" .. name .. ".png")
+        if name=="menu_overlay_tab" and not c then
+            local panel=Widgets.frame(contents,"CheatMenuButton",x,y,w,h,nil,365)
+            Hydra.NineSlice.new(panel,resources,resources:raw("gfx/menu/popup_bg.png"),{left=16,right=16,top=16,bottom=16},w,h,365)
+        end
         local button = Widgets.button(contents, name, "", x, y, w, h, callback)
         button.BackgroundTransparency = 1
         button.ZIndex = 380
