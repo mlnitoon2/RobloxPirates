@@ -28,18 +28,18 @@ function Canvas.new(parent, width, height)
     scale.Parent = root
     local dim = Instance.new("Frame")
     dim.Name = "ModalOverscan"
-    dim.BackgroundColor3=Color3.new(0,0,0)
-    dim.BackgroundTransparency=.48
-    dim.BorderSizePixel=0
-    dim.Size=UDim2.fromScale(1,1)
-    dim.ZIndex=199
-    dim.Visible=false
-    dim.Parent=gui
+    dim.BackgroundColor3 = Color3.new(0, 0, 0)
+    dim.BackgroundTransparency = 0.48
+    dim.BorderSizePixel = 0
+    dim.Size = UDim2.fromScale(1, 1)
+    dim.ZIndex = 199
+    dim.Visible = false
+    dim.Parent = gui
     local function resize()
         local s = gui.AbsoluteSize
         scale.Scale = math.max(0.01, math.min(s.X / width, s.Y / height))
-        root:SetAttribute("ViewportWidth",s.X/scale.Scale)
-        root:SetAttribute("ViewportHeight",s.Y/scale.Scale)
+        root:SetAttribute("ViewportWidth", s.X / scale.Scale)
+        root:SetAttribute("ViewportHeight", s.Y / scale.Scale)
     end
     local connection = gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
     resize()

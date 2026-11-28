@@ -55,7 +55,7 @@ function QuestView.open(parent, resources, _kind, profile, catalogue, onClose)
         local shade = Menu.child(overlay, "Sprite")
         shade.props.spriteName = "gfx/menu/menu_overlay"
         shade.props.width, shade.props.height = 640, 400
-        shade.props.visible=0
+        shade.props.visible = 0
         Menu.setSize(overlay, 640, 400)
         local popup = Menu.child(top, "PopupDialog")
         local background = Menu.child(popup, "bg")

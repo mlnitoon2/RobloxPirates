@@ -128,9 +128,10 @@ function RaftRenderer:draw(raft, ocean)
             local group = (self.resources.data.animations or {})[asset]
             local comp = group and (group.idle or group.Idle or group["idle_front"])
             local phase
-            if c.definition.id==3 and group then
-                phase=c.dive_finish and (c.dive_finish<=os.time() and "idle item" or "diving") or "idle"
-                comp=group[phase] or comp
+            if c.definition.id == 3 and group then
+                phase = c.dive_finish and (c.dive_finish <= os.time() and "idle item" or "diving")
+                    or "idle"
+                comp = group[phase] or comp
             end
             if not comp and group then
                 local names = {}
@@ -147,25 +148,27 @@ function RaftRenderer:draw(raft, ocean)
                     a = Hydra.AEAnim.new(self.parent, self.resources, comp, group)
                     self.animations[id] = a
                     a:play(true)
-                    if phase=="diving" and group.drop then
+                    if phase == "diving" and group.drop then
                         a:setAnimation("drop")
-                        a.finished=function()
-                            a.finished=nil
+                        a.finished = function()
+                            a.finished = nil
                             a:setAnimation("diving")
                             a:play(true)
                         end
                         a:play(false)
                     end
-                    a.divePhase=phase
-                elseif phase and a.divePhase~=phase then
-                    local old=a.divePhase
-                    a.divePhase=phase
-                    a.finished=nil
-                    local transition=phase=="diving" and "drop" or phase=="idle item" and "return" or old=="idle item" and "toss"
+                    a.divePhase = phase
+                elseif phase and a.divePhase ~= phase then
+                    local old = a.divePhase
+                    a.divePhase = phase
+                    a.finished = nil
+                    local transition = phase == "diving" and "drop"
+                        or phase == "idle item" and "return"
+                        or old == "idle item" and "toss"
                     if transition and group[transition] then
                         a:setAnimation(transition)
-                        a.finished=function()
-                            a.finished=nil
+                        a.finished = function()
+                            a.finished = nil
                             a:setAnimation(phase)
                             a:play(true)
                         end

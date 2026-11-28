@@ -12,7 +12,7 @@ function DiveView.open(root, canvas, resources, onClose)
     local layer = Widgets.frame(root, "Dive", 0, 0, 640, 400, nil, 200)
     local shade = Hydra.Sprite.new(layer, resources)
     shade:setCell(resources:raw("gfx/menu/menu_overlay.png"))
-    shade.gui.Visible=false
+    shade.gui.Visible = false
     local panel = Widgets.frame(layer, "Water", 219, 29, 202, 281, Color3.fromRGB(20, 87, 117), 201)
     panel.ClipsDescendants = true
     local sound = Hydra.SoundEngine.new(resources)
@@ -95,22 +95,24 @@ function DiveView.open(root, canvas, resources, onClose)
             table.insert(ropeSprites, sprite)
         end
     end
-    local function counter(name,x,y,w,h)
-        local font=resources.data.fonts.blue_highway or resources.data.fonts.rp_font_title
-        local bitmap=Hydra.BitmapFont.new(layer,resources,font)
-        bitmap.root.Name=name
-        bitmap.root.Position=UDim2.fromOffset(x,y)
-        bitmap.root.Size=UDim2.fromOffset(w,h)
+    local function counter(name, x, y, w, h)
+        local font = resources.data.fonts.blue_highway or resources.data.fonts.rp_font_title
+        local bitmap = Hydra.BitmapFont.new(layer, resources, font)
+        bitmap.root.Name = name
+        bitmap.root.Position = UDim2.fromOffset(x, y)
+        bitmap.root.Size = UDim2.fromOffset(w, h)
         local previous
         return function(text)
-            if text==previous then return end
-            previous=text
-            bitmap:draw(text,w,h,.85,false,true,"CENTER",Color3.new(1,1,1),240,1,true)
+            if text == previous then
+                return
+            end
+            previous = text
+            bitmap:draw(text, w, h, 0.85, false, true, "CENTER", Color3.new(1, 1, 1), 240, 1, true)
         end
     end
-    local gear=counter("GearCount",298,29,46,20)
-    local time=counter("Time",245,280,150,24)
-    local finishText=counter("Finish",225,316,190,25)
+    local gear = counter("GearCount", 298, 29, 46, 20)
+    local time = counter("Time", 245, 280, 150, 24)
+    local finishText = counter("Finish", 225, 316, 190, 25)
     local visuals = {}
     local connections = {}
     local closed = false
@@ -227,9 +229,12 @@ function DiveView.open(root, canvas, resources, onClose)
             if sim.mineHit and not explosion then
                 explosion = art("diving_explosion001", panel)
                 sound:play("audio/sfx/explosion_underwater.wav")
-                if anim then anim:destroy();anim=nil end
-                robot.gui.Visible=false
-                robotFallback.Visible=false
+                if anim then
+                    anim:destroy()
+                    anim = nil
+                end
+                robot.gui.Visible = false
+                robotFallback.Visible = false
             end
             if explosion then
                 explosionTime += math.min(dt, 0.1)
@@ -281,8 +286,12 @@ function DiveView.open(root, canvas, resources, onClose)
                     end
                 end
             end
-            if not sim.mineHit then centered(robot, sim.x - 219, sim.y - 29, 215) end
-            if animated or sim.mineHit then robot.gui.Visible=false end
+            if not sim.mineHit then
+                centered(robot, sim.x - 219, sim.y - 29, 215)
+            end
+            if animated or sim.mineHit then
+                robot.gui.Visible = false
+            end
             robotFallback.Visible = not sim.mineHit and not animated and not robot.gui.Visible
             if sim.gears > lastGears then
                 lastGears = sim.gears
@@ -345,7 +354,7 @@ function DiveView.open(root, canvas, resources, onClose)
             )
             left:pose(242 + 25 * 1.4, 350, -1.4, 1.4, 0, 1, 240)
             right:pose(365, 350, 1.4, 1.4, 0, 1, 240)
-            time(string.format("00:00:%02d",math.floor(sim.remaining)))
+            time(string.format("00:00:%02d", math.floor(sim.remaining)))
             if sim.finished then
                 left.gui.Visible = false
                 right.gui.Visible = false

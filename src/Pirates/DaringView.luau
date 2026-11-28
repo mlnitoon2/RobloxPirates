@@ -1,41 +1,71 @@
-local Hydra=require(game:GetService("ReplicatedStorage").Hydra)
-local Widgets=require(script.Parent.Widgets)
-local Hud=require(script.Parent.Hud)
-local DaringView={}
-function DaringView.open(parent,resources,_kind,profile,catalogue,onClose)
-    local root=Widgets.frame(parent,"DaringPopup",0,0,640,400,nil,280)
-    local panel=Widgets.frame(root,"DaringDialog",108,112,424,170,nil,280)
-    Hydra.NineSlice.new(panel,resources,resources:raw("gfx/menu/popup_bg.png"),{left=16,right=16,top=16,bottom=16},424,170,280)
-    local closed=false
-    local function close() if closed then return end;closed=true;root:Destroy();onClose() end
-    local function text(name,content,x,y,w,h,fontName)
-        local font=resources.data.fonts[fontName] or resources.data.fonts.rp_font_title
-        local label=Hydra.BitmapFont.new(panel,resources,font)
-        label.root.Name=name;label.root.Position=UDim2.fromOffset(x,y);label.root.Size=UDim2.fromOffset(w,h)
-        label:draw(content,w,h,.9,true,true,"CENTER",Color3.new(1,1,1),310,1,true)
+local Hydra = require(game:GetService("ReplicatedStorage").Hydra)
+local Widgets = require(script.Parent.Widgets)
+local Hud = require(script.Parent.Hud)
+local DaringView = {}
+
+function DaringView.open(parent, resources, _kind, profile, catalogue, onClose)
+    local root = Widgets.frame(parent, "DaringPopup", 0, 0, 640, 400, nil, 280)
+    local panel = Widgets.frame(root, "DaringDialog", 108, 112, 424, 170, nil, 280)
+    Hydra.NineSlice.new(
+        panel,
+        resources,
+        resources:raw("gfx/menu/popup_bg.png"),
+        { left = 16, right = 16, top = 16, bottom = 16 },
+        424,
+        170,
+        280
+    )
+    local closed = false
+    local function close()
+        if closed then
+            return
+        end
+        closed = true
+        root:Destroy()
+        onClose()
     end
-    local data=profile.data
-    local key=data.world.safe and "DARING_METER_DESC_INSAFEWATER" or "DARING_METER_DESC"
-    local loc=Hydra.Localization.new(resources.data.localization)
-    local description=loc:getText(key)
-    if description==key then description=data.world.safe and "Leave safe water to increase your daring." or "Increase your daring while sailing outside safe water." end
-    text("Title","The Daring Meter",12,6,400,30,"rp_font_title")
-    text("Description",description,20,38,384,75,"blue_highway")
-    local function button(icon,caption,x,y,fn)
-        local cell=resources:cell("rp_menu",icon)
-        local sprite=Hydra.Sprite.new(panel,resources);sprite:setCell(cell);sprite:pose(x,y,1,1,0,1,320)
-        local w,h=cell and (cell.ow or cell.w) or 130,cell and (cell.oh or cell.h) or 38
-        local g=Widgets.button(panel,"Action","",x,y,w,h,fn);g.BackgroundTransparency=1;g.ZIndex=330
-        text("Caption",caption,x,y,w,h,"rp_font_title")
+    local function text(name, content, x, y, w, h, fontName)
+        local font = resources.data.fonts[fontName] or resources.data.fonts.rp_font_title
+        local label = Hydra.BitmapFont.new(panel, resources, font)
+        label.root.Name = name
+        label.root.Position = UDim2.fromOffset(x, y)
+        label.root.Size = UDim2.fromOffset(w, h)
+        label:draw(content, w, h, 0.9, true, true, "CENTER", Color3.new(1, 1, 1), 310, 1, true)
     end
-    local ready=not data.world.safe and (data.daring_finish or 0)<=os.time() and (data.daring_level or 0)<100
-    button("btn_long_green",ready and "Advance" or "OK",126,118,function()
+    local data = profile.data
+    local key = data.world.safe and "DARING_METER_DESC_INSAFEWATER" or "DARING_METER_DESC"
+    local loc = Hydra.Localization.new(resources.data.localization)
+    local description = loc:getText(key)
+    if description == key then
+        description = data.world.safe and "Leave safe water to increase your daring."
+            or "Increase your daring while sailing outside safe water."
+    end
+    text("Title", "The Daring Meter", 12, 6, 400, 30, "rp_font_title")
+    text("Description", description, 20, 38, 384, 75, "blue_highway")
+    local function button(icon, caption, x, y, fn)
+        local cell = resources:cell("rp_menu", icon)
+        local sprite = Hydra.Sprite.new(panel, resources)
+        sprite:setCell(cell)
+        sprite:pose(x, y, 1, 1, 0, 1, 320)
+        local w, h = cell and (cell.ow or cell.w) or 130, cell and (cell.oh or cell.h) or 38
+        local g = Widgets.button(panel, "Action", "", x, y, w, h, fn)
+        g.BackgroundTransparency = 1
+        g.ZIndex = 330
+        text("Caption", caption, x, y, w, h, "rp_font_title")
+    end
+    local ready = not data.world.safe
+        and (data.daring_finish or 0) <= os.time()
+        and (data.daring_level or 0) < 100
+    button("btn_long_green", ready and "Advance" or "OK", 126, 118, function()
         if ready then
-            local ok,message=profile:request("daring_advance",{})
-            if not ok then warn("Daring:",message);return end
+            local ok, message = profile:request("daring_advance", {})
+            if not ok then
+                warn("Daring:", message)
+                return
+            end
         end
         close()
     end)
-    return {close=close}
+    return { close = close }
 end
 return DaringView

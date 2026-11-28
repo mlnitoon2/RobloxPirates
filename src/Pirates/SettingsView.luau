@@ -19,14 +19,19 @@ function SettingsView.open(parent, resources, _kind, profile, _catalogue, onClos
         210
     )
     local closed = false
-    local values=table.clone(profile.data.settings or {music=100,sfx=100})
-    local saving=false
+    local values = table.clone(profile.data.settings or { music = 100, sfx = 100 })
+    local saving = false
     local function close()
-        if closed or saving then return end
-        saving=true
-        local ok,message=profile:request("gs_settings",values)
-        saving=false
-        if not ok then warn("Settings save failed:",message);return end
+        if closed or saving then
+            return
+        end
+        saving = true
+        local ok, message = profile:request("gs_settings", values)
+        saving = false
+        if not ok then
+            warn("Settings save failed:", message)
+            return
+        end
         closed = true
         frame:Destroy()
         onClose()
@@ -76,8 +81,8 @@ function SettingsView.open(parent, resources, _kind, profile, _catalogue, onClos
             speaker:pose(12, y + 14, 0.65, 0.65, 0, 1, 230)
         end
         local function set(value)
-            value=math.clamp(value,0,1)
-            values[kind=="Music" and "music" or "sfx"]=math.round(value*100)
+            value = math.clamp(value, 0, 1)
+            values[kind == "Music" and "music" or "sfx"] = math.round(value * 100)
             Hydra.SoundEngine.setChannelVolume(kind, value)
             redraw()
         end
@@ -96,8 +101,8 @@ function SettingsView.open(parent, resources, _kind, profile, _catalogue, onClos
         redraw()
     end
     icon("btn_return", 158, 174, 1)
-    text("Save",75,178,100,32)
-    hit(145,168,90,56,close)
+    text("Save", 75, 178, 100, 32)
+    hit(145, 168, 90, 56, close)
     return { close = close }
 end
 return SettingsView

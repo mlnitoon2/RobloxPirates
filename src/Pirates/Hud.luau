@@ -315,7 +315,7 @@ function Hud.mount(parent, resources, actions)
     -- The options assets referenced by options.xml are absent from the APK.
     -- Use an available original sound icon to open the adapted settings panel.
     if actions.Admin then
-        Hud.button(root,resources,"Admin","btn_mainmenu","",582,105,52,48,actions.Admin)
+        Hud.button(root, resources, "Admin", "btn_mainmenu", "", 582, 105, 52, 48, actions.Admin)
     end
     if actions.Settings then
         Hud.button(

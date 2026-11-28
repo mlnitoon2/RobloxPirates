@@ -6,14 +6,14 @@ local function normalize(path)
 end
 
 function Resources.new(data, ids)
-    local lowerIds={}
-    for path,id in ids or {} do
-        lowerIds[string.lower(normalize(path))]=id
+    local lowerIds = {}
+    for path, id in ids or {} do
+        lowerIds[string.lower(normalize(path))] = id
     end
     return setmetatable({
         data = data or {},
         ids = ids or {},
-        lowerIds=lowerIds,
+        lowerIds = lowerIds,
         missing = {},
         cellCache = {},
         frameCache = {},
@@ -40,8 +40,11 @@ function Resources:image(path)
         local extensions = path:match("^audio/") and { ".wav", ".mp3", ".ogg" }
             or { ".png", ".pvr" }
         for _, extension in extensions do
-            if self.ids[path .. extension] ~= nil or self.lowerIds[string.lower(path..extension)]~=nil then
-                id = self.ids[path .. extension] or self.lowerIds[string.lower(path..extension)]
+            if
+                self.ids[path .. extension] ~= nil
+                or self.lowerIds[string.lower(path .. extension)] ~= nil
+            then
+                id = self.ids[path .. extension] or self.lowerIds[string.lower(path .. extension)]
                 break
             end
         end

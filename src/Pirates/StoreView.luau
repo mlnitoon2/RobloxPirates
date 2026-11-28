@@ -144,7 +144,9 @@ local function makeEntries(catalogue, profile, tabName)
 
             local owned = table.find(data.blueprints, blueprint.blueprint_id) ~= nil
             local item = storeByName[blueprint.name]
-            if not owned and blueprint.purchasable_at_zone>data.world.zone then continue end
+            if not owned and blueprint.purchasable_at_zone > data.world.zone then
+                continue
+            end
 
             table.insert(entries, {
                 name = blueprint.name,
@@ -290,7 +292,9 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
             return
         end
         show(activeTab, true)
-        if not success then warn("Purchase:",message) end
+        if not success then
+            warn("Purchase:", message)
+        end
     end
 
     refreshDetails = function()
@@ -375,7 +379,7 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
 
                 if id and id > 0 and amount and amount > 0 then
                     local balance = profile.data.materials[tostring(id)] or 0
-                    table.insert(requirements,{id=id,balance=balance,amount=amount})
+                    table.insert(requirements, { id = id, balance = balance, amount = amount })
                 end
             end
 
@@ -392,12 +396,36 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
                 1,
                 false
             )
-            for index,requirement in requirements do
-                local material=catalogue.materials[requirement.id]
-                local x=133+((index-1)%2)*139
-                local y=55+math.floor((index-1)/2)*24
-                if material then image(details,resources,material.sheet_id,material.image_id,x,y,25,23,240) end
-                bodyText(details,resources,"Amount"..index,tostring(requirement.balance).."/"..tostring(requirement.amount),x+28,y,107,22,240,.7,false)
+            for index, requirement in requirements do
+                local material = catalogue.materials[requirement.id]
+                local x = 133 + ((index - 1) % 2) * 139
+                local y = 55 + math.floor((index - 1) / 2) * 24
+                if material then
+                    image(
+                        details,
+                        resources,
+                        material.sheet_id,
+                        material.image_id,
+                        x,
+                        y,
+                        25,
+                        23,
+                        240
+                    )
+                end
+                bodyText(
+                    details,
+                    resources,
+                    "Amount" .. index,
+                    tostring(requirement.balance) .. "/" .. tostring(requirement.amount),
+                    x + 28,
+                    y,
+                    107,
+                    22,
+                    240,
+                    0.7,
+                    false
+                )
             end
 
             if entry.owned then
