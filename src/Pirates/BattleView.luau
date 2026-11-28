@@ -276,52 +276,94 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
     end
     local retreatDialog
     local function dismissRetreat()
-        if retreatDialog then retreatDialog:Destroy(); retreatDialog=nil end
+        if retreatDialog then
+            retreatDialog:Destroy()
+            retreatDialog = nil
+        end
     end
     local function confirmRetreat()
-        if retreatDialog or closed or b.phase=="Over" or b.phase=="Idle" then return end
-        local wasAuto=b.autoAttack
-        b:setAutoAttack(false)
-        local root=Widgets.frame(frame,"RetreatConfirm",0,0,640,400,Color3.new(0,0,0),600)
-        retreatDialog=root
-        root.BackgroundTransparency=0.4
-        local blocker=Widgets.button(root,"Blocker","",0,0,640,400,function() end)
-        blocker.BackgroundTransparency=1;blocker.ZIndex=601
-        local panel=Widgets.frame(root,"Dialog",109,91,422,180,Color3.fromRGB(42,59,67),602)
-        local cell=resources:raw("gfx/menu/popup_bg.png")
-        if cell and resources:image(cell.image)~="" then
-            Hydra.NineSlice.new(panel,resources,cell,{left=16,right=16,top=16,bottom=16},422,180,603)
+        if retreatDialog or closed or b.phase == "Over" or b.phase == "Idle" then
+            return
         end
-        nativeSprite(panel,resources,"tutorial_bird",350,-36,80,80,605)
-        local title=Widgets.text(panel,"Title","Retreat?",20,10,382,30,606)
-        title.TextSize=22
-        local fighting=b.phase=="Fighting" or b.resultSequence>0 or b.phase=="Desynced"
-        local message=fighting and "Leave this battle? Existing damage stays, you forfeit victory rewards, and retreat costs up to 10 gold." or "Leave this battle before fighting? There is no gold penalty."
-        local label=Widgets.text(panel,"Message",message,30,45,362,76,606)
-        label.Font=Enum.Font.Gotham; label.TextWrapped=true
-        local busy=false
-        local function makeChoice(name,x,yes,action)
-            local button=Widgets.button(panel,name,name,x,125,86,44,action)
-            button.ZIndex=607
-            local art=nativeSprite(button,resources,yes and "btn_green" or "btn_red",0,0,86,44,608)
+        local wasAuto = b.autoAttack
+        b:setAutoAttack(false)
+        local root =
+            Widgets.frame(frame, "RetreatConfirm", 0, 0, 640, 400, Color3.new(0, 0, 0), 600)
+        retreatDialog = root
+        root.BackgroundTransparency = 0.4
+        local blocker = Widgets.button(root, "Blocker", "", 0, 0, 640, 400, function() end)
+        blocker.BackgroundTransparency = 1
+        blocker.ZIndex = 601
+        local panel =
+            Widgets.frame(root, "Dialog", 109, 91, 422, 180, Color3.fromRGB(42, 59, 67), 602)
+        local cell = resources:raw("gfx/menu/popup_bg.png")
+        if cell and resources:image(cell.image) ~= "" then
+            Hydra.NineSlice.new(
+                panel,
+                resources,
+                cell,
+                { left = 16, right = 16, top = 16, bottom = 16 },
+                422,
+                180,
+                603
+            )
+        end
+        nativeSprite(panel, resources, "tutorial_bird", 350, -36, 80, 80, 605)
+        local title = Widgets.text(panel, "Title", "Retreat?", 20, 10, 382, 30, 606)
+        title.TextSize = 22
+        local fighting = b.phase == "Fighting" or b.resultSequence > 0 or b.phase == "Desynced"
+        local message = fighting
+                and "Leave this battle? Existing damage stays, you forfeit victory rewards, and retreat costs up to 10 gold."
+            or "Leave this battle before fighting? There is no gold penalty."
+        local label = Widgets.text(panel, "Message", message, 30, 45, 362, 76, 606)
+        label.Font = Enum.Font.Gotham
+        label.TextWrapped = true
+        local busy = false
+        local function makeChoice(name, x, yes, action)
+            local button = Widgets.button(panel, name, name, x, 125, 86, 44, action)
+            button.ZIndex = 607
+            local art =
+                nativeSprite(button, resources, yes and "btn_green" or "btn_red", 0, 0, 86, 44, 608)
             if art then
-                local symbol=nativeSprite(button,resources,yes and "btn_yes" or "btn_no",23,6,40,32,609)
-                if symbol then button.TextTransparency=1 end
+                local symbol = nativeSprite(
+                    button,
+                    resources,
+                    yes and "btn_yes" or "btn_no",
+                    23,
+                    6,
+                    40,
+                    32,
+                    609
+                )
+                if symbol then
+                    button.TextTransparency = 1
+                end
             end
         end
-        makeChoice("No",110,false,function()
-            if busy then return end
+        makeChoice("No", 110, false, function()
+            if busy then
+                return
+            end
             dismissRetreat()
-            if wasAuto and b.phase=="Fighting" then b:setAutoAttack(true) end
-            phaseKey=nil
+            if wasAuto and b.phase == "Fighting" then
+                b:setAutoAttack(true)
+            end
+            phaseKey = nil
         end)
-        makeChoice("Yes",226,true,function()
-            if busy then return end
-            busy=true
-            if b:retreat() then dismissRetreat() else busy=false; label.Text="Retreat failed. Try again or choose No." end
+        makeChoice("Yes", 226, true, function()
+            if busy then
+                return
+            end
+            busy = true
+            if b:retreat() then
+                dismissRetreat()
+            else
+                busy = false
+                label.Text = "Retreat failed. Try again or choose No."
+            end
         end)
     end
-    battleMenus.onRetreat=confirmRetreat
+    battleMenus.onRetreat = confirmRetreat
     local function rebuild()
         controls:ClearAllChildren()
         stageHint = nil
@@ -400,7 +442,8 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                 340
             )
         elseif b.phase == "Positioning" and b.animationRemaining > 0 then
-            Widgets.text(controls, "Playback", "Resolving battle...", 140, 25, 360, 50, 345).TextStrokeTransparency = 0.15
+            Widgets.text(controls, "Playback", "Resolving battle...", 140, 25, 360, 50, 345).TextStrokeTransparency =
+                0.15
         elseif b.phase == "Positioning" and b.attacker and not b.positioned then
             if not initializedPosition then
                 initialPosition()
@@ -516,7 +559,8 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
         elseif b.phase == "Fighting" then
             backing(92, 73, 456, 87)
             if b.animationRemaining > 0 or b.pendingSwap then
-                Widgets.text(controls, "Playback", "Resolving battle...", 140, 25, 360, 50, 345).TextStrokeTransparency = 0.15
+                Widgets.text(controls, "Playback", "Resolving battle...", 140, 25, 360, 50, 345).TextStrokeTransparency =
+                    0.15
             elseif b.waitingRetaliation then
                 Widgets.text(
                     controls,
@@ -731,21 +775,33 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
         elseif b.phase == "Fighting" then
             controls.Visible = true
         end
-        if retreatDialog and b.phase=="Over" then dismissRetreat() end
+        if retreatDialog and b.phase == "Over" then
+            dismissRetreat()
+        end
         if b.phase == "Over" and b.animationRemaining <= 0 and not triedResult then
             triedResult = true
             sfx:play(
                 b.lastResult and b.lastResult.winner and "audio/sfx/crowd_yay.wav"
                     or "audio/sfx/curtain.wav"
             )
-            local result=b.lastResult or {}
-            local grants=table.clone(result.plunder_materials or {})
-            if (result.gold_reward or 0)>0 then grants["4"]=(grants["4"] or 0)+result.gold_reward end
+            local result = b.lastResult or {}
+            local grants = table.clone(result.plunder_materials or {})
+            if (result.gold_reward or 0) > 0 then
+                grants["4"] = (grants["4"] or 0) + result.gold_reward
+            end
             if next(grants) and result.winner then
-                RewardsView.open(frame,resources,catalogue,grants,function() end,"Victory! Battle salvage",function()
-                    return b:plunder()
-                end)
-                controls.Visible=false
+                RewardsView.open(
+                    frame,
+                    resources,
+                    catalogue,
+                    grants,
+                    function() end,
+                    "Victory! Battle salvage",
+                    function()
+                        return b:plunder()
+                    end
+                )
+                controls.Visible = false
             elseif battleMenus:showResult() then
                 controls.Visible = false
             end

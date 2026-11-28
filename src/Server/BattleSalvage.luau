@@ -68,9 +68,8 @@ function Salvage.calculate(initial, rafts, blueprints, wallet)
             end
             for _, part in raft.components or {} do
                 if
-                    old.parts[part.user_raft_component_id] and (
-                        part.state == 2 or part.current_bp <= 0
-                    )
+                    old.parts[part.user_raft_component_id]
+                    and (part.state == 2 or part.current_bp <= 0)
                 then
                     recover(part.component_id)
                 end

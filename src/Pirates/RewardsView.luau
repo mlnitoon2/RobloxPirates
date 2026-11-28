@@ -80,12 +80,17 @@ function RewardsView.open(parent, resources, catalogue, grants, onClose, heading
     local closed = false
     local busy = false
     local function close()
-        if closed or busy then return end
+        if closed or busy then
+            return
+        end
         if beforeClose then
-            busy=true
-            local ok=beforeClose()
-            busy=false
-            if not ok then title.Text="Unable to collect; try again"; return end
+            busy = true
+            local ok = beforeClose()
+            busy = false
+            if not ok then
+                title.Text = "Unable to collect; try again"
+                return
+            end
         end
         closed = true
         root:Destroy()
