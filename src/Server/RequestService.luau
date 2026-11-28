@@ -13,7 +13,7 @@ local rateLimits = {}
 
 local commandParameters = {
     gs_player = {},
-    redeem_code = {code="string"},
+    redeem_code = { code = "string" },
     refresh_perks = {},
     world_map = {},
     gs_settings = { music = "number", sfx = "number" },

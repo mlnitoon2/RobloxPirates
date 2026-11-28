@@ -355,7 +355,15 @@ function ClientController.start(ownerScript: LocalScript)
                     needsRedraw = true
                 end,
                 function(opponent, live)
-                    if live or (kind ~= "Admin" and not opponent.bot and not opponent.snapshot and opponent.user_id > 0) then
+                    if
+                        live
+                        or (
+                            kind ~= "Admin"
+                            and not opponent.bot
+                            and not opponent.snapshot
+                            and opponent.user_id > 0
+                        )
+                    then
                         local ok, message = gameClient:requestLiveBattle(
                             "invite_battle",
                             { opponentUserId = opponent.user_id }
@@ -456,7 +464,7 @@ function ClientController.start(ownerScript: LocalScript)
                 end
                 return
             end
-            local ok,diveResult = request("dive_start", params)
+            local ok, diveResult = request("dive_start", params)
             if not ok then
                 return
             end
@@ -478,7 +486,7 @@ function ClientController.start(ownerScript: LocalScript)
                 if ready and ready <= os.time() then
                     task.defer(startDive, parent, id)
                 end
-            end,diveResult and diveResult.duration)
+            end, diveResult and diveResult.duration)
         end
         local diveButton = Widgets.button(scene, "Dive", "Dive", 392, 346, 65, 42, function()
             startDive()

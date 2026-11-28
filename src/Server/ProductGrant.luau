@@ -14,18 +14,26 @@ function ProductGrant.apply(data, purchaseId, product, catalogue)
         return true, false
     end
     if product.RepairAll then
-        if not catalogue then return false,false end
-        for _,raft in data.rafts do
-            local def=catalogue.objects[raft.raft_id]
-            if def and raft.state~=1 then raft.current_bp=def.battle_points;raft.state=0 end
-            for _,part in raft.components do
-                local d=catalogue.objects[part.component_id]
-                if d and part.state~=1 then part.current_bp=d.battle_points;part.state=0 end
+        if not catalogue then
+            return false, false
+        end
+        for _, raft in data.rafts do
+            local def = catalogue.objects[raft.raft_id]
+            if def and raft.state ~= 1 then
+                raft.current_bp = def.battle_points
+                raft.state = 0
+            end
+            for _, part in raft.components do
+                local d = catalogue.objects[part.component_id]
+                if d and part.state ~= 1 then
+                    part.current_bp = d.battle_points
+                    part.state = 0
+                end
             end
         end
-        data.product_receipts[purchaseId]=true
-        data.revision=(data.revision or 0)+1
-        return true,true
+        data.product_receipts[purchaseId] = true
+        data.revision = (data.revision or 0) + 1
+        return true, true
     end
     local grants = product.Grants or { ["11"] = product.Amount }
     if type(grants) ~= "table" or next(grants) == nil then

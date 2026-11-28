@@ -8,7 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Static = require(ReplicatedStorage.StaticData)
 local Bosses = require(ReplicatedStorage.StaticData.Bosses)
 local BossFleet = require(script.Parent.BossFleet)
-local Crew=require(script.Parent.CrewGenerator)
+local Crew = require(script.Parent.CrewGenerator)
 local Rules = require(script.Parent.Rules)
 local catalogue = Rules.catalogue(Static)
 local World = {}
@@ -347,7 +347,7 @@ local function botFleet(zone, tier, rng)
             state = 0,
             components = {},
         }
-        nextId=Crew.populate(catalogue,raft,zone,tier,rng,nextId,Rules.canPlace)
+        nextId = Crew.populate(catalogue, raft, zone, tier, rng, nextId, Rules.canPlace)
         table.insert(fleet, raft)
     end
     return fleet

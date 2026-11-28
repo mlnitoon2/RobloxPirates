@@ -2,7 +2,7 @@
 local DivingGame = {}
 DivingGame.__index = DivingGame
 
-function DivingGame.new(seed,duration)
+function DivingGame.new(seed, duration)
     local self = setmetatable({ rng = Random.new(seed), duration = duration or 20 }, DivingGame)
     self:Reset()
     return self

@@ -21,9 +21,9 @@ return {
         last_live_reward_at = 0,
         product_receipts = {} :: { [string]: boolean },
         display_name = "",
-        perks = {vip=false,double_dive=false},
-        redeemed_codes = {} :: {[string]:boolean},
-        dive_multipliers = {} :: {[string]:number},
+        perks = { vip = false, double_dive = false },
+        redeemed_codes = {} :: { [string]: boolean },
+        dive_multipliers = {} :: { [string]: number },
         rafts = {
             {
                 user_raft_id = 1,
