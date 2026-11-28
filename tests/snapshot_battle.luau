@@ -117,3 +117,14 @@ local ok, packets = BattleRules.apply(
 assert(ok and fight.ownRafts[1].current_bp == 50 and fight.opponentRafts[1].current_bp == 50)
 assert(packets[1].data.results[1].other_target_raft.current_bp == 50)
 print("Fair snapshot counter-damage passed")
+
+local armored=BattleRules.new(own,{rafts={{user_raft_id=1,current_bp=50,state=0,components={{user_raft_component_id=3,current_bp=30,state=0}}}}},true)
+armored.fairFight=true
+assert(BattleRules.apply(armored,"gs_battle_position",{sync_counter=0,attack_x=1,attack_y=0},roll))
+assert(BattleRules.apply(armored,"gs_battle_select_raft",{sync_counter=1,attack_raft=1,defend_raft=1000001},roll))
+assert(BattleRules.apply(armored,"gs_battle_client_ready",{sync_counter=2},roll))
+local n=0
+local ok,packets=BattleRules.apply(armored,"gs_battle_attack",{sync_counter=2,attack_dice=1},function() n+=1;return n%2==1 and 6 or 1 end)
+assert(ok and armored.opponentRafts[1].current_bp==30 and armored.opponentRafts[1].components[1].state==2)
+assert(packets[1].data.results[1].target_components[1].current_bp==0)
+print("Fair snapshot component damage passed")

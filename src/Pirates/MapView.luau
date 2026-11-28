@@ -68,6 +68,7 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
     local sonarCount
     local attack
     local busy, closed = false, false
+    local sfx=Hydra.SoundEngine.new(resources)
     local function clearMap()
         for _, a in animations do
             a:destroy()
@@ -90,6 +91,7 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
             return
         end
         closed = true
+        sfx:destroy()
         for _, connection in viewportConnections do
             connection:Disconnect()
         end
@@ -109,6 +111,7 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
             return false
         end
         busy = true
+        if command~="world_map" then sfx:play("audio/sfx/menu_button_down.wav") end
         local ok, message, result = profile:request(command, params)
         busy = false
         if closed then

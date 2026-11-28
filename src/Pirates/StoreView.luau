@@ -249,6 +249,7 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
     local busy = false
     local confirming = false
     local rewardShowing = false
+    local audio=Hydra.SoundEngine.new(resources)
     local profileConnection
     local show
     local refreshDetails
@@ -262,6 +263,7 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
         if profileConnection then
             profileConnection:Disconnect()
         end
+        audio:destroy()
         frame:Destroy()
         onClose()
     end
@@ -278,6 +280,7 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
             return
         end
 
+        audio:play("audio/sfx/menu_button_down.wav")
         if not confirming then
             confirming = true
             refreshDetails()
@@ -571,7 +574,7 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
                             end
                             confirming = false
                             if ok then
-                                show(activeTab, true)
+                                close()
                             else
                                 status.Text = message
                             end

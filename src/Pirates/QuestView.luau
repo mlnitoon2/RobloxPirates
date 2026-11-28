@@ -139,11 +139,14 @@ function QuestView.open(parent, resources, kind, profile, catalogue, onClose)
     root.BackgroundTransparency = 1
     root.Parent = parent
     local context, closed, busy = nil, false, false
+    local voice=Hydra.SoundEngine.new(resources)
+    voice:play("audio/sfx/Parrot.wav")
     local function close()
         if closed then
             return
         end
         closed = true
+        voice:destroy()
         if context then
             context:destroy()
         end

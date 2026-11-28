@@ -21,7 +21,7 @@ return {
     {
         object_id = 4,
         name = "pain_sprinkler",
-        data_string = "1;xml_bin/anim_pain_sprinkler_front.bin 0 0 0,0 1,0 2,0 0,1 2,1 0,2 1,2 2,2;",
+        data_string = "1;xml_bin/anim_pain_sprinkler_front.bin 0 0 0,0 1,0 2,0 0,1 1,1 2,1 0,2 1,2 2,2;",
         battle_points = 1000,
     },
     {

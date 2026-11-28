@@ -146,7 +146,7 @@ function BattleRules.apply(battle, command, parameters, rollDice)
                     end
                 end
             end
-            if collision or (wreckage and not contact) then
+            if collision or not contact then
                 return false, "Invalid attack position"
             end
         end
@@ -222,23 +222,33 @@ function BattleRules.apply(battle, command, parameters, rollDice)
             results[index] = { attack_roll = attackRoll, defense_roll = defenseRoll }
         end
 
-        local target = battle.opponentRaft
-        target.current_bp = math.max(
-            0,
-            target.current_bp - (battle.fairFight and damage or math.max(1, damage)) * 10
-        )
-        if battle.fairFight and counterDamage > 0 then
-            local own = battle.ownRaft
-            own.current_bp = math.max(0, own.current_bp - counterDamage * 10)
-            if own.current_bp == 0 then
-                own.state = 2
+        local target=battle.opponentRaft
+        local componentTargets={}
+        local function hit(raft,amount)
+            local remaining=amount
+            if battle.fairFight then
+                local parts=table.clone(raft.components)
+                table.sort(parts,function(a,b) return a.user_raft_component_id<b.user_raft_component_id end)
+                for _,part in parts do
+                    if remaining<=0 then break end
+                    if part.state~=0 or part.current_bp<=0 then continue end
+                    local n=math.min(remaining,part.current_bp)
+                    remaining-=n;part.current_bp-=n
+                    if part.current_bp==0 then part.state=2 end
+                    table.insert(componentTargets,{user_raft=raft.user_raft_id,user_raft_component_id=part.user_raft_component_id,current_bp=part.current_bp,state=part.state})
+                end
             end
-            results[1].other_target_raft =
-                { user_raft_id = own.user_raft_id, current_bp = own.current_bp, state = own.state }
+            raft.current_bp=math.max(0,raft.current_bp-remaining)
+            if raft.current_bp==0 then raft.state=2 end
         end
-        if target.current_bp == 0 then
-            target.state = 2
+        hit(target,(battle.fairFight and damage or math.max(1,damage))*10)
+        if battle.fairFight and counterDamage>0 then
+            local own=battle.ownRaft
+            hit(own,counterDamage*10)
+            results[1].other_target_raft={user_raft_id=own.user_raft_id,current_bp=own.current_bp,state=own.state}
         end
+        results[1].target_components=componentTargets
+        results[1].target_component=componentTargets[1]
 
         results[1].target_raft = {
             user_raft_id = target.user_raft_id,

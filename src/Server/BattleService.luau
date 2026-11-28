@@ -222,10 +222,9 @@ local function process(player, command, parameters)
         if not staged.debug then
             local changes = {}
             for _, raft in staged.ownRafts do
-                table.insert(
-                    changes,
-                    { id = raft.user_raft_id, bp = raft.current_bp, components = {} }
-                )
+                local parts={}
+                for _,part in raft.components do table.insert(parts,{id=part.user_raft_component_id,bp=part.current_bp}) end
+                table.insert(changes,{id=raft.user_raft_id,bp=raft.current_bp,components=parts})
             end
             local ok =
                 PlayerDataService.commitBattleRound(player, staged.id, staged.sync, changes, 0, {})
