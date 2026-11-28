@@ -75,10 +75,12 @@ function SettingsView.open(parent, resources, _kind, profile, _catalogue, onClos
         local channel, label, key = table.unpack(row)
         local y = 62 + (i - 1) * 107
         local cyan = Color3.fromRGB(79, 204, 237)
-        local plate = Widgets.frame(panel, "TitleHolder", 150, y, 200, 32, Color3.fromRGB(35, 55, 62), 620)
+        local plate =
+            Widgets.frame(panel, "TitleHolder", 150, y, 200, 32, Color3.fromRGB(35, 55, 62), 620)
         local amount = text(key, string.upper(label), 150, y, 200, 32, 20)
         amount.TextColor3 = cyan
-        local track = Widgets.frame(panel, "Track", 165, y + 56, 170, 14, Color3.fromRGB(40, 65, 78), 620)
+        local track =
+            Widgets.frame(panel, "Track", 165, y + 56, 170, 14, Color3.fromRGB(40, 65, 78), 620)
         local fill = Widgets.frame(track, "Fill", 0, 0, 0, 14, cyan, 621)
         local peg = Widgets.frame(track, "Peg", 0, -8, 24, 30, Color3.fromRGB(195, 215, 221), 622)
         local function set(n)
@@ -88,12 +90,20 @@ function SettingsView.open(parent, resources, _kind, profile, _catalogue, onClos
             peg.Position = UDim2.fromOffset(170 * values[key] / 100 - 12, -8)
             amount.Text = string.upper(label) .. "  " .. values[key] .. "%"
         end
-        for _, direction in {-1, 1} do
-            local arrow = Widgets.button(panel, key .. tostring(direction), direction == -1 and "◀" or "▶",
-                direction == -1 and 9 or 435, y + 33, 56, 56, function()
+        for _, direction in { -1, 1 } do
+            local arrow = Widgets.button(
+                panel,
+                key .. tostring(direction),
+                direction == -1 and "◀" or "▶",
+                direction == -1 and 9 or 435,
+                y + 33,
+                56,
+                56,
+                function()
                     set(values[key] + direction * 10)
                     sound:play("audio/sfx/menu_button_down.wav")
-                end)
+                end
+            )
             arrow.ZIndex = 635
             arrow.TextSize = 26
             arrow.TextColor3 = cyan
@@ -147,12 +157,14 @@ function SettingsView.open(parent, resources, _kind, profile, _catalogue, onClos
     local back = Widgets.button(panel, "Back", "BACK", 175, 275, 150, 32, save)
     back.ZIndex = 640
     back.TextColor3 = Color3.fromRGB(79, 204, 237)
-    return { close = function()
-        if not closed then
-            Hydra.SoundEngine.setChannelVolume("Music", (tonumber(saved.music) or 100) / 100)
-            Hydra.SoundEngine.setChannelVolume("SFX", (tonumber(saved.sfx) or 100) / 100)
-            destroy()
-        end
-    end }
+    return {
+        close = function()
+            if not closed then
+                Hydra.SoundEngine.setChannelVolume("Music", (tonumber(saved.music) or 100) / 100)
+                Hydra.SoundEngine.setChannelVolume("SFX", (tonumber(saved.sfx) or 100) / 100)
+                destroy()
+            end
+        end,
+    }
 end
 return SettingsView

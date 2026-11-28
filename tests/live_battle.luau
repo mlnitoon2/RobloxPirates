@@ -94,7 +94,10 @@ assert(private.phase == "select")
 assert(not Rules.selectOwn(private, 1, 1))
 assert(Rules.selectOwn(private, 2, 2))
 assert(private.phase == "fight")
-local protected = Rules.new({rafts={{user_raft_id=1, raft_id=41, current_bp=50, state=0, components={}}}}, second)
+local protected = Rules.new(
+    { rafts = { { user_raft_id = 1, raft_id = 41, current_bp = 50, state = 0, components = {} } } },
+    second
+)
 assert(Rules.position(protected, 1, 0))
 assert(not Rules.selectOwn(protected, 1, 1))
 print("Private raft selection and protected core tests passed")

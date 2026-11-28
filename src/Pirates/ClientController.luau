@@ -668,7 +668,9 @@ function ClientController.start(ownerScript: LocalScript)
     end)
     local pinchScale = 1
     connect(UserInputService.TouchPinch, function(positions, scale, _, state, processed)
-        if processed or not fleet or dive or overlay or battleOverlay then return end
+        if processed or not fleet or dive or overlay or battleOverlay then
+            return
+        end
         if state == Enum.UserInputState.Begin then
             pinchScale = 1
             dragGesture = nil

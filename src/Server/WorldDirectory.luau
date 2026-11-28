@@ -608,7 +608,11 @@ function World.emptyTile(player, profile)
                 local px = math.round((x + 0.5) * 200 / map.width - 100)
                 local py = math.round((y + 0.5) * 200 / map.height - 100)
                 local distance = (px - world.x) ^ 2 + (py - world.y) ^ 2
-                if math.abs(px) <= 95 and math.abs(py) <= 95 and (not bestDistance or distance < bestDistance) then
+                if
+                    math.abs(px) <= 95
+                    and math.abs(py) <= 95
+                    and (not bestDistance or distance < bestDistance)
+                then
                     bestX, bestY, bestDistance = px, py, distance
                 end
             end

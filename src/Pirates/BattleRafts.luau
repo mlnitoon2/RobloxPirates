@@ -6,14 +6,24 @@ local Widgets = require(script.Parent.Widgets)
 
 -- Original APK sound paths. Explicit combat cues cover incomplete animation events.
 local weaponSounds = {
-    [2] = "Sound152_robot_grunt.wav", [4] = "pain_sprinkler_hiss_01.wav",
-    [6] = "robot_slash.wav", [7] = "explosion_02.wav", [8] = "buckshot_billy_musket_fire_01.wav",
-    [10] = "mcdagger_knife_motion_01.wav", [11] = "Sound174_chainshot.wav",
-    [17] = "Sound412_holly.wav", [19] = "blimeybb_back_firing_01.wav",
-    [20] = "gunwall_cannon_04.wav", [22] = "buccaneer_bazooka_cannon_01.wav",
-    [23] = "mow_the_man_down_lawnmower1a.wav", [24] = "flogging_finnigann_whip_01.wav",
-    [26] = "deadmans_tale_coffin_open_cannons_01.wav", [27] = "Monster Musket1a.wav",
-    [32] = "gong_show_gong.wav", [35] = "Jade Twins1.wav", [36] = "Dragon Blaster1a.wav",
+    [2] = "Sound152_robot_grunt.wav",
+    [4] = "pain_sprinkler_hiss_01.wav",
+    [6] = "robot_slash.wav",
+    [7] = "explosion_02.wav",
+    [8] = "buckshot_billy_musket_fire_01.wav",
+    [10] = "mcdagger_knife_motion_01.wav",
+    [11] = "Sound174_chainshot.wav",
+    [17] = "Sound412_holly.wav",
+    [19] = "blimeybb_back_firing_01.wav",
+    [20] = "gunwall_cannon_04.wav",
+    [22] = "buccaneer_bazooka_cannon_01.wav",
+    [23] = "mow_the_man_down_lawnmower1a.wav",
+    [24] = "flogging_finnigann_whip_01.wav",
+    [26] = "deadmans_tale_coffin_open_cannons_01.wav",
+    [27] = "Monster Musket1a.wav",
+    [32] = "gong_show_gong.wav",
+    [35] = "Jade Twins1.wav",
+    [36] = "Dragon Blaster1a.wav",
     [37] = "Sound422_dragon_fist.wav",
 }
 local BattleRafts = {}
@@ -87,11 +97,17 @@ function BattleRafts:fire(componentId)
     local selected
     for _, part in (self.row and self.row.components or {}) do
         if part.state == 0 and (not componentId or part.id == componentId) then
-            if not selected or part.id < selected.id then selected = part end
+            if not selected or part.id < selected.id then
+                selected = part
+            end
         end
     end
     if selected then
-        self.sound:play("audio/sfx/" .. (weaponSounds[selected.type] or "explosion_02.wav"), false, 0.8)
+        self.sound:play(
+            "audio/sfx/" .. (weaponSounds[selected.type] or "explosion_02.wav"),
+            false,
+            0.8
+        )
     end
 end
 
@@ -120,7 +136,11 @@ function BattleRafts:showDamage(changes)
         local comp = group and group.explosion
         if not hitPlayed then
             hitPlayed = true
-            self.sound:play(change.destroyed and "audio/sfx/explosion_01.wav" or "audio/sfx/explosion_02.wav", false, 0.65)
+            self.sound:play(
+                change.destroyed and "audio/sfx/explosion_01.wav" or "audio/sfx/explosion_02.wav",
+                false,
+                0.65
+            )
         end
         if change.destroyed and comp then
             effect.anim = Hydra.AEAnim.new(self.root, self.resources, comp, group)
