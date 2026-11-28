@@ -158,7 +158,11 @@ function RaftRenderer:draw(raft, ocean)
             or Vector2.new((minX + maxX) / 2, (minY + maxY) / 2)
         local p = ocean:WorldToScreen(raft.position + c.position + offset)
         if self.zOffset == 0 and raft.state ~= 2 then
-            self.construction:draw(id, c.state, c.finish_at, p, scale, 165)
+            local cells={}
+            for _,point in c.definition.cells do
+                table.insert(cells,c.flipped==1 and Vector2.new(point.Y,point.X) or point)
+            end
+            self.construction:draw(id,c.state,c.finish_at,raft.position+c.position,ocean,cells,scale,165)
         end
         local cell
         if c.definition.id == 3 and c.dive_finish and c.state == 0 and raft.state == 0 then
@@ -420,7 +424,9 @@ function RaftRenderer:draw(raft, ocean)
             or "RAFT " .. raft.bp .. "/" .. raft.maxBP .. " BP"
     end
     if self.zOffset == 0 then
-        self.construction:draw("raft", raft.state, raft.finish_at, center, scale, 165)
+        local cells={}
+        for y=0,5 do for x=0,5 do table.insert(cells,Vector2.new(x,y)) end end
+        self.construction:draw("raft",raft.state,raft.finish_at,raft.position,ocean,cells,scale,165)
     end
     if raft.state == 1 then
         local id = "raft"

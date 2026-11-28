@@ -112,7 +112,15 @@ function ClientController.start(ownerScript: LocalScript)
     local dragGesture
     local needsRedraw = false
 
+    local function syncBuildButtons()
+        local available=fleet~=nil and not overlay and not dive and not battleOverlay
+        local placing=(buildMode=="Build" and selectedDefinition~=nil) or (buildMode=="Move" and selectedComponent~=nil)
+        if confirmBuild and confirmBuild.Parent then confirmBuild.Visible=available and placing end
+        if cancelBuild and cancelBuild.Parent then cancelBuild.Visible=available and buildMode~="Select" end
+    end
+
     local function draw()
+        syncBuildButtons()
         if not fleet or not playerProfile.data then
             return
         end
@@ -122,12 +130,6 @@ function ClientController.start(ownerScript: LocalScript)
             updatePlacement()
         elseif placementPreview then
             placementPreview:hide()
-        end
-        if confirmBuild then
-            confirmBuild.Visible = placing
-        end
-        if cancelBuild then
-            cancelBuild.Visible = buildMode ~= "Select"
         end
         if hud then
             hud.update(
@@ -172,6 +174,7 @@ function ClientController.start(ownerScript: LocalScript)
         end
         canvas:setModalDim(false)
         cancelBuild = nil
+        confirmBuild = nil
         scene = Widgets.frame(root, "Scene", 0, 0, 640, 400, nil, 1)
         canvas.backdrop.BackgroundColor3 = Color3.fromRGB(8, 32, 53)
         local oldGradient = canvas.backdrop:FindFirstChildOfClass("UIGradient")
@@ -202,6 +205,7 @@ function ClientController.start(ownerScript: LocalScript)
                 end
             end
             needsRedraw = true
+            syncBuildButtons()
         end
     end
 
@@ -871,6 +875,7 @@ function ClientController.start(ownerScript: LocalScript)
     local lastConstructionTick = 0
 
     connect(RunService.PreRender, function()
+        syncBuildButtons()
         local now = os.time()
         if now ~= lastConstructionTick then
             lastConstructionTick = now
