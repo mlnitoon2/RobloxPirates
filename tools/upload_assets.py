@@ -206,6 +206,10 @@ def main():
             except (requests.RequestException, ValueError, RuntimeError, TimeoutError, KeyError) as exc:
                 print(f"{name}: {exc}", file=sys.stderr)
                 failures += 1
+                # An account moderation or permission error must not trigger another upload.
+                if "HTTP 403" in str(exc) or "HTTP 401" in str(exc) or "User is moderated" in str(exc):
+                    print("Upload permission denied. Resolve the account/asset restriction before resuming.", file=sys.stderr)
+                    break
                 # Stop on uncertain submissions and quota/auth errors; preserve checkpoint.
                 if entries.get(state_key, {}).get("status") in {"submitting", "failed"}:
                     break

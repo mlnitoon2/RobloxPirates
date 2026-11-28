@@ -12,6 +12,7 @@ local FleetView = require(Pirates.FleetView)
 local Catalogue = require(Pirates.Catalogue)
 local ProfileClient = require(Pirates.ProfileClient)
 local PanelView = require(Pirates.PanelView)
+local QuestView = require(Pirates.QuestView)
 local Hud = require(Pirates.Hud)
 local GameClient = require(Pirates.GameClient)
 local BattleView = require(Pirates.BattleView)
@@ -157,10 +158,10 @@ function ClientController.start(ownerScript: LocalScript)
                 local quest = catalogue.static.quests[playerProfile.data.quest_index + 1]
                 shownQuest = quest and quest.id
             end
-            local view = (kind == "Shop" or kind == "Blueprints" or kind == "Inventory")
-                    and StoreView
+            local view = kind == "Quests" and QuestView
+                or (kind == "Shop" or kind == "Blueprints" or kind == "Inventory") and StoreView
                 or PanelView
-            local restore = hideScene(view == StoreView)
+            local restore = hideScene(view == StoreView or view == QuestView)
             overlay = view.open(scene, resources, kind, playerProfile, catalogue, function()
                 overlay = nil
                 restore()
