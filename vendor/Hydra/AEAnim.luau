@@ -67,6 +67,14 @@ function AEAnim:seek(t, dt)
     if self.destroyed then
         return
     end
+    local previousOrigin, previousScale = self.particleOrigin, self.particleScale
+    if previousOrigin and previousScale and previousScale > 0 and (previousOrigin ~= self.origin or previousScale ~= self.scale) then
+        local ratio=self.scale/previousScale
+        for _,state in self.effects do
+            if state.particle then state.particle:rebase(previousOrigin,self.origin,ratio) end
+        end
+    end
+    self.particleOrigin,self.particleScale=self.origin,self.scale
     local c = self.comp
     self.time = math.clamp(t, 0, c.duration)
     local frame, effects

@@ -4,14 +4,16 @@ local SoundEngine = {}
 SoundEngine.__index = SoundEngine
 
 local masterGroups = {}
+local channelVolumes = { Music=1, SFX=1 }
+local SFX_BOOST=1.5
 local warned = {}
 local recentClicks = {}
 -- Original assets have very different recorded loudness. Compensate
 -- quiet cues before applying the player's saved SFX channel volume.
 local cueGain = {
-    ["dice_roll.wav"] = 9,
-    ["dice_bell_temp.wav"] = 7,
-    ["menu_button_down.wav"] = 6,
+    ["dice_roll.wav"] = 10,
+    ["dice_bell_temp.wav"] = 9,
+    ["menu_button_down.wav"] = 8,
     ["pain_sprinkler_hiss_01.wav"] = 6,
     ["diving_game_swim.wav"] = 4.5,
     ["explosion_02.wav"] = 2.5,
@@ -24,7 +26,7 @@ local function resourceGain(path)
     if lower:find("audio/music/", 1, true) then
         return 1
     end
-    return cueGain[lower:match("[^/]+$")] or 5
+    return cueGain[lower:match("[^/]+$")] or 7
 end
 local Debris = game:GetService("Debris")
 
@@ -34,7 +36,7 @@ local function group(kind)
     end
     local g = Instance.new("SoundGroup")
     g.Name = "Hydra" .. kind
-    g.Volume = 1
+    g.Volume = kind=="SFX" and SFX_BOOST or 1
     g.Parent = SoundService
     masterGroups[kind] = g
     return g
@@ -42,11 +44,15 @@ end
 
 function SoundEngine.setChannelVolume(kind, value)
     assert(kind == "Music" or kind == "SFX", "Unknown sound channel")
-    group(kind).Volume = math.clamp(value, 0, 1)
+    local v=math.clamp(value,0,1)
+    channelVolumes[kind]=v
+    -- A perceptual curve avoids near-silent effects at low slider values.
+    -- Zero remains a true mute. Music retains the existing linear curve.
+    group(kind).Volume=kind=="SFX" and SFX_BOOST*math.sqrt(v) or v
 end
 
 function SoundEngine.getChannelVolume(kind)
-    return group(kind).Volume
+    return channelVolumes[kind] or 1
 end
 
 function SoundEngine.new(resources)
