@@ -34,6 +34,17 @@ function DaringView.open(parent, resources, _kind, profile, catalogue, onClose)
     end
     local data = profile.data
     local key = data.world.safe and "DARING_METER_DESC_INSAFEWATER" or "DARING_METER_DESC"
+    if not data.world.safe and data.daring_paused then
+        key="DARING_METER_DESC_BADZONE"
+        for _,raft in data.rafts do
+            local def=catalogue.objects[raft.raft_id]
+            if raft.state~=0 or (def and raft.current_bp<def.bp) then key="DARING_METER_DESC_ISDAMAGED" end
+            for _,part in raft.components do
+                local row=catalogue.objects[part.component_id]
+                if part.state~=0 or (row and part.current_bp<row.bp) then key="DARING_METER_DESC_ISDAMAGED" end
+            end
+        end
+    end
     local loc = Hydra.Localization.new(resources.data.localization)
     local description = loc:getText(key)
     if description == key then

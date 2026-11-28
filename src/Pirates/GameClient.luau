@@ -134,13 +134,13 @@ function GameClient:requestBattle(command, parameters)
     return true, response.opponents
 end
 
-function GameClient:startSnapshotBattle(userId, ownProfile)
+function GameClient:startSnapshotBattle(userId, ownProfile, debugBattle)
     if self.battle.phase ~= "Idle" or self.liveBattle then
         return false, "Battle already active"
     end
     self.player:initWithProfile(ownProfile)
     self.nativeBattle = true
-    local success, message = self:requestBattle("start_battle", { opponentUserId = userId })
+    local success, message = self:requestBattle(debugBattle and "gs_debug_battle" or "start_battle", { opponentUserId = userId })
     if not success then
         self.nativeBattle = false
     end

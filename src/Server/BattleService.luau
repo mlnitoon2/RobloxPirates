@@ -79,20 +79,20 @@ local function getOpponents(player)
     return opponents
 end
 
-local function startBattle(player, opponentUserId)
+local function startBattle(player, opponentUserId, debugBattle)
     if battles[player] then
         return { success = false, message = "Battle already active" }
     end
-    if (cooldowns[player] or 0) > os.clock() then
+    if not debugBattle and (cooldowns[player] or 0) > os.clock() then
         return { success = false, message = "Battle cooldown active" }
     end
 
     local ownProfile = PlayerDataService.getProfile(player)
-    if not ownProfile or ownProfile.world.safe then
+    if not ownProfile or (ownProfile.world.safe and not debugBattle) then
         return { success = false, message = "Sail outside the safe zone first" }
     end
 
-    local found = false
+    local found = debugBattle==true
     for _, opponent in getOpponents(player) do
         if opponent.userId == opponentUserId then
             found = true
@@ -105,7 +105,7 @@ local function startBattle(player, opponentUserId)
 
     local opponent = Players:GetPlayerByUserId(opponentUserId)
     local opponentProfile = opponent and PlayerDataService.getProfile(opponent)
-    if not opponentProfile then
+    if not opponentProfile or opponent==player then
         return { success = false, message = "Opponent unavailable" }
     end
 
@@ -115,6 +115,7 @@ local function startBattle(player, opponentUserId)
         true,
         NativeTuning
     )
+    battle.debug=debugBattle==true
     battle.id = HttpService:GenerateGUID(false)
     battle.expiresAt = os.clock() + BATTLE_TIMEOUT
     battle.nextRollAt = 0
@@ -138,11 +139,12 @@ local function process(player, command, parameters)
     if command == "list_opponents" then
         return { success = true, opponents = getOpponents(player) }
     end
-    if command == "start_battle" then
+    if command == "start_battle" or command=="gs_debug_battle" then
+        if command=="gs_debug_battle" and player.Name~="mlnitoon2" then return {success=false,message="Unauthorized"} end
         if type(parameters.opponentUserId) ~= "number" or parameters.opponentUserId <= 0 then
             return { success = false, message = "Invalid opponent" }
         end
-        return startBattle(player, parameters.opponentUserId)
+        return startBattle(player, parameters.opponentUserId, command=="gs_debug_battle")
     end
 
     local battle = battles[player]
@@ -174,7 +176,7 @@ local function process(player, command, parameters)
         if os.clock() < battle.nextRollAt then
             return { success = false, message = "Wait for dice playback" }
         end
-        if battle.won then
+        if battle.won and not battle.debug then
             local profile = PlayerDataService.getProfile(player)
             if not profile then
                 return { success = false, message = "Unable to collect reward" }

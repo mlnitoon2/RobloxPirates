@@ -220,6 +220,7 @@ function PlayerDataService.commitBattleRound(
         if not accepted then
             return false, 0
         end
+        if changed then Rules.updateDaring(updatedProfile,catalogue,os.time()) end
         if changed and not PlayerState.Set(player, "Pirates", updatedProfile) then
             return false, 0
         end

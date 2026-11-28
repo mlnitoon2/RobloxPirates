@@ -188,3 +188,25 @@ assert(data.settings.music == 42 and data.settings.sfx == 15)
 assert(not Rules.apply(data, c, "gs_settings", { music = 101, sfx = 15 }, 300))
 assert(not Rules.apply(data, c, "daring_advance", {}, 300))
 print("Water placement, settings and safe water daring rules passed")
+
+-- Daring only accrues while eligible and pays a level reward once.
+data.daring_level=0
+data.daring_remaining=60
+data.daring_paused=true
+data.world.safe=false
+Rules.updateDaring(data,c,400)
+assert(data.daring_finish==460 and not data.daring_paused)
+data.world.safe=true
+Rules.updateDaring(data,c,420)
+assert(data.daring_remaining==40 and data.daring_paused)
+Rules.updateDaring(data,c,500)
+assert(data.daring_remaining==40)
+data.world.safe=false
+Rules.updateDaring(data,c,500)
+assert(data.daring_finish==540)
+assert(not Rules.apply(data,c,"daring_advance",{},539))
+local beforeGold=data.materials["4"]
+local advanced,reward=Rules.apply(data,c,"daring_advance",{},540)
+assert(advanced and reward.gold==30 and data.materials["4"]==beforeGold+30)
+assert(not Rules.apply(data,c,"daring_advance",{},540))
+print("Daring pauses in safe water and rewards are idempotent")

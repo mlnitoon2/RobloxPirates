@@ -55,23 +55,22 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
     local shade
     local canvasRoot = parent.Parent
     local function shadeDialog()
-        if shade then
-            shade:Destroy()
-        end
-        local w = canvasRoot:GetAttribute("ViewportWidth") or 640
-        local h = canvasRoot:GetAttribute("ViewportHeight") or 400
-        shade = frame(
-            root,
-            "FullViewportShade",
-            w + 2,
-            h + 2,
-            (640 - w) / 2 - 1,
-            (400 - h) / 2 - 1,
-            359
-        )
-        shade.BackgroundColor3 = Color3.new(0, 0, 0)
-        shade.BackgroundTransparency = 0.48
+        if shade then shade:Destroy() end
+        -- A sibling of the logical canvas: not affected by UIScale or its
+        -- aspect ratio. This covers the actual screen on every resize.
+        shade=Instance.new("Frame")
+        shade.Name="MapFullViewportShade"
+        shade.BackgroundColor3=Color3.new(0,0,0)
+        shade.BackgroundTransparency=.48
+        shade.BorderSizePixel=0
+        shade.Size=UDim2.fromScale(1,1)
+        shade.ZIndex=359
+        shade.Active=true
+        shade.Parent=canvasRoot.Parent
     end
+    root.Destroying:Connect(function()
+        if shade then shade:Destroy();shade=nil end
+    end)
     local viewportConnections = {}
     local animations = {}
     local sonar = {}
@@ -152,6 +151,7 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
         local shade = Menu.child(backing, "Sprite")
         shade.props =
             { spriteName = "gfx/menu/menu_overlay", width = 640, height = 400, visible = 0 }
+        shade.children={}
         table.insert(definition.children, backing)
         local bg = Menu.copy(Menu.child(source, "bg"))
         Menu.setSize(bg, 672, 100)
@@ -381,65 +381,43 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
         end
         local ownX, ownY = (world.x + 100) / 200 * w, (world.y + 100) / 200 * h
         mapMarker(map, world.safe and "map_raft_safe" or "map_raft", ownX, ownY)
-        -- Always follow the local marker. Original map_9slice has 8px borders.
-        local pw, ph = 104, 38
-        local px = math.clamp(ownX + 12, 2, w - pw - 2)
-        if ownX + 12 + pw > w then
-            px = math.max(2, ownX - pw - 12)
-        end
-        local py = math.clamp(ownY - 27, 2, h - ph - 2)
-        local ownMenu = frame(map, "RaftStatus", pw, ph, px, py, 260)
-        local panelCell = resources:raw("gfx/menu/map_9slice.png")
-        if panelCell and resources:image(panelCell.image) ~= "" then
-            Hydra.NineSlice.new(
-                ownMenu,
-                resources,
-                panelCell,
-                { left = 8, right = 8, top = 8, bottom = 8 },
-                pw,
-                ph,
-                260
-            )
-        else
-            Hydra.NineSlice.new(
-                ownMenu,
-                resources,
-                resources:raw("gfx/menu/popup_bg.png"),
-                { left = 8, right = 8, top = 8, bottom = 8 },
-                pw,
-                ph,
-                260
-            )
-        end
-        local bp, maxBP = 0, 0
-        for _, raft in profile.data.rafts do
-            bp += raft.current_bp
-            local def = catalogue.objects[raft.raft_id]
-            maxBP += def and def.bp or raft.current_bp
-            for _, part in raft.components do
-                bp += part.current_bp
-                local partDef = catalogue.objects[part.component_id]
-                maxBP += partDef and partDef.bp or part.current_bp
+        -- ARM MapView::updatePlayerInfo @ 0x4468d8 formats current BP as
+        -- "%i %s". setPlayerPosition @ 0x448c64 places three lines to the
+        -- marker's right (or flips to the left near the screen boundary).
+        local bp=0
+        for _,raft in profile.data.rafts do
+            if raft.state~=2 then
+                bp+=raft.current_bp
+                for _,part in raft.components do if part.state~=2 then bp+=part.current_bp end end
             end
         end
-        local font = resources.data.fonts.blue_highway or resources.data.fonts.rp_font_title
-        local label = Hydra.BitmapFont.new(ownMenu, resources, font)
-        label:draw(
-            profile.data.display_name .. "\n" .. tostring(bp) .. "/" .. tostring(maxBP) .. " BP",
-            pw,
-            ph,
-            0.65,
-            true,
-            true,
-            "CENTER",
-            Color3.new(1, 1, 1),
-            265,
-            1,
-            true
-        )
-        -- Consume marker clicks without requesting a move.
-        touch(ownMenu, "StatusTouch", pw, ph, 0, 0, 270, function() end)
-        touch(map, "OwnRaft", 28, 28, ownX - 14, ownY - 14, 255, function() end)
+        local font=resources.data.fonts.blue_highway or resources.data.fonts.rp_font_title
+        local scaleText=10/math.max(1,font.height)
+        local lines={profile.data.display_name,tostring(bp).." BP",world.safe and "Safe Waters" or "Pirate Waters"}
+        local contentWidth,lineHeight=0,0
+        for _,line in lines do
+            local tw,th=Hydra.BitmapFont.measure(font,line,0,0,scaleText,false,false)
+            contentWidth=math.max(contentWidth,tw)
+            lineHeight=math.max(lineHeight,th)
+        end
+        local pw=math.ceil(contentWidth)+16
+        local ph=math.ceil(lineHeight*3)+16
+        local px=ownX+15
+        if px+pw>w then px=ownX-pw-15 end
+        local py=ownY-7.5
+        px,py=math.clamp(px,0,math.max(0,w-pw)),math.clamp(py,0,math.max(0,h-ph))
+        local ownMenu=frame(map,"RaftStatus",pw,ph,px,py,260)
+        local panelCell=resources:raw("gfx/menu/map_9slice.png")
+        if not panelCell or resources:image(panelCell.image)=="" then panelCell=resources:raw("gfx/menu/popup_bg.png") end
+        Hydra.NineSlice.new(ownMenu,resources,panelCell,{left=8,right=8,top=8,bottom=8},pw,ph,260)
+        for i,line in lines do
+            local label=Hydra.BitmapFont.new(ownMenu,resources,font)
+            label.root.Position=UDim2.fromOffset(8,8+(i-1)*lineHeight)
+            label.root.Size=UDim2.fromOffset(pw-16,lineHeight)
+            label:draw(line,pw-16,lineHeight,scaleText,false,false,"LEFT",Color3.new(1,1,1),265,1,true)
+        end
+        touch(ownMenu,"StatusTouch",pw,ph,0,0,270,function() end)
+        touch(map,"OwnRaft",28,28,ownX-14,ownY-14,255,function() end)
         if context then
             local bar =
                 context:GetComponent("piratemapMenuTopElement/MapActionsIcon", "SpriteBarFG")
