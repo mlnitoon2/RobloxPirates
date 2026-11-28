@@ -25,8 +25,13 @@ function BattleSettlement.apply(profile, matchId, round, changes, gold, now, mat
                 break
             end
         end
-        if not target or type(change.bp) ~= "number" or change.bp % 1 ~= 0
-            or change.bp < 0 or change.bp > target.current_bp then
+        if
+            not target
+            or type(change.bp) ~= "number"
+            or change.bp % 1 ~= 0
+            or change.bp < 0
+            or change.bp > target.current_bp
+        then
             return false, false, 0
         end
         table.insert(updates, { target = target, change = change })

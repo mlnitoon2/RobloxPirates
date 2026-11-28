@@ -313,7 +313,12 @@ function AEAnim:play(loop)
                 if self.finished then
                     self.finished(comp.name)
                 end
-                if not self.destroyed and self.comp == comp and not self.playing and #self.queue > 0 then
+                if
+                    not self.destroyed
+                    and self.comp == comp
+                    and not self.playing
+                    and #self.queue > 0
+                then
                     self:setAnimation(table.remove(self.queue, 1))
                     self:play()
                 end
