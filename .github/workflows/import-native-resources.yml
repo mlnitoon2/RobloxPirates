@@ -16,6 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+          fetch-depth: 0
       - uses: actions/checkout@v4
         with:
           repository: mlnitoon2/RaftPirates
@@ -32,5 +33,9 @@ jobs:
           git add src/Generated/NativeResources src/Generated/native-resource-report.json
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "assets: import native animation, menu, atlas and PSI definitions"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 3
+          done
+          exit 1

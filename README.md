@@ -1,8 +1,8 @@
 # Raft Pirates — Roblox port
 
-![Estimated client progress](https://img.shields.io/badge/Client_port-82%25-orange)
+![Estimated client progress](https://img.shields.io/badge/Client_port-85%25-orange)
 
-**Estimated client port progress: 82%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
+**Estimated client port progress: 85%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
 
 Raft Pirates, reconstructed for Roblox using HydraLuau. The repository remains named RobloxPirates. In-game branding retains the original Raft Pirates title. This is an in-development Roblox client and server, not a finished game.
 
@@ -34,10 +34,14 @@ Connect the plugin and press Play. HydraLuau is vendored at a recorded commit so
 - SparseGrid and 6x6 Raft component placement, removal, overlap checks and battle-point totals based on the C++ reconstruction.
 - Isometric ocean projection, pan and zoom.
 - Diving gameplay based on the reconstructed 20-second game, including gear/mine spawning, speed increases, collision, controls and local results.
-- Original atlas metadata for seven sheets and 6 menus / 4 templates; missing image IDs fall back to clearly identified debug graphics in the preview.
+- Original menu, atlas, animation and particle metadata are imported by the pinned native-resource workflow. The full original resource pack is still needed for definitions absent from the native repository and for media asset IDs.
 - Generic Menu Redux and AE playback supplied by HydraLuau, including the actual extracted diving robot tracks. Optional raft artwork rendering, parallax diving layers, sound hooks, and offline inventory/map/shop inspection panels.
 
 Pass 5 replaces preview build objects and prices with the imported private-server catalogue. Server-backed construction, purchases, world state and tutorial progression are partially implemented. Snapshot battles are now available; live two-player combat, full progression and dynamic menus remain incomplete. Shop and inventory use PlayerState-backed data when the static pack is installed. Static menu data is included but not a verified recreation. PlayerState is required for persistence; the original combat backend and complete SmartBlox responses remain unfinished.
+
+## Pass 15
+
+The original BattleDiceSlider XML gives a limit of two BP per die, capped by the native total-dice function. Client and server enforce this BP limit with eight as a provisional cap. Health meters clip the original fill texture instead of stretching it. The pinned native-resource importer converts available original menus, templates, atlases, animations and PSI metadata into Luau modules; it retries concurrent branch updates without force-pushing. Hydra now supports pointer drag coordinates, effect intervals, particle path modes, sprite masks and centered particle drawing. No developer products were added.
 
 ## Pass 14
 

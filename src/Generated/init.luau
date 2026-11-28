@@ -31,7 +31,7 @@ return {
         -- Group enumeration is used by RaftRenderer when selecting animations.
         local group=table.clone(first)
         for name,comp in second do if group[name]==nil then group[name]=comp end end
-        return overlay(group,second)
+        return group
     end),
     particles=overlay(optional("particles"),imported.particles or {}),
     nineSlices=overlay(optional("nineSlices"),imported.nineSlices or {}),

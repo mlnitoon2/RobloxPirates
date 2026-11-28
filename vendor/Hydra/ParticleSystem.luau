@@ -127,6 +127,9 @@ function ParticleSystem:setLifetimeScale(scale)
 end
 
 function ParticleSystem:setVisible(visible)
+    if self.visible == visible then
+        return
+    end
     self.visible = visible
     for _, particle in self.particles do
         self:drawParticle(particle)

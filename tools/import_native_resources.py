@@ -228,7 +228,15 @@ end
 """
     prefix = "local folder=script.Parent." + folder.name + "\nlocal index=" + lua(index) + "\n"
     if name == "animations":
-        body += "local result={}\nfor path,entries in index do result[path]=load(entries) end\nreturn result\n"
+        body += """return setmetatable({}, {__index=function(t,path)
+    local entries=index[path]
+    if not entries then return nil end
+    local group={}
+    for name,module in entries do group[name]=require(folder[module]) end
+    rawset(t,path,group)
+    return group
+end})
+"""
     else:
         body += "return load(index)\n"
     (output / (name + ".luau")).write_text(prefix + body, encoding="utf-8")
@@ -260,6 +268,16 @@ def convert(assets, output):
                         cells[a["n"]] = dict(x=x, y=y, w=w, h=h, ox=int(a.get("oX", 0)), oy=int(a.get("oY", 0)), ow=int(a.get("oW", w)), oh=int(a.get("oH", h)))
                     sections["atlases"][key] = dict(image=image, cells=cells)
                     counts["atlas_cells"] += len(cells)
+            elif path.suffix.lower() == ".png":
+                header = path.read_bytes()[:24]
+                if header.startswith(b"\x89PNG\r\n\x1a\n"):
+                    w, h = struct.unpack_from(">II", header, 16)
+                    sections["images"].setdefault(key, dict(w=w, h=h))
+            elif path.suffix.lower() == ".pvr":
+                header = path.read_bytes()[:52]
+                if len(header) == 52 and header[44:48] == b"PVR!":
+                    h, w = struct.unpack_from("<II", header, 4)
+                    sections["images"].setdefault(key, dict(w=w, h=h))
             elif path.suffix == ".psi":
                 sections["particles"][key] = particle(path.read_bytes())
             elif path.suffix == ".bin" and key.startswith("xml_bin/"):

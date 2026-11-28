@@ -45,6 +45,10 @@ function Variable:GetFloat()
 end
 
 function Variable:GetInt()
-    return math.floor(self:GetFloat())
+    return math.modf(self:GetFloat())
+end
+
+function Variable:IsSet()
+    return self.value ~= nil
 end
 return Variable
