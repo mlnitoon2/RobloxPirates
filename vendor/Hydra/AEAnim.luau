@@ -192,11 +192,13 @@ function AEAnim:updateEffects(effects, dt)
         local startTime, endTime = l.start or 0, l.endTime or -1
         local active =
             EffectClock.particle(e.time, startTime, endTime, self.visible and e.opacity > 0)
-        if state.lastTime and e.time < state.lastTime then
-            state.active = false
+        local wrapped = state.lastTime and e.time < state.lastTime
+        if wrapped then
             state.fired = false
-            if state.particle then
-                state.particle:stop(true)
+            -- A timeline loop is not a particle reset. Continuous emitters
+            -- keep emitting; finite emitters can retrigger without clearing tails.
+            if state.particle and state.particle.info.lifetime ~= -1 then
+                state.active = false
             end
         end
         state.lastTime = e.time
@@ -236,7 +238,7 @@ function AEAnim:updateEffects(effects, dt)
                 state.particle.z = self.z
                 state.particle:setVisible(self.visible)
                 state.particle.color = self.tint
-                state.particle.alpha = self.alpha * e.opacity / 100
+                if active then state.particle.alpha = self.alpha * e.opacity / 100 end
                 state.particle:setPosition(pos, false)
                 state.particle:tick(dt)
             end

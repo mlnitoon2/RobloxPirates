@@ -42,6 +42,7 @@ end
 
 function ParticleSystem:fire()
     self.age = self.info.lifetime == -1 and -1 or 0
+    self.ticks = 0
 end
 
 function ParticleSystem:fireAt(p)
@@ -201,7 +202,7 @@ function ParticleSystem:drawParticle(p)
         return
     end
     local i = self.info
-    local u = p.age / p.lifetime
+    local u = math.clamp(p.age / (p.lifetime * self.lifetimeScale), 0, 1)
     local size = (p.size + (i.sizeEnd - p.size) * u) * self.scale
     if size <= 0 or size ~= size then
         p.sprite.gui.Visible = false

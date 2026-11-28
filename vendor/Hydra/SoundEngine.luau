@@ -9,14 +9,14 @@ local recentClicks = {}
 -- Original assets have very different recorded loudness. Compensate
 -- quiet cues before applying the player's saved SFX channel volume.
 local cueGain = {
-    ["dice_roll.wav"] = 7,
-    ["dice_bell_temp.wav"] = 5,
-    ["menu_button_down.wav"] = 4,
-    ["pain_sprinkler_hiss_01.wav"] = 4,
-    ["diving_game_swim.wav"] = 3,
-    ["explosion_02.wav"] = 1.8,
-    ["explosion_01.wav"] = 2,
-    ["sound152_robot_grunt.wav"] = 2.5,
+    ["dice_roll.wav"] = 9,
+    ["dice_bell_temp.wav"] = 7,
+    ["menu_button_down.wav"] = 6,
+    ["pain_sprinkler_hiss_01.wav"] = 6,
+    ["diving_game_swim.wav"] = 4.5,
+    ["explosion_02.wav"] = 2.5,
+    ["explosion_01.wav"] = 2.8,
+    ["sound152_robot_grunt.wav"] = 4,
 }
 
 local function resourceGain(path)
@@ -24,7 +24,7 @@ local function resourceGain(path)
     if lower:find("audio/music/", 1, true) then
         return 1
     end
-    return cueGain[lower:match("[^/]+$")] or 3.5
+    return cueGain[lower:match("[^/]+$")] or 5
 end
 local Debris = game:GetService("Debris")
 

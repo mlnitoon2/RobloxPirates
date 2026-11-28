@@ -738,7 +738,8 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
         title.Visible = (b.phase == "Over" and b.animationRemaining <= 0) or b.phase == "Desynced"
         local waiting = gameClient.liveBattle
             and (b.pending == "gs_battle_attack" or b.pending == "gs_battle_defend")
-        info.Visible = b.message ~= "" or waiting
+        local autoWaiting = b.autoAttack and b.autoWait > 0 and b.animationRemaining <= 0 and b.phase == "Fighting" and not waiting
+        info.Visible = b.message ~= "" or waiting or autoWaiting
         if divider then
             divider.gui.Visible = b.phase == "Fighting"
                 or (b.phase == "Over" and b.animationRemaining > 0)
@@ -777,7 +778,8 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             intro:Destroy()
             intro = nil
         end
-        info.Text = waiting and "Waiting for the other pirate to roll..."
+        info.Text = autoWaiting and string.format("Next auto roll in %.1fs", b.autoWait)
+            or waiting and "Waiting for the other pirate to roll..."
             or b.message ~= "" and b.message
             or string.format(
                 "%s: %d BP  |  %s: %d BP",

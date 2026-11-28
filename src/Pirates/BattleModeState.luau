@@ -19,6 +19,7 @@ function Battle:reset()
     self.needReady = false
     self.rolls = {}
     self.animationRemaining = 0
+    self.autoWait = 0
     self.opponentTime = 0
     self.pendingSwap = nil
     self.waitingRetaliation = false
@@ -152,6 +153,7 @@ function Battle:nextAutoAction(maximum)
         or self.phase ~= "Fighting"
         or self.pending
         or self.animationRemaining > 0
+        or self.autoWait > 0
     then
         return nil
     end
@@ -203,7 +205,9 @@ function Battle:swapStance()
 end
 
 function Battle:tick(dt)
-    self.animationRemaining = math.max(0, self.animationRemaining - math.max(0, dt))
+    local elapsed = math.max(0, dt)
+    self.autoWait = math.max(0, self.autoWait - math.max(0, elapsed-self.animationRemaining))
+    self.animationRemaining = math.max(0, self.animationRemaining - elapsed)
     if self.pendingSwap and not self.pending and self.animationRemaining == 0 then
         self:swapStance()
     end
@@ -333,6 +337,7 @@ function Battle:handle(command, p)
         self.resultAttacker = self.attacker
         self.resultSequence += 1
         self.animationRemaining = #self.rolls > 0 and 2.5 or 0
+        self.autoWait = 1.75
         self.sync += 1
         self.needReady = true
     elseif
