@@ -16,7 +16,7 @@ function DiveView.open(root, canvas, resources, onClose)
     local panel = Widgets.frame(layer, "Water", 219, 29, 202, 248, Color3.fromRGB(20, 87, 117), 201)
     panel.ClipsDescendants = true
     local sound = Hydra.SoundEngine.new(resources)
-    local swim=sound:play("audio/sfx/diving_game_swim.wav",true,.35)
+    local swim = sound:play("audio/sfx/diving_game_swim.wav", true, 0.35)
     local sprites = {}
     local anim
     local lastGears = 0
@@ -326,7 +326,10 @@ function DiveView.open(root, canvas, resources, onClose)
             end
             if sim.finished and not ended then
                 ended = true
-                if swim then sound:stop(swim);swim=nil end
+                if swim then
+                    sound:stop(swim)
+                    swim = nil
+                end
                 sound:play("audio/sfx/diving_game_end.wav")
             end
             robotFallback.Position = UDim2.fromOffset(sim.x - 219 - 32, sim.y - 29 - 20)

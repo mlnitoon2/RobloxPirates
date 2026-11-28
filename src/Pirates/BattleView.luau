@@ -82,8 +82,8 @@ end
 
 function BattleView.open(parent, resources, gameClient, catalogue, onClose)
     local b = gameClient.battle
-    local sfx=Hydra.SoundEngine.new(resources)
-    local lastAudioPhase,lastAudioSequence=nil,0
+    local sfx = Hydra.SoundEngine.new(resources)
+    local lastAudioPhase, lastAudioSequence = nil, 0
     local function diceLimit()
         local cap = b.attacker and NativeTuning.BATTLE_MAX_ATTACK_DICE
             or NativeTuning.BATTLE_MAX_DEFEND_DICE
@@ -125,9 +125,9 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
     local lastPlacementState
     local title = Widgets.text(frame, "Heading", "", 180, 5, 280, 34, 345)
     local info = Widgets.text(frame, "Info", "", 0, 39, 640, 28, 240)
-    local meterRoot=Widgets.frame(frame,"Meters",0,32,640,54,nil,240)
-    local ownMeter=makeMeter(meterRoot,resources,5,"green")
-    local enemyMeter=makeMeter(meterRoot,resources,488,"red")
+    local meterRoot = Widgets.frame(frame, "Meters", 0, 32, 640, 54, nil, 240)
+    local ownMeter = makeMeter(meterRoot, resources, 5, "green")
+    local enemyMeter = makeMeter(meterRoot, resources, 488, "red")
     local ownScene = BattleRafts.new(frame, resources, catalogue, 153)
     local enemyScene = BattleRafts.new(frame, resources, catalogue, 487)
     local lastSceneKey = ""
@@ -213,7 +213,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
     end
     local function rebuild()
         controls:ClearAllChildren()
-        stageHint=nil
+        stageHint = nil
         if placementView then
             placementView:destroy()
             placementView = nil
@@ -265,11 +265,23 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
         elseif b.phase == "Positioning" and b.animationRemaining > 0 then
             Widgets.text(controls, "Playback", "Resolving battle...", 0, 25, 640, 50, 240)
         elseif b.phase == "Positioning" and b.attacker and not b.positioned then
-            stageHint=Widgets.text(controls,"StageHint","Drag your green fleet beside the red fleet, then confirm.",20,83,600,24,340)
+            stageHint = Widgets.text(
+                controls,
+                "StageHint",
+                "Drag your green fleet beside the red fleet, then confirm.",
+                20,
+                83,
+                600,
+                24,
+                340
+            )
             local valid = false
             local function refresh()
                 valid = placementView:show(gameClient.player, gameClient.opponent, x, y)
-                if stageHint then stageHint.Text=valid and "Fleets are touching. Confirm to choose a raft." or "Drag the green fleet until it touches the red fleet." end
+                if stageHint then
+                    stageHint.Text = valid and "Fleets are touching. Confirm to choose a raft."
+                        or "Drag the green fleet until it touches the red fleet."
+                end
                 if battleMenus.positioning then
                     battleMenus:setPlacementState(valid and 0 or 3)
                 end
@@ -307,18 +319,40 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
         elseif b.phase == "Positioning" then
             local own, enemy = ids(gameClient.player), ids(gameClient.opponent)
             local ownId, enemyId
-            if b.attackPosition then x,y=b.attackPosition.x,b.attackPosition.y end
-            stageHint=Widgets.text(controls,"StageHint","Tap a green raft, then a red raft.",20,83,600,24,340)
-            for _,a in gameClient.player.rafts do
-                if a.state~=0 then continue end
-                for _,e in gameClient.opponent.rafts do
-                    if e.state==0 and math.abs(a.x+x-e.x)+math.abs(a.y+y-e.y)==1 then ownId,enemyId=a.id,e.id;break end
+            if b.attackPosition then
+                x, y = b.attackPosition.x, b.attackPosition.y
+            end
+            stageHint = Widgets.text(
+                controls,
+                "StageHint",
+                "Tap a green raft, then a red raft.",
+                20,
+                83,
+                600,
+                24,
+                340
+            )
+            for _, a in gameClient.player.rafts do
+                if a.state ~= 0 then
+                    continue
                 end
-                if ownId then break end
+                for _, e in gameClient.opponent.rafts do
+                    if e.state == 0 and math.abs(a.x + x - e.x) + math.abs(a.y + y - e.y) == 1 then
+                        ownId, enemyId = a.id, e.id
+                        break
+                    end
+                end
+                if ownId then
+                    break
+                end
             end
             local function refresh()
                 placementView:show(gameClient.player, gameClient.opponent, x, y, ownId, enemyId)
-                stageHint.Text=ownId and enemyId and "Confirm selected rafts to fight, or tap to change." or ownId and "Tap a red raft to defend against." or "Tap a green raft to attack with."
+                stageHint.Text = ownId
+                        and enemyId
+                        and "Confirm selected rafts to fight, or tap to change."
+                    or ownId and "Tap a red raft to defend against."
+                    or "Tap a green raft to attack with."
                 if battleMenus.positioning then
                     battleMenus:setPlacementState(ownId and 2 or 1)
                 end
@@ -467,7 +501,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                     end, "btn_long_red")
                 end
             end
-        elseif b.phase == "Over" and b.animationRemaining<=0 then
+        elseif b.phase == "Over" and b.animationRemaining <= 0 then
             button("Plunder", "Continue", 210, 55, 220, function()
                 if b.animationRemaining == 0 then
                     b:plunder()
@@ -505,15 +539,21 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
         end
     end
     connection = RunService.PreRender:Connect(function(dt)
-        if b.phase~=lastAudioPhase then
-            lastAudioPhase=b.phase
-            if b.phase=="Encounter" then sfx:play("audio/sfx/curtain.wav") end
+        if b.phase ~= lastAudioPhase then
+            lastAudioPhase = b.phase
+            if b.phase == "Encounter" then
+                sfx:play("audio/sfx/curtain.wav")
+            end
         end
-        if b.resultSequence>lastAudioSequence then
-            lastAudioSequence=b.resultSequence
+        if b.resultSequence > lastAudioSequence then
+            lastAudioSequence = b.resultSequence
             sfx:play("audio/sfx/dice_roll.wav")
-            local sequence=b.resultSequence
-            task.delay(1.1,function() if not closed and b.resultSequence==sequence then sfx:play("audio/sfx/dice_bell_temp.wav") end end)
+            local sequence = b.resultSequence
+            task.delay(1.1, function()
+                if not closed and b.resultSequence == sequence then
+                    sfx:play("audio/sfx/dice_bell_temp.wav")
+                end
+            end)
         end
         ownScene:tickDamage(dt)
         enemyScene:tickDamage(dt)
@@ -557,12 +597,17 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
         end
         if b.phase == "Over" and b.animationRemaining <= 0 and not triedResult then
             triedResult = true
-            sfx:play(b.lastResult and b.lastResult.winner and "audio/sfx/crowd_yay.wav" or "audio/sfx/curtain.wav")
+            sfx:play(
+                b.lastResult and b.lastResult.winner and "audio/sfx/crowd_yay.wav"
+                    or "audio/sfx/curtain.wav"
+            )
             if battleMenus:showResult() then
                 controls.Visible = false
             end
         end
-        if b.phase=="Over" and b.animationRemaining>0 then title.Visible=false end
+        if b.phase == "Over" and b.animationRemaining > 0 then
+            title.Visible = false
+        end
         if b.phase == "Over" and b.lastResult and b.lastResult.winner ~= nil then
             title.Text = b.lastResult.draw and "Draw"
                 or (b.lastResult.winner and "Victory" or "Defeat")
@@ -582,10 +627,11 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
         local enemy = gameClient.opponent
         ownMeter(gameClient.player:currentBP(), gameClient.player.playerName)
         enemyMeter(enemy and enemy:currentBP() or 0, enemy and enemy.playerName)
-        title.Visible = (b.phase == "Over" and b.animationRemaining<=0) or b.phase == "Desynced"
+        title.Visible = (b.phase == "Over" and b.animationRemaining <= 0) or b.phase == "Desynced"
         info.Visible = b.message ~= ""
         if divider then
-            divider.gui.Visible = b.phase == "Fighting" or (b.phase == "Over" and b.animationRemaining>0)
+            divider.gui.Visible = b.phase == "Fighting"
+                or (b.phase == "Over" and b.animationRemaining > 0)
         end
         if b.phase == "Fighting" and enemy and not introShown then
             introShown = true

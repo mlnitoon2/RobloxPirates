@@ -363,18 +363,15 @@ local function botFleet(zone, tier, rng)
                             occupied[(px + cell[1]) .. ":" .. (py + cell[2])] = true
                         end
                         nextId += 1
-                        table.insert(
-                            raft.components,
-                            {
-                                user_raft_component_id = nextId,
-                                component_id = weapon,
-                                pos_x = px,
-                                pos_y = py,
-                                current_bp = def.bp,
-                                state = 0,
-                                flipped = 0,
-                            }
-                        )
+                        table.insert(raft.components, {
+                            user_raft_component_id = nextId,
+                            component_id = weapon,
+                            pos_x = px,
+                            pos_y = py,
+                            current_bp = def.bp,
+                            state = 0,
+                            flipped = 0,
+                        })
                         placed = true
                         break
                     end

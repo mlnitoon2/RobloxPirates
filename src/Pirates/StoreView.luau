@@ -292,12 +292,12 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
             return
         end
         if not success then
-            show(activeTab,true)
+            show(activeTab, true)
             status.Text = message
             warn("Purchase:", message)
         elseif result and result.materials and next(result.materials) then
-            details.Visible=false
-            scroll.Visible=false
+            details.Visible = false
+            scroll.Visible = false
             local reward = backing(frame, resources, "CollectedMaterials", 112, 90, 416, 210, 390)
             bodyText(reward, resources, "Title", "Materials collected", 0, 8, 416, 34, 400, 1, true)
             local keys = {}
