@@ -505,15 +505,33 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
                     ) .. "s" or ""))
                 or tostring(seconds) .. "s"
             if entry.owned then
-                actionLabel = affordable and ("Build It - " .. duration) or "Not enough materials"
-                action = affordable
-                        and function()
-                            if definition then
-                                onSelect(definition)
-                                close()
-                            end
+                if affordable then
+                    actionLabel="Build It - "..duration
+                    action=function() if definition then onSelect(definition);close() end end
+                else
+                    local goldRequired=0
+                    local missingNonGold=0
+                    for _,requirement in requirements do
+                        if requirement.id==4 then goldRequired+=requirement.amount
+                        else
+                            local mat=catalogue.materials[requirement.id]
+                            missingNonGold+=math.max(0,requirement.amount-requirement.balance)*(mat and mat.gold_cost or 0)
                         end
-                    or nil
+                    end
+                    actionLabel=missingNonGold>0 and ((confirming and "Confirm " or "Materials ")..missingNonGold.." gold") or "Not enough gold"
+                    if missingNonGold>0 and (profile.data.materials["4"] or 0)>=missingNonGold+goldRequired then
+                        action=function()
+                            if busy then return end
+                            if not confirming then confirming=true;refreshDetails();return end
+                            busy=true
+                            local ok,message=profile:request("gs_buy_build_materials",{blueprint_id=blueprint.blueprint_id})
+                            busy=false
+                            if closed then return end
+                            confirming=false
+                            if ok then show(activeTab,true) else status.Text=message end
+                        end
+                    end
+                end
             elseif entry.locked then
                 actionLabel = "Unlocks in zone " .. blueprint.purchasable_at_zone
             elseif entry.storeItem then
@@ -572,7 +590,7 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
                 details,
                 resources,
                 "Action",
-                entry.blueprint and entry.owned and action and "btn_long_green" or "btn_long_blue",
+                entry.blueprint and entry.owned and action and actionLabel:sub(1,8)=="Build It" and "btn_long_green" or "btn_long_blue",
                 actionLabel,
                 entry.blueprint and 15 or 133,
                 112,
