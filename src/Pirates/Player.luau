@@ -177,7 +177,7 @@ function Player:currentBP()
         end
         sum += r.bp
         for _, p in pairs(r.components) do
-            sum += p.bp
+            if p.state~=2 then sum += p.bp end
         end
     end
     return math.clamp(sum, 0, 2147483647)

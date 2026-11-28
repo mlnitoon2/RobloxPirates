@@ -145,6 +145,26 @@ local function isWeapon(component)
         or (type(id) == "number" and id >= 6 and id <= 39 and id ~= 13 and id ~= 14 and id ~= 39)
 end
 
+-- BattleDiceSlider.xml: maxBPRisk / numBPPerDie (2), bounded by
+-- getMaxTotalDice and clamped to at least one. The native stance-specific
+-- total-dice function has not been recovered; eight is the current cap.
+local function maxDice(rafts)
+    local bp=0
+    for _,raft in rafts do
+        if raft.state~=2 then
+            bp+=math.max(0,raft.current_bp or 0)
+            for _,part in raft.components or {} do
+                if part.state~=2 then bp+=math.max(0,part.current_bp or 0) end
+            end
+        end
+    end
+    return math.clamp(math.floor(bp/2),1,8)
+end
+
+function LiveBattleRules.maxDice(match,side)
+    return maxDice(match.fleets[side].rafts)
+end
+
 function LiveBattleRules.submit(match, side, count, roll, weaponId, targetId)
     if
         match.phase ~= "fight"
@@ -153,7 +173,7 @@ function LiveBattleRules.submit(match, side, count, roll, weaponId, targetId)
         or type(count) ~= "number"
         or count % 1 ~= 0
         or count < 1
-        or count > 8
+        or count > LiveBattleRules.maxDice(match,side)
     then
         return false
     end

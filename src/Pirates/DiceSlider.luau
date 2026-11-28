@@ -9,7 +9,8 @@ local SHEET = "xml_resources/rp_menu.xml"
 local SLOT_WIDTH = 38
 local TRACK_WIDTH = 8 * SLOT_WIDTH
 
-function DiceSlider.mount(parent, resources, count, onChanged)
+function DiceSlider.mount(parent, resources, count, maximum, onChanged)
+    maximum = math.clamp(math.floor(maximum or 8), 1, 8)
     local left = (640 - TRACK_WIDTH) / 2
     local root = Widgets.frame(parent, "BattleDiceSlider", left, 29, TRACK_WIDTH, 43, nil, 250)
     local icons = {}
@@ -39,11 +40,11 @@ function DiceSlider.mount(parent, resources, count, onChanged)
         create("battle_slider_mid", 23 + (index - 1) * 37, 19, 37 / 23, 1)
     end
     create("battle_slider_right", TRACK_WIDTH - 23, 19)
-    local current = math.clamp(count, 1, 8)
+    local current = math.clamp(count, 1, maximum)
     local function redraw()
         for index, sprite in icons do
             local color = index <= current and Color3.new(1, 1, 1) or Color3.new(0.5, 0.5, 0.5)
-            sprite:pose((index - 1) * SLOT_WIDTH + 6, 0, 1, 1, 0, 1, 252, color)
+            sprite:pose((index - 1) * SLOT_WIDTH + 6, 0, 1, 1, 0, index<=maximum and 1 or 0, 252, color)
         end
         arrow:pose((current - 0.5) * SLOT_WIDTH - 16, 20, 1, 1, 0, 1, 253)
     end
@@ -62,7 +63,7 @@ function DiceSlider.mount(parent, resources, count, onChanged)
             return
         end
         local nextCount =
-            math.clamp(math.floor((position.X - root.AbsolutePosition.X) / width * 8) + 1, 1, 8)
+            math.clamp(math.floor((position.X - root.AbsolutePosition.X) / width * 8) + 1, 1, maximum)
         if nextCount ~= current then
             current = nextCount
             redraw()
