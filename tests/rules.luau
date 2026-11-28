@@ -383,23 +383,32 @@ local ok2, fill2 =
 assert(ok2 and fill2.added == 0)
 print("Admin fighter fill and overlap checks passed")
 
-local BossFleet=require("../src/Server/BossFleet")
-local Bosses=require("../src/StaticData/Bosses")
-local BattleRules=require("../src/Server/BattleRules")
-for _,boss in Bosses do
-    for _,whole in {false,true} do
-        local rafts=BossFleet.build(fillCatalogue,boss,whole)
-        assert(#rafts==boss.Rafts+(whole and 1 or 0))
-        local ids={}
-        for _,raft in rafts do
-            assert(raft.current_bp>0 and BattleRules.combatRaft(raft))
-            local copy=table.clone(raft)
-            copy.components={}
-            for _,part in raft.components do
+local BossFleet = require("../src/Server/BossFleet")
+local Bosses = require("../src/StaticData/Bosses")
+local BattleRules = require("../src/Server/BattleRules")
+for _, boss in Bosses do
+    for _, whole in { false, true } do
+        local rafts = BossFleet.build(fillCatalogue, boss, whole)
+        assert(#rafts == boss.Rafts + (whole and 1 or 0))
+        local ids = {}
+        for _, raft in rafts do
+            assert(raft.current_bp > 0 and BattleRules.combatRaft(raft))
+            local copy = table.clone(raft)
+            copy.components = {}
+            for _, part in raft.components do
                 assert(not ids[part.user_raft_component_id])
-                ids[part.user_raft_component_id]=true
-                assert(Rules.canPlace(fillCatalogue,copy,part.component_id,part.pos_x,part.pos_y,part.flipped==1))
-                table.insert(copy.components,part)
+                ids[part.user_raft_component_id] = true
+                assert(
+                    Rules.canPlace(
+                        fillCatalogue,
+                        copy,
+                        part.component_id,
+                        part.pos_x,
+                        part.pos_y,
+                        part.flipped == 1
+                    )
+                )
+                table.insert(copy.components, part)
             end
         end
     end

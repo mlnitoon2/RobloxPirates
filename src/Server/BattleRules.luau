@@ -88,14 +88,11 @@ end
 
 function BattleRules.startPackets(battle)
     return {
-        packet(
-            "gs_start_battle",
-            {
-                attacker = battle.attacker,
-                whole_fleet = battle.whole == true,
-                boss = battle.boss == true,
-            }
-        ),
+        packet("gs_start_battle", {
+            attacker = battle.attacker,
+            whole_fleet = battle.whole == true,
+            boss = battle.boss == true,
+        }),
         packet(
             "gs_opponent",
             { player_object = { display_name = battle.opponentName, rafts = battle.opponentRafts } }

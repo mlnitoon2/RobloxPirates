@@ -119,43 +119,43 @@ function FleetView:draw(ocean, grid, placing)
         local artwork, covered = renderer:draw(r, ocean)
         points += r:GetBattlePoints()
         if not artwork then
-        local size = ocean.unit * ocean.zoom
-        for y = 0, 5 do
-            for x = 0, 5 do
-                local pos = Vector2.new(x, y)
-                local partId = r.grid:getObjectAt(pos)
-                -- The original raft_grid and raft_topgrid already show
-                -- all 36 cells. Never draw the extra square debug grid over them.
-                do
-                    local key = id .. ":" .. x .. ":" .. y
-                    seen[key] = true
-                    local cell = self.debug[key]
-                    if not cell then
-                        cell = Widgets.frame(
-                            self.parent,
-                            "GridCell",
-                            0,
-                            0,
-                            20,
-                            20,
-                            Color3.fromRGB(115, 81, 50),
-                            10
-                        )
-                        cell.AnchorPoint = Vector2.new(0.5, 0.5)
-                        cell.Rotation = 45
-                        self.debug[key] = cell
+            local size = ocean.unit * ocean.zoom
+            for y = 0, 5 do
+                for x = 0, 5 do
+                    local pos = Vector2.new(x, y)
+                    local partId = r.grid:getObjectAt(pos)
+                    -- The original raft_grid and raft_topgrid already show
+                    -- all 36 cells. Never draw the extra square debug grid over them.
+                    do
+                        local key = id .. ":" .. x .. ":" .. y
+                        seen[key] = true
+                        local cell = self.debug[key]
+                        if not cell then
+                            cell = Widgets.frame(
+                                self.parent,
+                                "GridCell",
+                                0,
+                                0,
+                                20,
+                                20,
+                                Color3.fromRGB(115, 81, 50),
+                                10
+                            )
+                            cell.AnchorPoint = Vector2.new(0.5, 0.5)
+                            cell.Rotation = 45
+                            self.debug[key] = cell
+                        end
+                        local center = ocean:WorldToScreen(r.position + pos)
+                        cell.Position = UDim2.fromOffset(center.X, center.Y)
+                        cell.Size = UDim2.fromOffset(size * 0.8, size * 0.8)
+                        cell.BackgroundColor3 = partId ~= 0 and Color3.fromRGB(100, 130, 140)
+                            or Color3.fromRGB(115, 81, 50)
+                        cell.BackgroundTransparency = grid and 0.45 or 0
+                        cell.ZIndex = self.zOffset + 10 + x + y
                     end
-                    local center = ocean:WorldToScreen(r.position + pos)
-                    cell.Position = UDim2.fromOffset(center.X, center.Y)
-                    cell.Size = UDim2.fromOffset(size * 0.8, size * 0.8)
-                    cell.BackgroundColor3 = partId ~= 0 and Color3.fromRGB(100, 130, 140)
-                        or Color3.fromRGB(115, 81, 50)
-                    cell.BackgroundTransparency = grid and 0.45 or 0
-                    cell.ZIndex = self.zOffset + 10 + x + y
                 end
             end
         end
-    end
     end
     for key, cell in pairs(self.debug) do
         if not seen[key] then

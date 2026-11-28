@@ -397,10 +397,9 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
                     local sprite = Hydra.Sprite.new(map, resources)
                     sprite:setCell(cell)
                     local remaining = math.max(0, scanExpires - os.clock())
-                    local scale = pirate.boss and 30 / math.max(
-                        cell.ow or cell.w,
-                        cell.oh or cell.h
-                    ) or 1
+                    local scale = pirate.boss
+                            and 30 / math.max(cell.ow or cell.w, cell.oh or cell.h)
+                        or 1
                     sprite:pose(
                         x - 18,
                         y - 16,

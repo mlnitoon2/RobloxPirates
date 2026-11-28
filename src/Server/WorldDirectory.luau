@@ -385,7 +385,6 @@ local function botFleet(zone, tier, rng)
     return fleet
 end
 
-
 local bots = {}
 
 local function zoneBots(zone)

@@ -57,110 +57,123 @@ local function openLog(parent, resources, profile, catalogue, onClose)
     label(panel, "Title", "Quest Log", 12, 6, 220, 32, 1.1)
     local exit = Widgets.button(panel, "Close", "X", 230, 6, 34, 32, close)
     exit.ZIndex = 340
-    local claimedNow={}
+    local claimedNow = {}
     local function render()
-    if closed then return end
-    local position=list.CanvasPosition
-    list:ClearAllChildren()
-    local data = profile.data
-    local active = {}
-    if data.quest_index < 10 then
-        local q = catalogue.static.quests[data.quest_index + 1]
-        if q then
-            table.insert(active, q)
+        if closed then
+            return
         end
-    else
-        for _, q in catalogue.static.quests do
-            if
-                q.quest_type_id ~= 1
-                and q.visible
-                and not (data.quest_completed or {})[tostring(q.id)]
-                and not claimedNow[q.id]
-            then
+        local position = list.CanvasPosition
+        list:ClearAllChildren()
+        local data = profile.data
+        local active = {}
+        if data.quest_index < 10 then
+            local q = catalogue.static.quests[data.quest_index + 1]
+            if q then
                 table.insert(active, q)
             end
+        else
+            for _, q in catalogue.static.quests do
+                if
+                    q.quest_type_id ~= 1
+                    and q.visible
+                    and not (data.quest_completed or {})[tostring(q.id)]
+                    and not claimedNow[q.id]
+                then
+                    table.insert(active, q)
+                end
+            end
         end
-    end
-    table.sort(active,function(a,b)
-        local ap=(data.quest_progress or {})[tostring(a.id)] or 0
-        local bp=(data.quest_progress or {})[tostring(b.id)] or 0
-        local ar=ap>=(a.target or 1)
-        local br=bp>=(b.target or 1)
-        if ar~=br then return ar end
-        return a.id<b.id
-    end)
-    for i, q in active do
-        local card = Widgets.frame(
-            list,
-            "Quest" .. q.id,
-            0,
-            (i - 1) * 94,
-            252,
-            90,
-            Color3.fromRGB(22, 48, 49),
-            320
-        )
-        local backing = resources:raw("gfx/menu/scale_box.png")
-        if backing and resources:image(backing.image) ~= "" then
-            Hydra.NineSlice.new(
-                card,
-                resources,
-                backing,
-                { left = 6, right = 6, top = 6, bottom = 6 },
+        table.sort(active, function(a, b)
+            local ap = (data.quest_progress or {})[tostring(a.id)] or 0
+            local bp = (data.quest_progress or {})[tostring(b.id)] or 0
+            local ar = ap >= (a.target or 1)
+            local br = bp >= (b.target or 1)
+            if ar ~= br then
+                return ar
+            end
+            return a.id < b.id
+        end)
+        for i, q in active do
+            local card = Widgets.frame(
+                list,
+                "Quest" .. q.id,
+                0,
+                (i - 1) * 94,
                 252,
                 90,
-                321
+                Color3.fromRGB(22, 48, 49),
+                320
             )
-        end
-        label(card, "Name", q.name, 7, 3, 238, 22, 0.9)
-        label(card, "Description", q.description, 7, 24, 238, 35, 0.75)
-        local n = (data.quest_progress or {})[tostring(q.id)] or 0
-        label(card, "Progress", tostring(n) .. "/" .. tostring(q.target or 1), 7, 64, 65, 20, 0.8)
-        local rewards = {}
-        for id, amount in q.rewards or {} do
-            local material = catalogue.materials[tonumber(id)]
-            table.insert(
-                rewards,
-                "+" .. amount .. " " .. (material and material.name or "material")
+            local backing = resources:raw("gfx/menu/scale_box.png")
+            if backing and resources:image(backing.image) ~= "" then
+                Hydra.NineSlice.new(
+                    card,
+                    resources,
+                    backing,
+                    { left = 6, right = 6, top = 6, bottom = 6 },
+                    252,
+                    90,
+                    321
+                )
+            end
+            label(card, "Name", q.name, 7, 3, 238, 22, 0.9)
+            label(card, "Description", q.description, 7, 24, 238, 35, 0.75)
+            local n = (data.quest_progress or {})[tostring(q.id)] or 0
+            label(
+                card,
+                "Progress",
+                tostring(n) .. "/" .. tostring(q.target or 1),
+                7,
+                64,
+                65,
+                20,
+                0.8
             )
+            local rewards = {}
+            for id, amount in q.rewards or {} do
+                local material = catalogue.materials[tonumber(id)]
+                table.insert(
+                    rewards,
+                    "+" .. amount .. " " .. (material and material.name or "material")
+                )
+            end
+            label(
+                card,
+                "Reward",
+                table.concat(rewards, ", "),
+                75,
+                64,
+                (q.quest_type_id ~= 1 and n >= (q.target or 1)) and 98 or 170,
+                20,
+                0.7
+            )
+            if q.quest_type_id ~= 1 and q.quest_type_id ~= nil and n >= (q.target or 1) then
+                local claim = Widgets.button(card, "Claim", "Claim", 176, 58, 72, 30, function()
+                    local ok, message = profile:request("gs_quest_claim", { quest_id = q.id })
+                    if ok then
+                        claimedNow[q.id] = true
+                        render()
+                    else
+                        warn("Quest claim:", message)
+                    end
+                end)
+                claim.BackgroundColor3 = Color3.fromRGB(67, 133, 44)
+                claim.ZIndex = 340
+            elseif q.quest_type_id == 1 and q.event == "read" then
+                local read = Widgets.button(card, "Read", "Read", 180, 58, 68, 28, function()
+                    local ok = profile:request("gs_quest_read", { quest_id = q.id })
+                    if ok then
+                        close()
+                    end
+                end)
+                read.ZIndex = 340
+            end
         end
-        label(
-            card,
-            "Reward",
-            table.concat(rewards, ", "),
-            75,
-            64,
-            (q.quest_type_id ~= 1 and n >= (q.target or 1)) and 98 or 170,
-            20,
-            0.7
-        )
-        if q.quest_type_id ~= 1 and q.quest_type_id ~= nil and n >= (q.target or 1) then
-            local claim = Widgets.button(card, "Claim", "Claim", 176, 58, 72, 30, function()
-                local ok, message = profile:request("gs_quest_claim", { quest_id = q.id })
-                if ok then
-                    claimedNow[q.id]=true
-                    render()
-                else
-                    warn("Quest claim:", message)
-                end
-            end)
-            claim.BackgroundColor3 = Color3.fromRGB(67, 133, 44)
-            claim.ZIndex = 340
-        elseif q.quest_type_id == 1 and q.event == "read" then
-            local read = Widgets.button(card, "Read", "Read", 180, 58, 68, 28, function()
-                local ok = profile:request("gs_quest_read", { quest_id = q.id })
-                if ok then
-                    close()
-                end
-            end)
-            read.ZIndex = 340
+        if #active == 0 then
+            label(list, "Done", "All quests completed!", 8, 10, 242, 48, 1)
         end
-    end
-    if #active == 0 then
-        label(list, "Done", "All quests completed!", 8, 10, 242, 48, 1)
-    end
-    list.CanvasSize = UDim2.fromOffset(0, #active * 94)
-    list.CanvasPosition=Vector2.new(0,math.min(position.Y,math.max(0,#active*94-328)))
+        list.CanvasSize = UDim2.fromOffset(0, #active * 94)
+        list.CanvasPosition = Vector2.new(0, math.min(position.Y, math.max(0, #active * 94 - 328)))
     end
     render()
     return { close = close }
