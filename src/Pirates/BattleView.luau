@@ -811,7 +811,8 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             title.Visible = false
         end
         if b.phase == "Over" and b.lastResult and b.lastResult.winner ~= nil then
-            title.Text = b.lastResult.forfeit and "Enemy surrendered!" or b.lastResult.draw and "Draw"
+            title.Text = b.lastResult.forfeit and "Enemy surrendered!"
+                or b.lastResult.draw and "Draw"
                 or (b.lastResult.winner and "Victory" or "Defeat")
             if (b.lastResult.gold_reward or 0) > 0 then
                 title.Text ..= "  +" .. b.lastResult.gold_reward .. " gold"

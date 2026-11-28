@@ -250,8 +250,8 @@ local function process(player, command, parameters)
     end
     local accepted, packets, completion = BattleRules.apply(staged, command, parameters, function()
         return random:NextInteger(1, 6)
-    end,function()
-        return random:NextInteger(1,100)
+    end, function()
+        return random:NextInteger(1, 100)
     end)
 
     if not accepted then

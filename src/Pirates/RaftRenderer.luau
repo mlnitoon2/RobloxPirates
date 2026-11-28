@@ -81,13 +81,30 @@ function RaftRenderer:draw(raft, ocean)
     if self.enemy and raft.definition and raft.definition.id == 5 and base and raft.state ~= 2 then
         if self.enemyWoodPath == nil then
             self.enemyWoodPath = false
-            for _, path in {"gfx/rafts/enemyraft_wood.png","gfx/rafts/enemyraft_wood.pvr","gfx/rafts/raft_wood_enemy.png","gfx/rafts/enemy_raft_wood.png"} do
-                if self.resources:image(path) ~= "" then self.enemyWoodPath=path; break end
+            for _, path in
+                {
+                    "gfx/rafts/enemyraft_wood.png",
+                    "gfx/rafts/enemyraft_wood.pvr",
+                    "gfx/rafts/raft_wood_enemy.png",
+                    "gfx/rafts/enemy_raft_wood.png",
+                }
+            do
+                if self.resources:image(path) ~= "" then
+                    self.enemyWoodPath = path
+                    break
+                end
             end
             if not self.enemyWoodPath then
                 for path in self.resources.lowerIds do
-                    if path:match("enemyraft_wood%.") or path:match("enemy_raft_wood%.") or path:match("raft_wood_enemy%.") then
-                        if self.resources:image(path)~="" then self.enemyWoodPath=path; break end
+                    if
+                        path:match("enemyraft_wood%.")
+                        or path:match("enemy_raft_wood%.")
+                        or path:match("raft_wood_enemy%.")
+                    then
+                        if self.resources:image(path) ~= "" then
+                            self.enemyWoodPath = path
+                            break
+                        end
                     end
                 end
             end
@@ -96,14 +113,14 @@ function RaftRenderer:draw(raft, ocean)
             if not self.enemyWoodCell then
                 -- Standalone texture; use the regular hull's geometry, not
                 -- a potentially absent or incorrect imported crop.
-                local cell=table.clone(base)
-                cell.image=self.enemyWoodPath
-                self.enemyWoodCell=cell
+                local cell = table.clone(base)
+                cell.image = self.enemyWoodPath
+                self.enemyWoodCell = cell
             end
-            if drawCell("enemyWood",self.enemyWoodCell,origin,scale,baseZ+1,true) then
-                local gui=self.sprites.enemyWood.gui
-                gui.ImageRectOffset=Vector2.zero
-                gui.ImageRectSize=Vector2.zero
+            if drawCell("enemyWood", self.enemyWoodCell, origin, scale, baseZ + 1, true) then
+                local gui = self.sprites.enemyWood.gui
+                gui.ImageRectOffset = Vector2.zero
+                gui.ImageRectSize = Vector2.zero
             end
         end
     end
@@ -113,10 +130,13 @@ function RaftRenderer:draw(raft, ocean)
                 or "xml_resources/texture_busted_raft.xml",
             self.enemy and "enemy_busted_raft_01" or "busted_raft_01"
         )
-        if not damaged or self.resources:image(damaged.image)=="" then
-            damaged=self.resources:cell("xml_resources/texture_busted_raft.xml","busted_raft_01")
+        if not damaged or self.resources:image(damaged.image) == "" then
+            damaged = self.resources:cell("xml_resources/texture_busted_raft.xml", "busted_raft_01")
         end
-        if drawCell("damagedRaft", damaged, center, scale, baseZ + 2) and self.sprites.damagedRaft.gui.IsLoaded then
+        if
+            drawCell("damagedRaft", damaged, center, scale, baseZ + 2)
+            and self.sprites.damagedRaft.gui.IsLoaded
+        then
             if self.sprites.core then
                 self.sprites.core.gui.Visible = false
             end

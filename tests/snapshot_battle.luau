@@ -244,20 +244,20 @@ local nextBattle = BattleRules.new(
 assert(nextBattle.sync == 0)
 print("Retreat accepts stale dice sync; fresh battle starts clean")
 
-local morale=BattleRules.new(armedProfile(2,5000),armedProfile(1,4000),true,{})
-morale.bot=true
-morale.roundsFought=2
-assert(BattleRules.forfeitChance(morale)==0)
-morale.opponentRafts[1].current_bp=300
-morale.opponentRafts[1].components[1].current_bp=900
-assert(BattleRules.forfeitChance(morale)==2)
-morale.opponentRafts[1].components[1].current_bp=200
-assert(BattleRules.forfeitChance(morale)==4)
-for _,flag in {"boss","snapshot","debug"} do
-    morale[flag]=true
-    assert(BattleRules.forfeitChance(morale)==0)
-    morale[flag]=false
+local morale = BattleRules.new(armedProfile(2, 5000), armedProfile(1, 4000), true, {})
+morale.bot = true
+morale.roundsFought = 2
+assert(BattleRules.forfeitChance(morale) == 0)
+morale.opponentRafts[1].current_bp = 300
+morale.opponentRafts[1].components[1].current_bp = 900
+assert(BattleRules.forfeitChance(morale) == 2)
+morale.opponentRafts[1].components[1].current_bp = 200
+assert(BattleRules.forfeitChance(morale) == 4)
+for _, flag in { "boss", "snapshot", "debug" } do
+    morale[flag] = true
+    assert(BattleRules.forfeitChance(morale) == 0)
+    morale[flag] = false
 end
-morale.roundsFought=1
-assert(BattleRules.forfeitChance(morale)==0)
+morale.roundsFought = 1
+assert(BattleRules.forfeitChance(morale) == 0)
 print("Low-BP surrender chance and boss exclusion passed")
