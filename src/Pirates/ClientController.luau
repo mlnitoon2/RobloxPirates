@@ -75,6 +75,7 @@ function ClientController.start(ownerScript: LocalScript)
     local shownQuest
     local startDive
     local openBattle
+    local showTitle
 
     -- Build and input state
     local buildMode = "Select"
@@ -251,6 +252,8 @@ function ClientController.start(ownerScript: LocalScript)
                     warn("Raft Pirates battle:", message)
                 end
                 return success
+            end, function()
+                showTitle()
             end)
         end
         openPanel = panel
@@ -417,7 +420,7 @@ function ClientController.start(ownerScript: LocalScript)
         draw()
     end
 
-    local function showTitle()
+    showTitle = function()
         clear()
         oceanBackground()
         canvas:setModalDim(true)
@@ -599,6 +602,7 @@ function ClientController.start(ownerScript: LocalScript)
             if
                 component
                 and component.definition.id == 3
+                and not showGrid
                 and component.state == 0
                 and startDive
             then

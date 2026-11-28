@@ -22,6 +22,9 @@ src/Server/Rules.luau
 src/Server/RequestService.luau
 src/Server/PlayerDataService.luau
 src/StaticData/grid_objects.luau
+src/StaticData/quests.luau
+data/quests.json
+tools/fix_dive_texture.py
 src/Pirates/RaftRenderer.luau
 src/Pirates/FleetView.luau
 src/Pirates/DiveView.luau

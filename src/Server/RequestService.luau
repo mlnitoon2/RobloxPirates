@@ -15,6 +15,7 @@ local commandParameters = {
     gs_player = {},
     gs_settings = { music = "number", sfx = "number" },
     admin_material = { material_id = "number", amount = "number" },
+    admin_cheat = {type="string",target="string"},
     admin_blueprints = { unlock = "boolean" },
     admin_finish = {},
     admin_repair = {},

@@ -355,8 +355,7 @@ function Hud.mount(parent, resources, actions)
         setVisible(context, "SafeFlag", "Sprite", profile.world.safe)
         local meter = context:GetElement("topElement/NormalHud/DaringMeter")
         if meter then
-            local ready = not profile.world.safe
-                and (profile.daring_finish or 0) <= os.time()
+            local ready = not profile.world.safe and profile.daring_paused~=true and (profile.daring_finish or 0) <= os.time()
                 and (profile.daring_level or 0) < 100
             for _, name in { "DaringExplosion", "OpenChestGlow", "UsingLiquidCourage", "Lock" } do
                 setVisible(context, "DaringMeter", name, false)
@@ -370,7 +369,7 @@ function Hud.mount(parent, resources, actions)
                 fill("maskWidth"):SetFloat(
                     8
                         + 100
-                            * (profile.world.safe and 0 or (ready and 1 or math.clamp(
+                            * ((profile.world.safe or profile.daring_paused==true) and 0 or (ready and 1 or math.clamp(
                                 1 - remaining / 60,
                                 0,
                                 1

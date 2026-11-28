@@ -175,6 +175,29 @@ local function travel(data, c, id)
     return true
 end
 
+function Rules.updateDaring(data,c,now)
+    local locked=data.world.safe
+    local points=0
+    for _,raft in data.rafts do
+        local def=c.objects[raft.raft_id]
+        if raft.state~=0 or (def and raft.current_bp<def.battle_points) then locked=true end
+        points+=raft.current_bp
+        for _,part in raft.components do
+            local partDef=c.objects[part.component_id]
+            if part.state~=0 or (partDef and part.current_bp<partDef.battle_points) then locked=true end
+            points+=part.current_bp
+        end
+    end
+    local zone=c.zones[data.world.zone]
+    if zone and (points<(zone.zone_min_bp or 0) or points>(zone.zone_max_bp or MAX_BALANCE) or ((zone.daringLimit or 0)>0 and data.daring_level>=zone.daringLimit)) then locked=true end
+    local remaining=data.daring_remaining
+    if data.daring_paused==false then remaining=math.max(0,(data.daring_finish or now)-now)
+    elseif remaining==nil then remaining=60 end
+    data.daring_remaining=remaining
+    data.daring_paused=locked
+    data.daring_finish=locked and 0 or now+remaining
+end
+
 function Rules.initialize(data, c, now, displayName)
     data.display_name = displayName
     data.settings = data.settings or { music = 100, sfx = 100 }
@@ -182,6 +205,7 @@ function Rules.initialize(data, c, now, displayName)
         travel(data, c, 1)
     end
     regen(data.world, now)
+    Rules.updateDaring(data,c,now)
 end
 
 local function diveKey(parent, id)
@@ -244,6 +268,37 @@ function Rules.apply(data, c, cmd, p, now)
         end
         data.settings = { music = p.music, sfx = p.sfx }
         return success()
+    elseif cmd == "admin_cheat" then
+        if p.type=="get_lots_of_stuff" then
+            for id in c.materials do data.materials[tostring(id)]=99999 end
+            return success()
+        elseif p.type=="clear_quests" then
+            data.quest_index=0;data.quest_unread=true
+            return success()
+        elseif p.type=="all_blueprints" then
+            return Rules.apply(data,c,"admin_blueprints",{unlock=true},now)
+        elseif p.type=="fast_build" then
+            return Rules.apply(data,c,"admin_finish",{},now)
+        elseif p.type=="repair_all" then
+            return Rules.apply(data,c,"admin_repair",{},now)
+        elseif p.type=="loaded_dice" or p.type=="unloaded_dice" then
+            data.loaded_dice=p.type=="loaded_dice"
+            return success()
+        elseif p.type=="attack_me" then
+            -- Local development damage test, never modifies another player's data.
+            for _,raft in data.rafts do
+                if raft.state==0 then raft.current_bp=math.max(1,math.floor(raft.current_bp*.75)) end
+                for _,part in raft.components do
+                    if part.state==0 then part.current_bp=math.max(1,math.floor(part.current_bp*.75)) end
+                end
+            end
+            return success()
+        elseif p.type=="ping_sonar" then
+            return success()
+        elseif p.type=="log_out" then
+            return success()
+        end
+        return fail("Unknown cheat")
     elseif cmd == "admin_material" then
         if
             not integer(p.material_id, 1, 12)
@@ -661,6 +716,8 @@ function Rules.apply(data, c, cmd, p, now)
         end
         return success()
     elseif cmd == "daring_advance" then
+        Rules.updateDaring(data,c,now)
+        if data.daring_paused then return fail("Daring is paused") end
         if data.world.safe then
             return fail("Daring is unavailable in safe water")
         end
@@ -681,7 +738,13 @@ function Rules.apply(data, c, cmd, p, now)
         end
         data.daring_level += 1
         data.daring_finish = now + 60
-        return success()
+        data.daring_remaining=60
+        data.daring_paused=false
+        -- Original localization confirms a reward, but the server-side table
+        -- was lost. Use a modest reconstructed level-scaled gold reward.
+        local gold=math.min(25+5*data.daring_level,MAX_BALANCE-balance(data,4))
+        change(data,4,gold)
+        return success({gold=gold,level=data.daring_level})
     end
     return fail("Unsupported command")
 end

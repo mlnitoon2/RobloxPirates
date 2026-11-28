@@ -1,0 +1,642 @@
+[
+    {
+        "id": 189,
+        "name": "Welcome aboard",
+        "description": "We've reached our target destination. Build, dive or go looking for a fight.",
+        "event": "read",
+        "highlight_feature": "challenge_charter",
+        "sheet_id": "rp_tutorial_popups.xml",
+        "image_id": "tut_lg_01",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {}
+    },
+    {
+        "id": 190,
+        "name": "Your First Dive",
+        "description": "Yarr, you'll be needing materials if you want to be building. Tap your diver to start looking for salvage.",
+        "event": "dive_start",
+        "highlight_feature": "",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "2": 20,
+            "3": 10
+        }
+    },
+    {
+        "id": 191,
+        "name": "Collect salvage",
+        "description": "Tap the diving unit to collect the salvage your diver brings up.",
+        "event": "dive_collect",
+        "highlight_feature": "",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "4": 25
+        }
+    },
+    {
+        "id": 192,
+        "name": "Collect Another Blueprint",
+        "description": "Open the shop and purchase a blueprint.",
+        "event": "purchase_blueprint",
+        "highlight_feature": "main_menu_weapons",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "4": 100
+        }
+    },
+    {
+        "id": 193,
+        "name": "Expand your ship",
+        "description": "Purchase the Wooden Raft blueprint and build a raft next to your core.",
+        "event": "build_raft",
+        "highlight_feature": "main_menu_rafts",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "10": 100
+        }
+    },
+    {
+        "id": 5,
+        "name": "Build a weapon",
+        "description": "Choose an unlocked weapon blueprint and build it on your raft.",
+        "event": "build_component",
+        "highlight_feature": "main_menu_weapons",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "4": 100
+        }
+    },
+    {
+        "id": 76,
+        "name": "Set sail",
+        "description": "Open the Pirate Map and sail to a new water tile.",
+        "event": "gs_map_move",
+        "highlight_feature": "main_menu_map",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "12": 2
+        }
+    },
+    {
+        "id": 6,
+        "name": "Sonar",
+        "description": "Use sonar to display other players on your map.",
+        "event": "ping_sonar",
+        "highlight_feature": "main_menu_map",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "4": 50
+        }
+    },
+    {
+        "id": 9,
+        "name": "Explore",
+        "description": "Use quick travel to visit another zone.",
+        "event": "zone_goto",
+        "highlight_feature": "main_menu_map",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "4": 100
+        }
+    },
+    {
+        "id": 194,
+        "name": "Collect another blueprint",
+        "description": "Buy a blueprint in your new zone.",
+        "event": "purchase_blueprint",
+        "highlight_feature": "main_menu_weapons",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "2": 35,
+            "3": 20
+        }
+    },
+    {
+        "id": 1001,
+        "name": "Back to the depths",
+        "description": "Send your diver down for another salvage run.",
+        "event": "dive_start",
+        "highlight_feature": "",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "2": 25
+        }
+    },
+    {
+        "id": 1002,
+        "name": "Salvage collection",
+        "description": "Collect the salvage from your diving unit.",
+        "event": "dive_collect",
+        "highlight_feature": "",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "4": 50
+        }
+    },
+    {
+        "id": 1003,
+        "name": "More room aboard",
+        "description": "Build another raft to make room for your crew.",
+        "event": "build_raft",
+        "highlight_feature": "main_menu_rafts",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "10": 100
+        }
+    },
+    {
+        "id": 1004,
+        "name": "Made to order",
+        "description": "Construct another weapon or accessory from a blueprint.",
+        "event": "build_component",
+        "highlight_feature": "main_menu_weapons",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "3": 35
+        }
+    },
+    {
+        "id": 1005,
+        "name": "Chart a course",
+        "description": "Sail to a new water tile on the Pirate Map.",
+        "event": "gs_map_move",
+        "highlight_feature": "main_menu_map",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "4": 40
+        }
+    },
+    {
+        "id": 1006,
+        "name": "A pirate on the horizon",
+        "description": "Use sonar to search for nearby pirates.",
+        "event": "ping_sonar",
+        "highlight_feature": "main_menu_map",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "12": 2
+        }
+    },
+    {
+        "id": 1007,
+        "name": "A new trick",
+        "description": "Purchase a blueprint you do not own yet.",
+        "event": "purchase_blueprint",
+        "highlight_feature": "main_menu_weapons",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "4": 100
+        }
+    },
+    {
+        "id": 1008,
+        "name": "Down below",
+        "description": "Send the diving unit back beneath the waves.",
+        "event": "dive_start",
+        "highlight_feature": "",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "2": 30
+        }
+    },
+    {
+        "id": 1009,
+        "name": "A useful haul",
+        "description": "Collect another load of salvage.",
+        "event": "dive_collect",
+        "highlight_feature": "",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "3": 30
+        }
+    },
+    {
+        "id": 1010,
+        "name": "Shipshape",
+        "description": "Build another component on a solid raft.",
+        "event": "build_component",
+        "highlight_feature": "main_menu_weapons",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "4": 75
+        }
+    },
+    {
+        "id": 1011,
+        "name": "Farther afield",
+        "description": "Use quick travel to visit another sea.",
+        "event": "zone_goto",
+        "highlight_feature": "main_menu_map",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "12": 2
+        }
+    },
+    {
+        "id": 1012,
+        "name": "Open waters",
+        "description": "Move to a different water tile.",
+        "event": "gs_map_move",
+        "highlight_feature": "main_menu_map",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "4": 60
+        }
+    },
+    {
+        "id": 1013,
+        "name": "Expand thine ship",
+        "description": "Add another raft to your ship.",
+        "event": "build_raft",
+        "highlight_feature": "main_menu_rafts",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "10": 150
+        }
+    },
+    {
+        "id": 1014,
+        "name": "Tools of the trade",
+        "description": "Add a new blueprint to your collection.",
+        "event": "purchase_blueprint",
+        "highlight_feature": "main_menu_weapons",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "4": 110
+        }
+    },
+    {
+        "id": 1015,
+        "name": "Armed and ready",
+        "description": "Build a component from an owned blueprint.",
+        "event": "build_component",
+        "highlight_feature": "main_menu_weapons",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "3": 50
+        }
+    },
+    {
+        "id": 1016,
+        "name": "Sunken riches",
+        "description": "Start another dive to search for materials.",
+        "event": "dive_start",
+        "highlight_feature": "",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "2": 40
+        }
+    },
+    {
+        "id": 1017,
+        "name": "Raise the salvage",
+        "description": "Collect the materials brought up by the diver.",
+        "event": "dive_collect",
+        "highlight_feature": "",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "4": 100
+        }
+    },
+    {
+        "id": 1018,
+        "name": "Eyes on the sea",
+        "description": "Scan the waters with sonar again.",
+        "event": "ping_sonar",
+        "highlight_feature": "main_menu_map",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "12": 3
+        }
+    },
+    {
+        "id": 1019,
+        "name": "Another destination",
+        "description": "Travel to a different zone.",
+        "event": "zone_goto",
+        "highlight_feature": "main_menu_map",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "4": 90
+        }
+    },
+    {
+        "id": 1020,
+        "name": "A growing fleet",
+        "description": "Build a new raft beside your existing ship.",
+        "event": "build_raft",
+        "highlight_feature": "main_menu_rafts",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "10": 200
+        }
+    },
+    {
+        "id": 1021,
+        "name": "New possibilities",
+        "description": "Buy another unowned blueprint.",
+        "event": "purchase_blueprint",
+        "highlight_feature": "main_menu_weapons",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "4": 150
+        }
+    },
+    {
+        "id": 1022,
+        "name": "Ready for trouble",
+        "description": "Add another component to your fleet.",
+        "event": "build_component",
+        "highlight_feature": "main_menu_weapons",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "2": 60
+        }
+    },
+    {
+        "id": 1023,
+        "name": "The long voyage",
+        "description": "Sail to a new location on the map.",
+        "event": "gs_map_move",
+        "highlight_feature": "main_menu_map",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "4": 100
+        }
+    },
+    {
+        "id": 1024,
+        "name": "Salvage expedition",
+        "description": "Start a new diving expedition.",
+        "event": "dive_start",
+        "highlight_feature": "",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "3": 50
+        }
+    },
+    {
+        "id": 1025,
+        "name": "Treasure from below",
+        "description": "Retrieve the salvage from your diving unit.",
+        "event": "dive_collect",
+        "highlight_feature": "",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "4": 125
+        }
+    },
+    {
+        "id": 1026,
+        "name": "Search the horizon",
+        "description": "Activate sonar to locate nearby pirates.",
+        "event": "ping_sonar",
+        "highlight_feature": "main_menu_map",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "12": 4
+        }
+    },
+    {
+        "id": 1027,
+        "name": "Master shipwright",
+        "description": "Expand your fleet with one more raft.",
+        "event": "build_raft",
+        "highlight_feature": "main_menu_rafts",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "10": 250
+        }
+    },
+    {
+        "id": 1028,
+        "name": "Blueprint collector",
+        "description": "Purchase a blueprint you have not collected.",
+        "event": "purchase_blueprint",
+        "highlight_feature": "main_menu_weapons",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "4": 175
+        }
+    },
+    {
+        "id": 1029,
+        "name": "A formidable crew",
+        "description": "Build another component to strengthen your fleet.",
+        "event": "build_component",
+        "highlight_feature": "main_menu_weapons",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "3": 75
+        }
+    },
+    {
+        "id": 1030,
+        "name": "Beyond the horizon",
+        "description": "Set course for another sea using quick travel.",
+        "event": "zone_goto",
+        "highlight_feature": "main_menu_map",
+        "sheet_id": "rp_menu.xml",
+        "image_id": "rp_challenge_tutorial",
+        "quest_type_id": 1,
+        "group": 1,
+        "popup_immediately": true,
+        "visible": true,
+        "rewards": {
+            "4": 200
+        }
+    }
+]

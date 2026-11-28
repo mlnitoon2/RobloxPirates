@@ -1,10 +1,10 @@
 --!strict
--- Starter schema from RaftPrivate/data/player.py. The generous starting materials
--- are development values from the supplied server, NOT a balanced production economy.
-local materials: { [string]: number } = {}
-for id = 1, 12 do
-    materials[tostring(id)] = 99999
-end
+-- Balanced starter wallet. Existing saved profiles are not overwritten.
+local materials: { [string]: number } = {
+    ["1"]=20, ["2"]=80, ["3"]=40, ["4"]=300,
+    ["5"]=10, ["6"]=5, ["7"]=10, ["8"]=10,
+    ["9"]=1, ["10"]=200, ["11"]=0, ["12"]=2,
+}
 return {
     Pirates = {
         revision = 0,
@@ -53,6 +53,8 @@ return {
         next_object_id = 1000,
         daring_level = 0,
         daring_finish = 0,
+        daring_remaining = 60,
+        daring_paused = true,
         auto_safe = 0,
         loaded_dice = false,
         discoveries = {} :: { number },
