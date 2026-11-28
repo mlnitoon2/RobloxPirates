@@ -109,8 +109,10 @@ for _, p in anchors do
     assert(math.abs(p[1]) == 0.5 or math.abs(p[2]) == 0.5)
 end
 local function balloonCells(points)
-    local cells={}
-    for _,p in points do table.insert(cells,{X=p[1],Y=p[2]}) end
+    local cells = {}
+    for _, p in points do
+        table.insert(cells, { X = p[1], Y = p[2] })
+    end
     return cells
 end
 assert(#Geometry.balloonAnchors(balloonCells(filled), 24) == 8)
