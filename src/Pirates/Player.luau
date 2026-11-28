@@ -171,7 +171,9 @@ end
 function Player:currentBP()
     local sum = 0
     for _, r in pairs(self.rafts) do
-        if r.state == 2 then continue end
+        if r.state == 2 then
+            continue
+        end
         sum += r.bp
         for _, p in pairs(r.components) do
             sum += p.bp
