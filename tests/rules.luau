@@ -232,3 +232,11 @@ Rules.advanceQuest(data, c, "move_component")
 Rules.advanceQuest(data, c, "move_component")
 assert(data.quest_completed["1101"] and data.materials["4"] == oldGold + 25)
 print("Concurrent quests and one-shot rewards passed")
+
+-- Purchase only the blueprint's actual missing materials with gold.
+local shopping={materials={["2"]=3,["4"]=100},blueprints={1}}
+local shop={blueprints={[1]={depricated=0,material_1=2,material_1_amount=10,material_2=4,material_2_amount=15}},materials={[2]={gold_cost=2}}}
+local accepted,result=Rules.apply(shopping,shop,"gs_buy_build_materials",{blueprint_id=1},100)
+assert(accepted and result.gold_cost==14 and shopping.materials["2"]==10 and shopping.materials["4"]==86)
+assert(not Rules.apply(shopping,shop,"gs_buy_build_materials",{blueprint_id=1},100))
+print("Missing blueprint material purchase passed")

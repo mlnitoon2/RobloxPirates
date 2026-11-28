@@ -635,8 +635,8 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
         sonarCount = Instance.new("TextLabel")
         sonarCount.Name = "SonarCharges"
         sonarCount.Size = UDim2.fromOffset(34, 18)
-        sonarCount.AnchorPoint = Vector2.new(0, 1)
-        sonarCount.Position = UDim2.fromOffset(43, 389)
+        sonarCount.AnchorPoint = Vector2.new(0.5, 0.5)
+        sonarCount.Position = UDim2.fromOffset(47, 384)
         sonarCount.BackgroundTransparency = 1
         sonarCount.TextColor3 = Color3.new(1, 1, 1)
         sonarCount.TextStrokeTransparency = 0.15

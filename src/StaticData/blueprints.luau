@@ -8,7 +8,7 @@ return {
         purchasable_at_zone = 1,
         sheet_id = "thumbs_weapons.xml",
         image_id = "thumb_pain_sprinkler_green",
-        build_seconds = 300,
+        build_seconds = 360,
         footprint_index = 5,
         unlock_level = 0,
         display_order = 1,

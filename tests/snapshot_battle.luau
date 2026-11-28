@@ -79,6 +79,7 @@ print("Independent snapshot component tables passed")
 -- Fair snapshot battles allow both sides to take damage.
 local fight = BattleRules.new(own, enemy, true)
 fight.fairFight = true
+assert(not BattleRules.apply(fight,"gs_battle_position",{sync_counter=0,attack_x=0,attack_y=0},roll))
 assert(
     BattleRules.apply(
         fight,
