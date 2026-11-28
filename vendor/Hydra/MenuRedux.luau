@@ -1434,8 +1434,11 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 MenuTextComponent_TEXT_LEFT_ALIGNED = 0,
                 MenuTextComponent_TEXT_HCENTER_ALIGNED = 1,
                 MenuTextComponent_TEXT_RIGHT_ALIGNED = 2,
-                playMP3 = function(path)
-                    soundEngine:play(path:match("%.[%w]+$") and path or path .. ".mp3", true)
+                playMP3 = function(path, loops)
+                    soundEngine:playMP3(path, loops)
+                end,
+                stopMP3 = function()
+                    soundEngine:stopMP3()
                 end,
             },
             math = {

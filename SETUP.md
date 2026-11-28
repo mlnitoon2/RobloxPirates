@@ -1,6 +1,6 @@
 # Raft Pirates — Roblox setup
 
-This guide describes the current Pass 17 build, not a finished 1:1 game. No separate native Raft Pirates server, external TCP port, or real Roblox password is needed to run the local preview. Roblox Studio integration and actual media uploads have not been tested by the project yet.
+This guide covers the current Roblox port; the Pass 17 resource archive remains the complete separate media bundle. No separate native Raft Pirates server, external TCP port, or real Roblox password is needed to run the local preview. Roblox Studio integration and actual media uploads have not been tested by the project yet.
 
 ## 1. Prerequisites
 
@@ -85,6 +85,16 @@ Remove-Item Env:ROBLOX_API_KEY
 ```
 
 This writes src/AssetIds.luau. The runtime uses rbxassetid:// IDs and atlas cropping, not your local filesystem. Some uploaded audio requires explicit experience permission in Creator Dashboard; grant the owning experience access, and check moderation before publishing. Do not upload assets without appropriate rights. The API key is not needed in-game.
+
+### Check asset readiness
+
+Run this after conversion and ID mapping:
+
+```powershell
+py tools/audit_assets.py --report asset-readiness.json --require-complete
+```
+
+This reports missing staged files and IDs without uploading anything. A passing audit does not prove Roblox moderation, experience permissions or playback. Run the Studio playthrough below to verify those.
 
 ### Manual alternative
 

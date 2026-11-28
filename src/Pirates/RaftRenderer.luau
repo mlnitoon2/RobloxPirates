@@ -133,7 +133,7 @@ function RaftRenderer:draw(raft, ocean)
                     )
                 a.z = self.zOffset + 40 + (c.position.X + c.position.Y) * 10
                 a:seek(a.time)
-                for _, sprite in ipairs(a.sprites) do
+                for _, sprite in a.sprites do
                     if sprite.gui.Visible then
                         covered[id] = true
                         break

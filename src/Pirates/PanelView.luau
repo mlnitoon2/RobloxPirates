@@ -184,8 +184,17 @@ function PanelView.open(parent, resources, kind, profile, catalogue, onClose, on
                 )
                 anim.z = 235
                 anim:seek(0)
-                anim:play(true)
-                table.insert(mapAnimations, anim)
+                local visible = false
+                for _, sprite in anim.sprites do
+                    visible = visible or sprite.gui.Visible
+                end
+                if visible then
+                    anim:play(true)
+                    table.insert(mapAnimations, anim)
+                else
+                    anim:destroy()
+                    Widgets.text(body, "DiscoveryName", discoveryRow.name, 30, 60, 580, 50, 240)
+                end
             else
                 Widgets.text(body, "DiscoveryName", discoveryRow.name, 30, 60, 580, 50, 240)
             end

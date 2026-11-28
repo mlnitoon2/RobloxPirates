@@ -35,6 +35,7 @@ function TitleView.mount(parent, resources, onLogin)
 
     if
         definition
+        and titleCell
         and titleCell.w > 0
         and resources:image(titleCell.image) ~= ""
         and buttonCell

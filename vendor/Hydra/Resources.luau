@@ -31,10 +31,20 @@ function Resources:image(path)
             or path:gsub("%.png$", ".pvr")
         id = self.ids[alternate]
     end
+    if id == nil and not path:match("%.[%w]+$") then
+        local extensions = path:match("^audio/") and { ".wav", ".mp3", ".ogg" } or { ".png", ".pvr" }
+        for _, extension in extensions do
+            if self.ids[path .. extension] ~= nil then
+                id = self.ids[path .. extension]
+                break
+            end
+        end
+    end
     if id == nil then
         self.missing[path] = true
         return ""
     end
+    self.missing[path] = nil
     local value = tostring(id)
     if string.match(value, "^%d+$") then
         value = "rbxassetid://" .. value
@@ -74,6 +84,9 @@ function Resources:cell(sheet, name)
 end
 
 function Resources:animationFrames(sheet, name)
+    if type(sheet) ~= "string" or type(name) ~= "string" then
+        return {}
+    end
     sheet = normalize(sheet)
     if not sheet:match("%.xml$") then
         sheet ..= ".xml"
@@ -97,10 +110,12 @@ function Resources:animationFrames(sheet, name)
             end
         end
         table.sort(frames, function(a, b)
-            if #a == #b then
+            local left = tonumber((a:sub(#name + 1):gsub("^_", "")))
+            local right = tonumber((b:sub(#name + 1):gsub("^_", "")))
+            if left == right then
                 return a < b
             end
-            return #a < #b
+            return left < right
         end)
         if #frames == 0 and atlas.cells[name] then
             table.insert(frames, name)

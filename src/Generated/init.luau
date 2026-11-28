@@ -4,6 +4,7 @@ local function optional(name)
     return module and require(module) or {}
 end
 local imported=optional("NativeResources")
+local ResourceOverlay=require(script.ResourceOverlay)
 
 local function overlay(primary, secondary, combine)
     local result={}
@@ -19,11 +20,7 @@ local function overlay(primary, secondary, combine)
 end
 return {
     alphaMasks=optional("alphaMasks"),
-    atlases=overlay(optional("atlases"),imported.atlases or {},function(first,second)
-        local atlas=table.clone(first)
-        atlas.cells=overlay(first.cells,second.cells)
-        return atlas
-    end),
+    atlases=overlay(optional("atlases"),imported.atlases or {},ResourceOverlay.atlas),
     images=overlay(optional("images"),imported.images or {}),
     menus=overlay(optional("menus"),imported.menus or {}),
     templates=overlay(optional("templates"),imported.templates or {}),

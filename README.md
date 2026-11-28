@@ -39,6 +39,10 @@ Connect the plugin and press Play. HydraLuau is vendored at a recorded commit so
 
 Pass 5 replaces preview build objects and prices with the imported private-server catalogue. Server-backed construction, purchases, world state and tutorial progression are partially implemented. Snapshot battles are now available; live two-player combat, full progression and dynamic menus remain incomplete. Shop and inventory use PlayerState-backed data when the static pack is installed. Static menu data is included but not a verified recreation. PlayerState is required for persistence; the original combat backend and complete SmartBlox responses remain unfinished.
 
+## Pass 23
+
+Fixed merged atlas enumeration so original numbered animation frames remain discoverable, preserved per-cell image ownership, guarded missing title artwork and discovery animations, and added an offline asset readiness audit and regression tests. Updated bundled Hydra resource and managed music fixes. No developer products changed.
+
 ## Pass 22
 
 Persistent snapshot reward receipts and cooldowns now share the live battle settlement path. A delayed failed remote response cannot clear a newer acknowledged action. Immediate tutorial flags, tutorial atlas images, auto-safe setting control and a fallback daring control are connected to the client. Auto-safe movement behavior itself still depends on recovered server rules. Vendored native script syntax, component size methods, WAV decoding, and native text opacity/position/clipping. No developer product changes.
