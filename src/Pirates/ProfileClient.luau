@@ -35,6 +35,9 @@ function ProfileClient:accept(profile)
 
     -- Keep a stable local snapshot; PlayerState returns live table references.
     self.data = copy(profile)
+    if self.waitingRevision and profile.revision >= self.waitingRevision then
+        self.waitingRevision = nil
+    end
     self.changed:Fire(self.data)
 end
 
@@ -75,6 +78,13 @@ function ProfileClient:request(command, parameters)
         return false, "Please wait"
     end
 
+    if self.waitingRevision then
+        self:accept(PlayerState.Get("Pirates"))
+        if self.waitingRevision then
+            return false, "Waiting for player data to synchronize"
+        end
+    end
+
     self.busy = true
 
     local success, response = pcall(function()
@@ -110,7 +120,10 @@ function ProfileClient:request(command, parameters)
     self.busy = false
 
     if not self.data or self.data.revision < response.revision then
-        return false, "Action accepted; waiting for player data to synchronize"
+        -- The action was committed. Report acknowledgement, and prevent further
+        -- requests based on a stale inventory until the replica catches up.
+        self.waitingRevision = response.revision
+        return true, "Action accepted; waiting for player data to synchronize", response.result
     end
 
     return true, "", response.result

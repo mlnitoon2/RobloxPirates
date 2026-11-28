@@ -41,6 +41,8 @@ Pass 5 replaces preview build objects and prices with the imported private-serve
 
 ## Pass 17
 
+The Pass 17 resource archive includes 355 compositions from 90 binaries with verified original indices and flags, 154 unique alpha masks, five languages and all 275 logical media mappings. It overlays the checked-in metadata without deleting NativeResources. PlayerState replica acknowledgements now block stale repeat requests after an accepted mutation until the new revision arrives.
+
 Implemented one bounded retaliation offer on retreat by the current attacker using the original gs_swap_stance and confirm_swap_stance packets. The opponent can decline or become attacker; the former attacker waits for confirmation, and outstanding uncommitted dice are discarded. One offer per encounter, the timeout and automatic readiness of the former attacker are provisional server policy. Native serialized composition indices and effect seek handling are now integrated. No developer products added.
 
 ## Pass 16

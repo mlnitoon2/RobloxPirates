@@ -1,6 +1,6 @@
 # Raft Pirates — Roblox setup
 
-This guide describes the current Pass 15 build, not a finished 1:1 game. No separate native Raft Pirates server, external TCP port, or real Roblox password is needed to run the local preview. Roblox Studio integration and actual media uploads have not been tested by the project yet.
+This guide describes the current Pass 17 build, not a finished 1:1 game. No separate native Raft Pirates server, external TCP port, or real Roblox password is needed to run the local preview. Roblox Studio integration and actual media uploads have not been tested by the project yet.
 
 ## 1. Prerequisites
 
@@ -23,19 +23,18 @@ HydraLuau is already vendored. Do not clone HydraLegacy or install Visual Studio
 
 ## 2. Install the complete converted resource pack
 
-Use the Pass 14 consolidated resource bundle supplied with the pass (RobloxPirates-pass14-resources.zip). It contains generated Luau metadata, the staged base-resolution PNG/audio files, conversion reports and the original-archive conversion scripts; it does not contain a complete copy of this Git repository. The bundle is distributed separately, not stored in Git.
+Use the Pass 17 consolidated resource bundle supplied with the pass (RobloxPirates-pass17-resources.zip). It contains generated Luau metadata, the staged base-resolution PNG/audio files, conversion reports and the original-archive conversion scripts; it does not contain a complete copy of this Git repository. The bundle is distributed separately, not stored in Git.
 
 From the RobloxPirates directory, replacing the download path as needed:
 
 ```powershell
-Remove-Item .\src\Generated -Recurse -Force
-Expand-Archive "$HOME\Downloads\RobloxPirates-pass14-resources.zip" -DestinationPath . -Force
+Expand-Archive "$HOME\Downloads\RobloxPirates-pass17-resources.zip" -DestinationPath . -Force
 Test-Path .\src\Generated\init.luau
 Test-Path .\src\upload-files.json
 Test-Path .\staging
 ```
 
-All three Test-Path commands should return True. This replaces the checked-in metadata with the full converted archive. The repository also has a pinned native-resource importer; its imported subset does not replace the complete archive or upload media to Roblox. Rojo syncs the generated ModuleScripts, not PNGs, PVR files or audio.
+All three Test-Path commands should return True. Do not delete src/Generated before extracting: the Pass 17 archive preserves the repository init.luau overlay and NativeResources subdirectory. It adds all 355 original indexed compositions, five language tables, masks and staged media. The repository also has a pinned native-resource importer; its imported subset does not replace the complete archive or upload media to Roblox. Rojo syncs the generated ModuleScripts, not PNGs, PVR files or audio.
 
 ### Alternatively regenerate from the source archive
 
@@ -43,7 +42,6 @@ The bundle includes the Python tools. Run these from the repository root, replac
 
 ```powershell
 $archive = "$HOME\Downloads\android-comsixwavesraftpirates-0.apk(9).zip"
-Remove-Item .\src\Generated -Recurse -Force
 py tools/convert_archive.py $archive src/Generated --stage staging
 py tools/extend_resources.py $archive src/Generated
 py tools/extend_maps.py $archive src/Generated

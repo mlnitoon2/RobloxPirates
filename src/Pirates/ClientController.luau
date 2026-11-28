@@ -129,7 +129,7 @@ function ClientController.start(ownerScript: LocalScript)
 
     local function request(command, parameters)
         local success, message, result = playerProfile:request(command, parameters)
-        if not success and statusLabel then
+        if message and message ~= "" and statusLabel then
             statusLabel.Text = message
         end
         return success, result
