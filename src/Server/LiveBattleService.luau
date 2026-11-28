@@ -68,10 +68,7 @@ local function eligible(first, second)
     local function hasRaft(profile)
         for _, raft in profile.rafts do
             if
-                raft.state == 0
-                and raft.current_bp > 0
-                and raft.raft_id ~= 1
-                and raft.raft_id ~= 41
+                LiveBattleRules.combatRaft(raft)
             then
                 return true
             end
@@ -203,6 +200,7 @@ local function settleRound(session)
         send(participant, side == attackingSide and "gs_battle_attack" or "gs_battle_defend", {
             sync_counter = pending.sync,
             results = pending.results,
+            reselect = match.phase == "select",
         })
     end
 

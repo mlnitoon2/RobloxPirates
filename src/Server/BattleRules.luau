@@ -9,14 +9,23 @@ local function integer(value, minimum, maximum)
         and value % 1 == 0
 end
 
+local function combatRaft(raft)
+    if raft.state ~= 0 or raft.current_bp <= 0 or raft.raft_id == 1 or raft.raft_id == 41 then return false end
+    -- Old protocol/test fixtures can omit the base type.
+    if raft.raft_id == nil then return true end
+    for _, p in raft.components or {} do
+        local id = p.component_id
+        if p.state == 0 and p.current_bp > 0 and (id == 2 or id == 4 or (id >= 6 and id <= 38 and id ~= 13 and id ~= 14)) then return true end
+    end
+    return false
+end
+
+BattleRules.combatRaft = combatRaft
+
 local function findRaft(rafts, id)
     for _, raft in rafts do
         if
-            raft.user_raft_id == id
-            and raft.state == 0
-            and raft.current_bp > 0
-            and raft.raft_id ~= 1
-            and raft.raft_id ~= 41
+            raft.user_raft_id == id and combatRaft(raft)
         then
             return raft
         end
@@ -297,24 +306,18 @@ function BattleRules.apply(battle, command, parameters, rollDice)
         battle.ready = false
         battle.sync += 1
 
-        if target.state == 2 or battle.ownRaft.state == 2 then
+        if not combatRaft(target) or not combatRaft(battle.ownRaft) then
             local ownAlive, enemyAlive = false, false
             for _, raft in battle.ownRafts do
                 if
-                    raft.state == 0
-                    and raft.current_bp > 0
-                    and raft.raft_id ~= 1
-                    and raft.raft_id ~= 41
+                    combatRaft(raft)
                 then
                     ownAlive = true
                 end
             end
             for _, raft in battle.opponentRafts do
                 if
-                    raft.state == 0
-                    and raft.current_bp > 0
-                    and raft.raft_id ~= 1
-                    and raft.raft_id ~= 41
+                    combatRaft(raft)
                 then
                     enemyAlive = true
                 end
@@ -330,8 +333,9 @@ function BattleRules.apply(battle, command, parameters, rollDice)
                     )
                 )
             else
+                responses[1].data.reselect = true
                 battle.phase = "position"
-                battle.positioned = not battle.attacker
+                battle.positioned = true
                 battle.ownRaft = nil
                 battle.opponentRaft = nil
             end

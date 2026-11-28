@@ -8,7 +8,8 @@ end
 function Resources.new(data, ids)
     local lowerIds = {}
     for path, id in ids or {} do
-        lowerIds[string.lower(normalize(path))] = id
+        local key = string.lower(normalize(path)):gsub("^assets/", "")
+        lowerIds[key] = id
     end
     return setmetatable({
         data = data or {},
@@ -35,6 +36,13 @@ function Resources:image(path)
         local alternate = path:match("%.pvr$") and path:gsub("%.pvr$", ".png")
             or path:gsub("%.png$", ".pvr")
         id = self.ids[alternate] or self.lowerIds[string.lower(alternate)]
+    end
+    if id == nil and path:match("^audio/") then
+        local stem = string.lower(path):gsub("%.[%w]+$", "")
+        for _, ext in {".wav", ".mp3", ".ogg"} do
+            id = self.lowerIds[stem .. ext]
+            if id ~= nil then break end
+        end
     end
     if id == nil and not path:match("%.[%w]+$") then
         local extensions = path:match("^audio/") and { ".wav", ".mp3", ".ogg" }

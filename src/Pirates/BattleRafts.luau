@@ -96,7 +96,7 @@ function BattleRafts:fire(componentId)
     self.renderer:playAttack(componentId)
     local selected
     for _, part in (self.row and self.row.components or {}) do
-        if part.state == 0 and (not componentId or part.id == componentId) then
+        if (part.state == 0 or part.id == componentId) and (not componentId or part.id == componentId) then
             if not selected or part.id < selected.id then
                 selected = part
             end
@@ -108,6 +108,8 @@ function BattleRafts:fire(componentId)
             false,
             0.8
         )
+    elseif componentId then
+        self.sound:play("audio/sfx/explosion_02.wav", false, 0.7)
     end
 end
 

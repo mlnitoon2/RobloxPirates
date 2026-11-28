@@ -127,7 +127,7 @@ local function startBattle(player, opponentUserId, debugBattle)
 
     local ownAlive = false
     for _, raft in ownProfile.rafts do
-        if raft.state == 0 and raft.current_bp > 0 and raft.raft_id ~= 1 and raft.raft_id ~= 41 then
+        if BattleRules.combatRaft(raft) then
             ownAlive = true
             break
         end
@@ -135,6 +135,9 @@ local function startBattle(player, opponentUserId, debugBattle)
     if not ownAlive then
         return { success = false, message = "Build or repair a combat raft first" }
     end
+    local enemyAlive = false
+    for _, raft in opponentProfile.rafts do if BattleRules.combatRaft(raft) then enemyAlive = true; break end end
+    if not enemyAlive then return {success=false,message="Opponent has no operational fighters"} end
     local battle = BattleRules.new(
         PlayerState.Clone(ownProfile, true),
         PlayerState.Clone(opponentProfile, true),

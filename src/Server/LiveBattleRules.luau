@@ -24,14 +24,23 @@ local function copyFleet(profile, nextId)
     return fleet, nextId, originalIds
 end
 
+local function combatRaft(raft)
+    if raft.state ~= 0 or raft.current_bp <= 0 or raft.raft_id == 1 or raft.raft_id == 41 then return false end
+    -- Old protocol/test fixtures can omit the base type.
+    if raft.raft_id == nil then return true end
+    for _, p in raft.components or {} do
+        local id = p.component_id
+        if p.state == 0 and p.current_bp > 0 and (id == 2 or id == 4 or (id >= 6 and id <= 38 and id ~= 13 and id ~= 14)) then return true end
+    end
+    return false
+end
+
+LiveBattleRules.combatRaft = combatRaft
+
 local function findRaft(fleet, id)
     for _, raft in fleet.rafts do
         if
-            raft.user_raft_id == id
-            and raft.state == 0
-            and raft.current_bp > 0
-            and raft.raft_id ~= 1
-            and raft.raft_id ~= 41
+            raft.user_raft_id == id and combatRaft(raft)
         then
             return raft
         end
@@ -326,17 +335,14 @@ function LiveBattleRules.submit(match, side, count, roll, weaponId, targetId)
     results[1].target_components = componentTargets
     results[1].target_component = componentTargets[1]
 
-    if match.targets[1].state == 2 or match.targets[2].state == 2 then
+    if not combatRaft(match.targets[1]) or not combatRaft(match.targets[2]) then
         -- The original client returns to positioning after a selected raft
         -- is destroyed. Fleet exhaustion is a provisional live-server rule.
         local alive = { false, false }
         for sideIndex, fleet in match.fleets do
             for _, raft in fleet.rafts do
                 if
-                    raft.state == 0
-                    and raft.current_bp > 0
-                    and raft.raft_id ~= 1
-                    and raft.raft_id ~= 41
+                    combatRaft(raft)
                 then
                     alive[sideIndex] = true
                     break

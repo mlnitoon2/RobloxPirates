@@ -159,7 +159,7 @@ return {
     {
         object_id = 27,
         name = "monster_musket",
-        data_string = "1;xml_bin/anim_monster_musket_front.bin 0 0 0,0 2,0 1,1 0,2 2,2;",
+        data_string = "1;xml_bin/anim_monster_musket_front.bin 0 0 1,0 0,1 1,1 2,1 1,2;",
         battle_points = 800,
     },
     {

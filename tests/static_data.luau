@@ -58,7 +58,7 @@ for y = 0, 2 do
     end
 end
 local cross = cells(musket)
-assert(cross["1:1"] and cross["0:0"] and cross["2:2"] and not cross["0:1"])
+assert(cross["1:1"] and cross["0:1"] and cross["2:1"] and not cross["0:0"])
 for _, row in blueprints do
     if row.object_id == 4 then
         assert(row.footprint_index == 32)
