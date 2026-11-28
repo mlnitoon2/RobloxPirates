@@ -184,7 +184,7 @@ function BattleRules.apply(battle, command, parameters, rollDice)
 
         local results = {}
         local damage = 0
-        local counterDamage=0
+        local counterDamage = 0
 
         for index = 1, count do
             local attackRoll = battle.loadedDice and battle.attacker and 6 or rollDice()
@@ -193,17 +193,26 @@ function BattleRules.apply(battle, command, parameters, rollDice)
                 0,
                 battle.attacker and attackRoll - defenseRoll or defenseRoll - attackRoll
             )
-            counterDamage+=math.max(0,battle.attacker and defenseRoll-attackRoll or attackRoll-defenseRoll)
+            counterDamage += math.max(
+                0,
+                battle.attacker and defenseRoll - attackRoll or attackRoll - defenseRoll
+            )
             results[index] = { attack_roll = attackRoll, defense_roll = defenseRoll }
         end
 
         local target = battle.opponentRaft
-        target.current_bp = math.max(0, target.current_bp - (battle.fairFight and damage or math.max(1,damage)) * 10)
-        if battle.fairFight and counterDamage>0 then
-            local own=battle.ownRaft
-            own.current_bp=math.max(0,own.current_bp-counterDamage*10)
-            if own.current_bp==0 then own.state=2 end
-            results[1].other_target_raft={user_raft_id=own.user_raft_id,current_bp=own.current_bp,state=own.state}
+        target.current_bp = math.max(
+            0,
+            target.current_bp - (battle.fairFight and damage or math.max(1, damage)) * 10
+        )
+        if battle.fairFight and counterDamage > 0 then
+            local own = battle.ownRaft
+            own.current_bp = math.max(0, own.current_bp - counterDamage * 10)
+            if own.current_bp == 0 then
+                own.state = 2
+            end
+            results[1].other_target_raft =
+                { user_raft_id = own.user_raft_id, current_bp = own.current_bp, state = own.state }
         end
         if target.current_bp == 0 then
             target.state = 2
@@ -219,17 +228,32 @@ function BattleRules.apply(battle, command, parameters, rollDice)
         battle.ready = false
         battle.sync += 1
 
-        if target.state==2 or battle.ownRaft.state==2 then
-            local ownAlive,enemyAlive=false,false
-            for _,raft in battle.ownRafts do if raft.state==0 and raft.current_bp>0 then ownAlive=true end end
-            for _,raft in battle.opponentRafts do if raft.state==0 and raft.current_bp>0 then enemyAlive=true end end
+        if target.state == 2 or battle.ownRaft.state == 2 then
+            local ownAlive, enemyAlive = false, false
+            for _, raft in battle.ownRafts do
+                if raft.state == 0 and raft.current_bp > 0 then
+                    ownAlive = true
+                end
+            end
+            for _, raft in battle.opponentRafts do
+                if raft.state == 0 and raft.current_bp > 0 then
+                    enemyAlive = true
+                end
+            end
             if not battle.fairFight or not ownAlive or not enemyAlive then
-                battle.phase="over"
-                battle.won=enemyAlive==false and ownAlive or not battle.fairFight
-                table.insert(responses,packet("gs_battle_over",{winner=battle.won,draw=not ownAlive and not enemyAlive}))
+                battle.phase = "over"
+                battle.won = enemyAlive == false and ownAlive or not battle.fairFight
+                table.insert(
+                    responses,
+                    packet(
+                        "gs_battle_over",
+                        { winner = battle.won, draw = not ownAlive and not enemyAlive }
+                    )
+                )
             else
-                battle.phase="position"
-                battle.ownRaft=nil;battle.opponentRaft=nil
+                battle.phase = "position"
+                battle.ownRaft = nil
+                battle.opponentRaft = nil
             end
         end
 

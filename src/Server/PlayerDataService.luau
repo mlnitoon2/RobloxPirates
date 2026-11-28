@@ -5,7 +5,7 @@ local PlayerState = require(ReplicatedStorage.Libraries.PlayerState.PlayerStateS
 local StaticData = require(ReplicatedStorage.StaticData)
 local Rules = require(script.Parent.Rules)
 local BattleSettlement = require(script.Parent.BattleSettlement)
-local World=require(script.Parent.WorldDirectory)
+local World = require(script.Parent.WorldDirectory)
 
 local PlayerDataService = {}
 
@@ -33,7 +33,7 @@ function PlayerDataService.initialize(player: Player): boolean
     end
 
     initializedPlayers[player] = true
-    World.publish(player,updatedProfile,false)
+    World.publish(player, updatedProfile, false)
     return true
 end
 
@@ -79,8 +79,12 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
             return { success = false, message = "Profile unavailable" }
         end
 
-        if command=="world_map" then
-            return {success=true,revision=profile.revision,result={infos=World.list(player,profile.world.zone)}}
+        if command == "world_map" then
+            return {
+                success = true,
+                revision = profile.revision,
+                result = { infos = World.list(player, profile.world.zone) },
+            }
         end
         -- Stage dependent changes before publishing a consistent profile update.
         local updatedProfile = PlayerState.Clone(profile, true)
@@ -124,10 +128,17 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
             return { success = false, message = "Profile update failed" }
         end
 
-        World.publish(player,updatedProfile,battleLockedPlayers[player]==true)
-        if command=="ping_sonar" or command=="gs_map_move" or command=="zone_goto" or (command=="admin_cheat" and parameters.type=="ping_sonar") then
-            result.infos=World.list(player,updatedProfile.world.zone)
-            if command=="gs_map_move" then result.encounter=World.encounter(player,updatedProfile,result.infos) end
+        World.publish(player, updatedProfile, battleLockedPlayers[player] == true)
+        if
+            command == "ping_sonar"
+            or command == "gs_map_move"
+            or command == "zone_goto"
+            or (command == "admin_cheat" and parameters.type == "ping_sonar")
+        then
+            result.infos = World.list(player, updatedProfile.world.zone)
+            if command == "gs_map_move" then
+                result.encounter = World.encounter(player, updatedProfile, result.infos)
+            end
         end
 
         -- Replica handles synchronization. The remote returns acknowledgement only.
@@ -157,15 +168,19 @@ function PlayerDataService.tryLockBattle(player: Player): boolean
         return false
     end
     battleLockedPlayers[player] = true
-    local profile=PlayerDataService.getProfile(player)
-    if profile then World.publish(player,profile,true) end
+    local profile = PlayerDataService.getProfile(player)
+    if profile then
+        World.publish(player, profile, true)
+    end
     return true
 end
 
 function PlayerDataService.setBattleLocked(player: Player, locked: boolean)
     battleLockedPlayers[player] = locked and true or nil
-    local profile=PlayerDataService.getProfile(player)
-    if profile then World.publish(player,profile,locked) end
+    local profile = PlayerDataService.getProfile(player)
+    if profile then
+        World.publish(player, profile, locked)
+    end
 end
 
 function PlayerDataService.commitBattleRound(
@@ -209,14 +224,18 @@ function PlayerDataService.commitBattleRound(
         if changed then
             Rules.updateDaring(updatedProfile, catalogue, os.time())
             if outcome then
-                Rules.advanceQuest(updatedProfile,catalogue,"battle_finish")
-                if outcome=="win" then Rules.advanceQuest(updatedProfile,catalogue,"battle_win") end
+                Rules.advanceQuest(updatedProfile, catalogue, "battle_finish")
+                if outcome == "win" then
+                    Rules.advanceQuest(updatedProfile, catalogue, "battle_win")
+                end
             end
         end
         if changed and not PlayerState.Set(player, "Pirates", updatedProfile) then
             return false, 0
         end
-        if changed then World.publish(player,updatedProfile,true) end
+        if changed then
+            World.publish(player, updatedProfile, true)
+        end
         return true, amount
     end)
     busyPlayers[player] = nil
@@ -259,8 +278,10 @@ end
 task.spawn(function()
     while task.wait(20) do
         for player in initializedPlayers do
-            local profile=PlayerDataService.getProfile(player)
-            if profile then World.publish(player,profile,battleLockedPlayers[player]==true) end
+            local profile = PlayerDataService.getProfile(player)
+            if profile then
+                World.publish(player, profile, battleLockedPlayers[player] == true)
+            end
         end
     end
 end)
