@@ -121,25 +121,39 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
     local weaponId, targetId = 0, 0
     local x, y = 1, 0
     local function initialPosition()
-        if not gameClient.opponent then return end
-        local enemyCells={}
-        for _,raft in gameClient.opponent.rafts do enemyCells[raft.x..":"..raft.y]=raft end
-        for radius=1,12 do
-            for dx=-radius,radius do
-                for dy=-radius,radius do
-                    if math.max(math.abs(dx),math.abs(dy))~=radius then continue end
-                    local collision,contact=false,false
-                    for _,raft in gameClient.player.rafts do
-                        local px,py=raft.x+dx,raft.y+dy
-                        if enemyCells[px..":"..py] then collision=true;break end
-                        if raft.state==0 then
-                            for _,delta in {{1,0},{-1,0},{0,1},{0,-1}} do
-                                local other=enemyCells[(px+delta[1])..":"..(py+delta[2])]
-                                if other and other.state==0 then contact=true end
+        if not gameClient.opponent then
+            return
+        end
+        local enemyCells = {}
+        for _, raft in gameClient.opponent.rafts do
+            enemyCells[raft.x .. ":" .. raft.y] = raft
+        end
+        for radius = 1, 12 do
+            for dx = -radius, radius do
+                for dy = -radius, radius do
+                    if math.max(math.abs(dx), math.abs(dy)) ~= radius then
+                        continue
+                    end
+                    local collision, contact = false, false
+                    for _, raft in gameClient.player.rafts do
+                        local px, py = raft.x + dx, raft.y + dy
+                        if enemyCells[px .. ":" .. py] then
+                            collision = true
+                            break
+                        end
+                        if raft.state == 0 then
+                            for _, delta in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+                                local other = enemyCells[(px + delta[1]) .. ":" .. (py + delta[2])]
+                                if other and other.state == 0 then
+                                    contact = true
+                                end
                             end
                         end
                     end
-                    if not collision and contact then x,y=dx,dy;return end
+                    if not collision and contact then
+                        x, y = dx, dy
+                        return
+                    end
                 end
             end
         end
@@ -334,7 +348,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                 local slider = DiceSlider.mount(controls, resources, count, maxDice, function(value)
                     count = value
                     label.Text = "Dice: " .. count .. " / " .. maxDice
-                end,90)
+                end, 90)
                 label.Visible = false
                 if slider then
                     slider.Position = UDim2.fromOffset(168, 113)
@@ -601,7 +615,8 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             .. ":"
             .. tostring(b.resultSequence)
             .. ":"
-            .. b.phase .. tostring(selecting)
+            .. b.phase
+            .. tostring(selecting)
         if sceneKey ~= lastSceneKey then
             lastSceneKey = sceneKey
             if b.phase == "Positioning" and b.animationRemaining <= 0 then

@@ -17,7 +17,15 @@ function BattlePlacementView.new(parent, resources, onMove, onPick)
     touch.ZIndex = 290
     touch.Parent = root
     local self = setmetatable(
-        { root = root, art = art, resources = resources, connections = {}, onMove = onMove, onPick = onPick, cells = {} },
+        {
+            root = root,
+            art = art,
+            resources = resources,
+            connections = {},
+            onMove = onMove,
+            onPick = onPick,
+            cells = {},
+        },
         BattlePlacementView
     )
     local pointer, start, ox, oy, step
@@ -112,7 +120,15 @@ function BattlePlacementView:show(own, enemy, x, y, selectedOwn, selectedEnemy)
             end
             table.insert(
                 cells,
-                { x = cx, y = cy, side = side, id = id, state = raft.state, bp = bp, type = raft.type }
+                {
+                    x = cx,
+                    y = cy,
+                    side = side,
+                    id = id,
+                    state = raft.state,
+                    bp = bp,
+                    type = raft.type,
+                }
             )
             local u, v = (cx - cy) / 2, (cx + cy) / 4
             minU = math.min(minU, u)

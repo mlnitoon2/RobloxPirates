@@ -10,10 +10,11 @@ local SLOT_WIDTH = 38
 local TRACK_WIDTH = 8 * SLOT_WIDTH
 
 function DiceSlider.mount(parent, resources, count, maximum, onChanged, zOffset)
-    zOffset=zOffset or 0
+    zOffset = zOffset or 0
     maximum = math.clamp(math.floor(maximum or 8), 1, 8)
     local left = (640 - TRACK_WIDTH) / 2
-    local root = Widgets.frame(parent, "BattleDiceSlider", left, 29, TRACK_WIDTH, 43, nil, (250+zOffset))
+    local root =
+        Widgets.frame(parent, "BattleDiceSlider", left, 29, TRACK_WIDTH, 43, nil, (250 + zOffset))
     local icons = {}
     local function create(name, x, y, sx, sy)
         local sprite = Hydra.Sprite.new(root, resources)
@@ -21,7 +22,7 @@ function DiceSlider.mount(parent, resources, count, maximum, onChanged, zOffset)
             sprite:destroy()
             return nil
         end
-        sprite:pose(x, y, sx or 1, sy or 1, 0, 1, (251+zOffset))
+        sprite:pose(x, y, sx or 1, sy or 1, 0, 1, (251 + zOffset))
         return sprite
     end
     local complete = true
@@ -52,18 +53,18 @@ function DiceSlider.mount(parent, resources, count, maximum, onChanged, zOffset)
                 1,
                 0,
                 index <= maximum and 1 or 0,
-                (252+zOffset),
+                (252 + zOffset),
                 color
             )
         end
-        arrow:pose((current - 0.5) * SLOT_WIDTH - 16, 20, 1, 1, 0, 1, (253+zOffset))
+        arrow:pose((current - 0.5) * SLOT_WIDTH - 16, 20, 1, 1, 0, 1, (253 + zOffset))
     end
     local input = Instance.new("TextButton")
     input.Name = "SliderTouch"
     input.Text = ""
     input.BackgroundTransparency = 1
     input.Size = UDim2.fromScale(1, 1)
-    input.ZIndex = (254+zOffset)
+    input.ZIndex = (254 + zOffset)
     input.Parent = root
 
     local dragging
