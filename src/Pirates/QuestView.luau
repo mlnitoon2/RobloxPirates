@@ -57,6 +57,11 @@ local function openLog(parent, resources, profile, catalogue, onClose)
     label(panel, "Title", "Quest Log", 12, 6, 220, 32, 1.1)
     local exit = Widgets.button(panel, "Close", "X", 230, 6, 34, 32, close)
     exit.ZIndex = 340
+    local claimedNow={}
+    local function render()
+    if closed then return end
+    local position=list.CanvasPosition
+    list:ClearAllChildren()
     local data = profile.data
     local active = {}
     if data.quest_index < 10 then
@@ -70,11 +75,20 @@ local function openLog(parent, resources, profile, catalogue, onClose)
                 q.quest_type_id ~= 1
                 and q.visible
                 and not (data.quest_completed or {})[tostring(q.id)]
+                and not claimedNow[q.id]
             then
                 table.insert(active, q)
             end
         end
     end
+    table.sort(active,function(a,b)
+        local ap=(data.quest_progress or {})[tostring(a.id)] or 0
+        local bp=(data.quest_progress or {})[tostring(b.id)] or 0
+        local ar=ap>=(a.target or 1)
+        local br=bp>=(b.target or 1)
+        if ar~=br then return ar end
+        return a.id<b.id
+    end)
     for i, q in active do
         local card = Widgets.frame(
             list,
@@ -124,7 +138,8 @@ local function openLog(parent, resources, profile, catalogue, onClose)
             local claim = Widgets.button(card, "Claim", "Claim", 176, 58, 72, 30, function()
                 local ok, message = profile:request("gs_quest_claim", { quest_id = q.id })
                 if ok then
-                    card:Destroy()
+                    claimedNow[q.id]=true
+                    render()
                 else
                     warn("Quest claim:", message)
                 end
@@ -145,6 +160,9 @@ local function openLog(parent, resources, profile, catalogue, onClose)
         label(list, "Done", "All quests completed!", 8, 10, 242, 48, 1)
     end
     list.CanvasSize = UDim2.fromOffset(0, #active * 94)
+    list.CanvasPosition=Vector2.new(0,math.min(position.Y,math.max(0,#active*94-328)))
+    end
+    render()
     return { close = close }
 end
 

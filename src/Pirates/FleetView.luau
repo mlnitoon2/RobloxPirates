@@ -118,6 +118,7 @@ function FleetView:draw(ocean, grid, placing)
         renderer.hideComponents = placing == true
         local artwork, covered = renderer:draw(r, ocean)
         points += r:GetBattlePoints()
+        if not artwork then
         local size = ocean.unit * ocean.zoom
         for y = 0, 5 do
             for x = 0, 5 do
@@ -125,7 +126,7 @@ function FleetView:draw(ocean, grid, placing)
                 local partId = r.grid:getObjectAt(pos)
                 -- The original raft_grid and raft_topgrid already show
                 -- all 36 cells. Never draw the extra square debug grid over them.
-                if not artwork then
+                do
                     local key = id .. ":" .. x .. ":" .. y
                     seen[key] = true
                     local cell = self.debug[key]
@@ -154,6 +155,7 @@ function FleetView:draw(ocean, grid, placing)
                 end
             end
         end
+    end
     end
     for key, cell in pairs(self.debug) do
         if not seen[key] then

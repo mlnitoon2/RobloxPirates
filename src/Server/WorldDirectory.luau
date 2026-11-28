@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Static = require(ReplicatedStorage.StaticData)
 local Bosses = require(ReplicatedStorage.StaticData.Bosses)
+local BossFleet = require(script.Parent.BossFleet)
 local Rules = require(script.Parent.Rules)
 local catalogue = Rules.catalogue(Static)
 local World = {}
@@ -384,71 +385,6 @@ local function botFleet(zone, tier, rng)
     return fleet
 end
 
-local function bossFleet(config, whole)
-    local fleet = {}
-    local nextId = 2000
-    local count = config.Rafts + (whole and 1 or 0)
-    for i = 1, count do
-        local raft = {
-            user_raft_id = i,
-            raft_id = 5,
-            pos_x = (i - 1) % 3,
-            pos_y = math.floor((i - 1) / 3),
-            current_bp = definitions[5].bp,
-            state = 0,
-            components = {},
-        }
-        -- Pack a curated mix of actual weapons through the regular placement
-        -- validator. Every boss section has at least one operational fighter.
-        for j = 1, math.min(5, #config.Weapons) do
-            local id = config.Weapons[(j + i - 2) % #config.Weapons + 1]
-            if definitions[id] then
-                local placed = false
-                for y = 0, 5 do
-                    for x = 0, 5 do
-                        if Rules.canPlace(catalogue, raft, id, x, y, false) then
-                            nextId += 1
-                            table.insert(
-                                raft.components,
-                                {
-                                    user_raft_component_id = nextId,
-                                    component_id = id,
-                                    pos_x = x,
-                                    pos_y = y,
-                                    current_bp = definitions[id].bp,
-                                    state = 0,
-                                    flipped = 0,
-                                }
-                            )
-                            placed = true
-                            break
-                        end
-                    end
-                    if placed then
-                        break
-                    end
-                end
-            end
-        end
-        if #raft.components == 0 then
-            nextId += 1
-            table.insert(
-                raft.components,
-                {
-                    user_raft_component_id = nextId,
-                    component_id = 6,
-                    pos_x = 2,
-                    pos_y = 2,
-                    current_bp = definitions[6].bp,
-                    state = 0,
-                    flipped = 0,
-                }
-            )
-        end
-        table.insert(fleet, raft)
-    end
-    return fleet
-end
 
 local bots = {}
 
@@ -558,7 +494,7 @@ local function zoneBots(zone)
                 fleet_battle = whole,
                 available = true,
                 boss_reward = math.floor(config.Gold * (whole and 1.5 or 1)),
-                rafts = bossFleet(config, whole),
+                rafts = BossFleet.build(catalogue, config, whole),
             }
             row.battle_points = bp(row)
             table.insert(result, row)
