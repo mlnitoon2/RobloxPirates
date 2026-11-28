@@ -31,7 +31,7 @@ end
 local function ids(p)
     local result = {}
     for id, r in pairs(p and p.rafts or {}) do
-        if r.state ~= 2 then
+        if r.state == 0 and r.bp > 0 then
             table.insert(result, id)
         end
     end

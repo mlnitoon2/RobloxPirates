@@ -70,6 +70,7 @@ function Raft:RemoveObject(id)
 end
 
 function Raft:GetBattlePoints()
+    if self:Destroyed() then return 0 end
     local n = self.bp + self.bonusBattlePoints
     for _, c in pairs(self.components) do
         n += c.bp
