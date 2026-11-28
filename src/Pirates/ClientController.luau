@@ -318,7 +318,7 @@ function ClientController.start(ownerScript: LocalScript)
                 audio:playMP3("audio/music/ambient.mp3")
                 restore()
                 -- Salvage is collected by tapping the diving unit after it returns.
-                needsRedraw=true
+                needsRedraw = true
             end)
         end
         local diveButton = Widgets.button(scene, "Dive", "Dive", 392, 346, 65, 42, function()

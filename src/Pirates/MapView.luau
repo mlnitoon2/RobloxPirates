@@ -470,8 +470,9 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
         orient.xOffset, orient.yOffset = "72", "-6"
         -- Bottom-left anchor belongs to the native moves meter; never
         -- position it below the screen.
-        Menu.tag(moves,"position").attrs={relativeTo="SCREEN",hAnchor="LEFT",vAnchor="BOTTOM"}
-        orient.hAnchor,orient.vAnchor="LEFT","BOTTOM"
+        Menu.tag(moves, "position").attrs =
+            { relativeTo = "SCREEN", hAnchor = "LEFT", vAnchor = "BOTTOM" }
+        orient.hAnchor, orient.vAnchor = "LEFT", "BOTTOM"
         for _, row in
             {
                 { "Sprite", "moves_raft" },

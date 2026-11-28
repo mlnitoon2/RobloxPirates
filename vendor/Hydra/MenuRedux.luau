@@ -617,21 +617,25 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                     -- XML onInit often sets the atlas name only after registration.
                     -- A zero initial extent must then resolve to the native cell size.
                     if currentCell and not slice then
-                        if visualWidth<=0 then
-                            visualWidth=currentCell.ow or currentCell.w
-                            p.width=visualWidth
-                            if component and component.vars.width then component.vars.width.value=visualWidth end
+                        if visualWidth <= 0 then
+                            visualWidth = currentCell.ow or currentCell.w
+                            p.width = visualWidth
+                            if component and component.vars.width then
+                                component.vars.width.value = visualWidth
+                            end
                         end
-                        if visualHeight<=0 then
-                            visualHeight=currentCell.oh or currentCell.h
-                            p.height=visualHeight
-                            if component and component.vars.height then component.vars.height.value=visualHeight end
+                        if visualHeight <= 0 then
+                            visualHeight = currentCell.oh or currentCell.h
+                            p.height = visualHeight
+                            if component and component.vars.height then
+                                component.vars.height.value = visualHeight
+                            end
                         end
-                        if size.dependentOnComponent==c.attrs.name then
-                            w,h=visualWidth,visualHeight
-                            frame.Size=UDim2.fromOffset(w,h)
-                            dimensions[frame]=Vector2.new(w,h)
-                            context.dirty=true
+                        if size.dependentOnComponent == c.attrs.name then
+                            w, h = visualWidth, visualHeight
+                            frame.Size = UDim2.fromOffset(w, h)
+                            dimensions[frame] = Vector2.new(w, h)
+                            context.dirty = true
                         end
                     end
                     local a = anchor(componentPosition.hAnchor, componentPosition.vAnchor)
