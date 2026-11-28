@@ -259,7 +259,9 @@ function RaftRenderer:draw(raft, ocean)
                             self.backAnimations[id] = back
                         end
                         local target = backGroup[a.comp.name] and a.comp.name or "idle"
-                        if back.comp.name~=target then back:setAnimation(target) end
+                        if back.comp.name ~= target then
+                            back:setAnimation(target)
+                        end
                         back.hflip = a.hflip
                         back.scale = a.scale
                         back.origin = p
@@ -271,7 +273,9 @@ function RaftRenderer:draw(raft, ocean)
                         back.particleFilter = a.particleFilter
                         -- Drive both complementary pieces from one animation clock.
                         back:seek(a.time)
-                        if not back.playing and a.playing then back:play(a.loop) end
+                        if not back.playing and a.playing then
+                            back:play(a.loop)
+                        end
                     end
                 end
                 for _, sprite in a.sprites do
@@ -427,14 +431,20 @@ function RaftRenderer:playAttack(componentId)
         if selected then
             local idle = animation.comp.name
             animation:setAnimation(selected)
-            local back=self.backAnimations[id]
-            if back and back:hasAnimation(selected) then back:setAnimation(selected);back:play(false) end
+            local back = self.backAnimations[id]
+            if back and back:hasAnimation(selected) then
+                back:setAnimation(selected)
+                back:play(false)
+            end
             animation.finished = function()
                 animation.finished = nil
                 if animation:hasAnimation(idle) then
                     animation:setAnimation(idle)
                     animation:play()
-                    if back and not back.destroyed and back:hasAnimation(idle) then back:setAnimation(idle);back:play(true) end
+                    if back and not back.destroyed and back:hasAnimation(idle) then
+                        back:setAnimation(idle)
+                        back:play(true)
+                    end
                 end
             end
             animation:play(false)

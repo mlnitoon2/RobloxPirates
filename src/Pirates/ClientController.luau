@@ -316,43 +316,58 @@ function ClientController.start(ownerScript: LocalScript)
                     or view == AdminView
                     or view == DaringView
             )
-            local opened,viewResult=pcall(view.open,scene, resources, kind, playerProfile, catalogue, function()
-                overlay = nil
-                restore()
-            end, function(def)
-                selectedDefinition = def
-                placementWorld = nil
-                buildMode = "Build"
-                modeButton.Text = buildMode
-                needsRedraw = true
-            end, function(opponent, live)
-                if live or (kind ~= "Admin" and not opponent.bot and opponent.user_id > 0) then
-                    local ok, message = gameClient:requestLiveBattle(
-                        "invite_battle",
-                        { opponentUserId = opponent.user_id }
-                    )
-                    if not ok then
-                        warn("Raft Pirates live challenge:", message)
+            local opened, viewResult = pcall(
+                view.open,
+                scene,
+                resources,
+                kind,
+                playerProfile,
+                catalogue,
+                function()
+                    overlay = nil
+                    restore()
+                end,
+                function(def)
+                    selectedDefinition = def
+                    placementWorld = nil
+                    buildMode = "Build"
+                    modeButton.Text = buildMode
+                    needsRedraw = true
+                end,
+                function(opponent, live)
+                    if live or (kind ~= "Admin" and not opponent.bot and opponent.user_id > 0) then
+                        local ok, message = gameClient:requestLiveBattle(
+                            "invite_battle",
+                            { opponentUserId = opponent.user_id }
+                        )
+                        if not ok then
+                            warn("Raft Pirates live challenge:", message)
+                        end
+                        return ok
                     end
-                    return ok
+                    local success, message = gameClient:startSnapshotBattle(
+                        opponent.user_id,
+                        playerProfile.data,
+                        kind == "Admin"
+                    )
+                    if not success then
+                        warn("Raft Pirates battle:", message)
+                    end
+                    return success
+                end,
+                function()
+                    showTitle()
                 end
-                local success, message = gameClient:startSnapshotBattle(
-                    opponent.user_id,
-                    playerProfile.data,
-                    kind == "Admin"
-                )
-                if not success then
-                    warn("Raft Pirates battle:", message)
-                end
-                return success
-            end, function()
-                showTitle()
-            end)
-            if opened then overlay=viewResult else
-                warn("Raft Pirates could not open "..kind..":",viewResult)
+            )
+            if opened then
+                overlay = viewResult
+            else
+                warn("Raft Pirates could not open " .. kind .. ":", viewResult)
                 -- Do not leave the native HUD hidden when an overlay initializer errors.
-                for _,child in scene:GetChildren() do
-                    if child.Name=="PirateOptions" then child:Destroy() end
+                for _, child in scene:GetChildren() do
+                    if child.Name == "PirateOptions" then
+                        child:Destroy()
+                    end
                 end
                 restore()
             end
@@ -599,7 +614,9 @@ function ClientController.start(ownerScript: LocalScript)
         then
             openPanel("Admin")
             return
-        elseif (input.KeyCode==Enum.KeyCode.O or input.KeyCode==Enum.KeyCode.F3) and openPanel then
+        elseif
+            (input.KeyCode == Enum.KeyCode.O or input.KeyCode == Enum.KeyCode.F3) and openPanel
+        then
             openPanel("Settings")
             return
         elseif input.KeyCode == Enum.KeyCode.B and openBattle then

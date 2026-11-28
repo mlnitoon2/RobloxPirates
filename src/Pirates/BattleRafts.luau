@@ -22,7 +22,7 @@ function BattleRafts.new(parent, resources, catalogue, centerX)
         ocean = ocean,
         renderer = RaftRenderer.new(root, resources, 200),
         damageEffects = {},
-        sound=Hydra.SoundEngine.new(resources),
+        sound = Hydra.SoundEngine.new(resources),
     }, BattleRafts)
 end
 
@@ -95,7 +95,9 @@ function BattleRafts:showDamage(changes)
             { label = label, point = point, time = 0, duration = change.component and 0.5 or 1.5 }
         local group = (self.resources.data.animations or {})["xml_bin/anim_explosion.bin"]
         local comp = group and group.explosion
-        if change.destroyed then self.sound:play("audio/sfx/explosion_01.wav",false,.8) end
+        if change.destroyed then
+            self.sound:play("audio/sfx/explosion_01.wav", false, 0.8)
+        end
         if change.destroyed and comp then
             effect.anim = Hydra.AEAnim.new(self.root, self.resources, comp, group)
             effect.anim.scale = change.component and 0.4 or 0.8
