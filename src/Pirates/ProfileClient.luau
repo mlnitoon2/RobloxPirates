@@ -41,6 +41,13 @@ function ProfileClient:accept(profile)
     self.changed:Fire(self.data)
 end
 
+function ProfileClient:preview()
+    if PlayerState.IsReady() then
+        self:accept(PlayerState.Get("Pirates"))
+        return self.data
+    end
+end
+
 function ProfileClient:connect()
     self.remote = ReplicatedStorage:WaitForChild("GameRequest", 10)
 

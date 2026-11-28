@@ -3,10 +3,10 @@ local Widgets = require(script.Parent.Widgets)
 local SettingsView = {}
 local sheet = "xml_resources/rp_menu.xml"
 
-function SettingsView.open(parent, resources, _kind, _profile, _catalogue, onClose)
+function SettingsView.open(parent, resources, _kind, profile, _catalogue, onClose)
     local frame = Widgets.frame(parent, "Options", 0, 0, 640, 400, nil, 200)
     local shade = Widgets.frame(frame, "Shade", 0, 0, 640, 400, Color3.new(0, 0, 0), 200)
-    shade.BackgroundTransparency = 0.48
+    shade.BackgroundTransparency = 1
     local panel = Widgets.frame(frame, "Panel", 130, 88, 380, 224, nil, 210)
     local cell = resources:raw("gfx/menu/popup_bg.png")
     Hydra.NineSlice.new(
@@ -19,10 +19,14 @@ function SettingsView.open(parent, resources, _kind, _profile, _catalogue, onClo
         210
     )
     local closed = false
+    local values=table.clone(profile.data.settings or {music=100,sfx=100})
+    local saving=false
     local function close()
-        if closed then
-            return
-        end
+        if closed or saving then return end
+        saving=true
+        local ok,message=profile:request("gs_settings",values)
+        saving=false
+        if not ok then warn("Settings save failed:",message);return end
         closed = true
         frame:Destroy()
         onClose()
@@ -72,6 +76,8 @@ function SettingsView.open(parent, resources, _kind, _profile, _catalogue, onClo
             speaker:pose(12, y + 14, 0.65, 0.65, 0, 1, 230)
         end
         local function set(value)
+            value=math.clamp(value,0,1)
+            values[kind=="Music" and "music" or "sfx"]=math.round(value*100)
             Hydra.SoundEngine.setChannelVolume(kind, value)
             redraw()
         end
@@ -90,7 +96,8 @@ function SettingsView.open(parent, resources, _kind, _profile, _catalogue, onClo
         redraw()
     end
     icon("btn_return", 158, 174, 1)
-    hit(158, 174, 64, 49, close)
+    text("Save",75,178,100,32)
+    hit(145,168,90,56,close)
     return { close = close }
 end
 return SettingsView

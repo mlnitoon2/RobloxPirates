@@ -12,6 +12,15 @@ vendor/Hydra/AEAnim.luau
 vendor/Hydra/MenuRedux.luau
 vendor/Hydra/BitmapFont.luau
 vendor/Hydra/SoundEngine.luau
+vendor/Hydra/Resources.luau
+src/Pirates/ProfileClient.luau
+src/Pirates/Raft.luau
+src/Pirates/AdminView.luau
+src/Pirates/DaringView.luau
+src/Server/Rules.luau
+src/Server/RequestService.luau
+src/Server/PlayerDataService.luau
+src/StaticData/grid_objects.luau
 src/Pirates/RaftRenderer.luau
 src/Pirates/FleetView.luau
 src/Pirates/DiveView.luau

@@ -352,12 +352,22 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
                 end)
             end
         end
-        mapMarker(
-            map,
-            world.safe and "map_raft_safe" or "map_raft",
-            (world.x + 100) / 200 * w,
-            (world.y + 100) / 200 * h
-        )
+        local ownX,ownY=(world.x+100)/200*w,(world.y+100)/200*h
+        mapMarker(map,world.safe and "map_raft_safe" or "map_raft",ownX,ownY)
+        local ownMenu
+        touch(map,"OwnRaft",35,35,ownX-17,ownY-17,255,function()
+            if ownMenu then ownMenu:Destroy();ownMenu=nil;return end
+            ownMenu=frame(map,"RaftStatus",170,64,math.clamp(ownX+18,0,w-170),math.clamp(ownY-32,0,h-64),260)
+            Hydra.NineSlice.new(ownMenu,resources,resources:raw("gfx/menu/popup_bg.png"),{left=16,right=16,top=16,bottom=16},170,64,260)
+            local bp=0
+            for _,raft in profile.data.rafts do
+                bp+=raft.current_bp
+                for _,part in raft.components do bp+=part.current_bp end
+            end
+            local font=resources.data.fonts.blue_highway or resources.data.fonts.rp_font_title
+            local label=Hydra.BitmapFont.new(ownMenu,resources,font)
+            label:draw(profile.data.display_name.."\n"..tostring(bp).." BP",170,64,.8,true,true,"CENTER",Color3.new(1,1,1),265,1,true)
+        end)
         if context then
             local auto = context:GetComponent("piratemapMenuTopElement/AutoSafeWater", "Sprite")
             if auto then
@@ -423,7 +433,7 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
         local moves = Menu.copy(Menu.child(top, "MapActionsIcon"))
         Menu.setSize(moves, 141, 50)
         local orient = Menu.tag(moves, "orientation").attrs
-        orient.xOffset, orient.yOffset = "92", "44"
+        orient.xOffset, orient.yOffset = "72", "-6"
         for _, row in
             {
                 { "Sprite", "moves_raft" },

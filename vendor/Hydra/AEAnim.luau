@@ -198,7 +198,11 @@ function AEAnim:updateEffects(effects, dt)
             if
                 EffectClock.sound(state, e.time, startTime, endTime, self.muted or not self.visible)
             then
-                state.voice = self.sound:play(l.path)
+                local path = l.path
+                if type(path)=="string" and not path:find("/",1,true) then
+                    path="audio/sfx/"..path
+                end
+                if type(path)=="string" then state.voice=self.sound:play(path) end
             end
         else
             if not state.particle then

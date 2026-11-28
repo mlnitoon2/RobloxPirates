@@ -12,9 +12,7 @@ function DiveView.open(root, canvas, resources, onClose)
     local layer = Widgets.frame(root, "Dive", 0, 0, 640, 400, nil, 200)
     local shade = Hydra.Sprite.new(layer, resources)
     shade:setCell(resources:raw("gfx/menu/menu_overlay.png"))
-    if shade.cell then
-        shade:pose(0, 0, 640 / shade.cell.w, 400 / shade.cell.h, 0, 1, 200)
-    end
+    shade.gui.Visible=false
     local panel = Widgets.frame(layer, "Water", 219, 29, 202, 281, Color3.fromRGB(20, 87, 117), 201)
     panel.ClipsDescendants = true
     local sound = Hydra.SoundEngine.new(resources)
@@ -97,12 +95,22 @@ function DiveView.open(root, canvas, resources, onClose)
             table.insert(ropeSprites, sprite)
         end
     end
-    local gear = Widgets.text(layer, "GearCount", "0", 298, 31, 46, 20, 240)
-    gear.Font = Enum.Font.SourceSans
-    gear.TextSize = 14
-    local time = Widgets.text(layer, "Time", "00:00:20", 245, 280, 150, 24, 240)
-    time.Font = Enum.Font.SourceSans
-    time.TextSize = 14
+    local function counter(name,x,y,w,h)
+        local font=resources.data.fonts.blue_highway or resources.data.fonts.rp_font_title
+        local bitmap=Hydra.BitmapFont.new(layer,resources,font)
+        bitmap.root.Name=name
+        bitmap.root.Position=UDim2.fromOffset(x,y)
+        bitmap.root.Size=UDim2.fromOffset(w,h)
+        local previous
+        return function(text)
+            if text==previous then return end
+            previous=text
+            bitmap:draw(text,w,h,.85,false,true,"CENTER",Color3.new(1,1,1),240,1,true)
+        end
+    end
+    local gear=counter("GearCount",298,29,46,20)
+    local time=counter("Time",245,280,150,24)
+    local finishText=counter("Finish",225,316,190,25)
     local visuals = {}
     local connections = {}
     local closed = false
@@ -140,7 +148,7 @@ function DiveView.open(root, canvas, resources, onClose)
                     return
                 end
                 local x, y = pointerPoint(input)
-                if x >= 210 and x <= 430 and y >= 22 and y <= 390 then
+                if sim.finished or (x >= 210 and x <= 430 and y >= 22 and y <= 390) then
                     pointer = input
                     sim:touchDown(x, y)
                 end
@@ -219,6 +227,9 @@ function DiveView.open(root, canvas, resources, onClose)
             if sim.mineHit and not explosion then
                 explosion = art("diving_explosion001", panel)
                 sound:play("audio/sfx/explosion_underwater.wav")
+                if anim then anim:destroy();anim=nil end
+                robot.gui.Visible=false
+                robotFallback.Visible=false
             end
             if explosion then
                 explosionTime += math.min(dt, 0.1)
@@ -270,11 +281,9 @@ function DiveView.open(root, canvas, resources, onClose)
                     end
                 end
             end
-            centered(robot, sim.x - 219, sim.y - 29, 215)
-            if animated then
-                robot.gui.Visible = false
-            end
-            robotFallback.Visible = not animated and not robot.gui.Visible
+            if not sim.mineHit then centered(robot, sim.x - 219, sim.y - 29, 215) end
+            if animated or sim.mineHit then robot.gui.Visible=false end
+            robotFallback.Visible = not sim.mineHit and not animated and not robot.gui.Visible
             if sim.gears > lastGears then
                 lastGears = sim.gears
                 sound:play("audio/sfx/diving_game_collect.wav")
@@ -327,7 +336,7 @@ function DiveView.open(root, canvas, resources, onClose)
                 v.fallback.Visible = not v.sprite.gui.Visible
                 v.fallback.Position = UDim2.fromOffset(item.x - 219 - 21, item.y - 29 - 16)
             end
-            gear.Text = tostring(sim.gears)
+            gear(tostring(sim.gears))
             left:setCell(
                 resources:cell(sheet, sim.direction == -1 and "diving_arrow_over" or "diving_arrow")
             )
@@ -336,10 +345,13 @@ function DiveView.open(root, canvas, resources, onClose)
             )
             left:pose(242 + 25 * 1.4, 350, -1.4, 1.4, 0, 1, 240)
             right:pose(365, 350, 1.4, 1.4, 0, 1, 240)
-            time.Text = string.format("00:00:%02d", math.floor(sim.remaining))
+            time(string.format("00:00:%02d",math.floor(sim.remaining)))
             if sim.finished then
                 left.gui.Visible = false
                 right.gui.Visible = false
+                finishText("Tap to return")
+                -- Unlike active diving, completion accepts taps anywhere in
+                -- the modal, including the original confirmation gear.
             end
         end)
     )

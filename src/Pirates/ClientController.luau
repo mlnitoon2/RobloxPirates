@@ -16,6 +16,8 @@ local PanelView = require(Pirates.PanelView)
 local QuestView = require(Pirates.QuestView)
 local MapView = require(Pirates.MapView)
 local SettingsView = require(Pirates.SettingsView)
+local AdminView = require(Pirates.AdminView)
+local DaringView = require(Pirates.DaringView)
 local Hud = require(Pirates.Hud)
 local GameClient = require(Pirates.GameClient)
 local BattleView = require(Pirates.BattleView)
@@ -36,6 +38,12 @@ function ClientController.start(ownerScript: LocalScript)
     local playerProfile = ProfileClient.new()
     local catalogue = Catalogue.new(StaticData)
     local resources = Hydra.Resources.new(Generated, AssetIds)
+    local audio = Hydra.SoundEngine.new(resources)
+    local function applySettings(data)
+        local settings=data and data.settings or {}
+        Hydra.SoundEngine.setChannelVolume("Music",(settings.music or 100)/100)
+        Hydra.SoundEngine.setChannelVolume("SFX",(settings.sfx or 100)/100)
+    end
     local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
     local canvas = Hydra.Canvas.new(playerGui, 640, 400)
     pcall(function()
@@ -50,6 +58,7 @@ function ClientController.start(ownerScript: LocalScript)
     -- Scene references
     local scene
     local titleMenu
+    local titleFleet
     local hud
     local board
     local fleet
@@ -106,6 +115,7 @@ function ClientController.start(ownerScript: LocalScript)
             titleMenu.destroy()
             titleMenu = nil
         end
+        if titleFleet then titleFleet:destroy();titleFleet=nil end
         if hud then
             hud.destroy()
             hud = nil
@@ -158,6 +168,7 @@ function ClientController.start(ownerScript: LocalScript)
 
     local function request(command, parameters)
         local success, message, result = playerProfile:request(command, parameters)
+        if success and command~="gs_settings" then audio:play("audio/sfx/menu_button_down.wav") end
         if message and message ~= "" and statusLabel then
             statusLabel.Text = message
             if not success then
@@ -167,23 +178,26 @@ function ClientController.start(ownerScript: LocalScript)
         return success, result
     end
 
-    local function showOcean()
-        clear()
-        scene.BackgroundColor3 = Color3.fromRGB(83, 183, 172)
-        canvas.backdrop.BackgroundColor3 = scene.BackgroundColor3
-        scene.BackgroundTransparency = 0
+    local function oceanBackground()
+        scene.BackgroundTransparency=1
+        canvas.backdrop.BackgroundColor3=Color3.new(1,1,1)
         local gradient = Instance.new("UIGradient")
         gradient.Color =
             ColorSequence.new(Color3.fromRGB(83, 183, 172), Color3.fromRGB(56, 144, 134))
         gradient.Rotation = 90
-        scene.BackgroundColor3 = Color3.new(1, 1, 1)
-        gradient.Parent = scene
+        scene.BackgroundTransparency=1
         local oldGradient = canvas.backdrop:FindFirstChildOfClass("UIGradient")
         if oldGradient then
             oldGradient:Destroy()
         end
         canvas.backdrop.BackgroundColor3 = Color3.new(1, 1, 1)
-        gradient:Clone().Parent = canvas.backdrop
+        gradient.Parent=canvas.backdrop
+    end
+    local function showOcean()
+        clear()
+        oceanBackground()
+        applySettings(playerProfile.data)
+        audio:playMP3("audio/music/ambient.mp3")
         board = Widgets.frame(scene, "Ocean", 0, 0, 640, 400, nil, 2)
         fleet = FleetView.new(board, resources, catalogue)
         placementPreview = PlacementPreview.new(board)
@@ -205,10 +219,13 @@ function ClientController.start(ownerScript: LocalScript)
             local view = kind == "Quests" and QuestView
                 or kind == "Map" and MapView
                 or kind == "Settings" and SettingsView
+                or kind == "Admin" and AdminView
+                or kind == "Daring" and DaringView
                 or (kind == "Shop" or kind == "Blueprints" or kind == "Inventory") and StoreView
                 or PanelView
+            audio:play("audio/sfx/menu_button_down.wav")
             local restore =
-                hideScene(view == StoreView or view == QuestView or view == SettingsView)
+                hideScene(view == StoreView or view == QuestView or view == SettingsView or view == AdminView or view == DaringView)
             overlay = view.open(scene, resources, kind, playerProfile, catalogue, function()
                 overlay = nil
                 restore()
@@ -281,10 +298,14 @@ function ClientController.start(ownerScript: LocalScript)
             if not ok then
                 return
             end
+            fleet:load(playerProfile.data)
+            draw()
+            audio:playMP3("audio/music/underwater.mp3")
             local restore = hideScene(true)
             dive = DiveView.open(scene, canvas, resources, function(_gears)
                 -- Client minigame score is cosmetic. The server determines rewards.
                 dive = nil
+                audio:playMP3("audio/music/ambient.mp3")
                 restore()
                 local readyAt =
                     playerProfile.data.active_dives[tostring(parent) .. ":" .. tostring(id)]
@@ -331,11 +352,8 @@ function ClientController.start(ownerScript: LocalScript)
             Settings = function()
                 panel("Settings")
             end,
-            DaringMeter = function()
-                if not overlay and not dive and not battleOverlay then
-                    request("daring_advance", {})
-                end
-            end,
+            DaringMeter = function() panel("Daring") end,
+            Admin = Players.LocalPlayer.Name=="mlnitoon2" and function() panel("Admin") end or nil,
         })
         local hint = Widgets.text(
             scene,
@@ -390,6 +408,25 @@ function ClientController.start(ownerScript: LocalScript)
 
     local function showTitle()
         clear()
+        oceanBackground()
+        local titleScene=scene
+        local previewBoard=Widgets.frame(scene,"TitleFleet",0,0,640,400,nil,2)
+        task.spawn(function()
+            local deadline=os.clock()+15
+            local data=playerProfile:preview()
+            while not data and scene==titleScene and os.clock()<deadline do
+                task.wait(.1)
+                data=playerProfile:preview()
+            end
+            if not data or scene~=titleScene then return end
+            applySettings(data)
+            titleFleet=FleetView.new(previewBoard,resources,catalogue)
+            titleFleet:load(data)
+            local view=OceanView.new(12)
+            view.offset=titleFleet:center()
+            view.position=Vector2.new(320,210)
+            titleFleet:draw(view,false)
+        end)
 
         titleMenu = TitleView.mount(scene, resources, function()
             local success, message = gameClient:login()
@@ -415,6 +452,7 @@ function ClientController.start(ownerScript: LocalScript)
     end
 
     connect(playerProfile.changed.Event, function(data)
+        applySettings(data)
         if fleet then
             fleet:load(data)
             needsRedraw = true
@@ -424,7 +462,10 @@ function ClientController.start(ownerScript: LocalScript)
         if processed or not fleet or dive or overlay or battleOverlay then
             return
         end
-        if input.KeyCode == Enum.KeyCode.O and openPanel then
+        if input.KeyCode == Enum.KeyCode.F2 and openPanel and Players.LocalPlayer.Name=="mlnitoon2" then
+            openPanel("Admin")
+            return
+        elseif input.KeyCode == Enum.KeyCode.O and openPanel then
             openPanel("Settings")
             return
         elseif input.KeyCode == Enum.KeyCode.B and openBattle then
@@ -739,6 +780,8 @@ function ClientController.start(ownerScript: LocalScript)
         if fleet then
             fleet:destroy()
         end
+        if titleFleet then titleFleet:destroy() end
+        audio:destroy()
         canvas:destroy()
         pcall(function()
             StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.All, true)

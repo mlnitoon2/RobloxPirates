@@ -4,6 +4,7 @@ local SoundEngine = {}
 SoundEngine.__index = SoundEngine
 
 local masterGroups = {}
+local warned = {}
 
 local function group(kind)
     if masterGroups[kind] then
@@ -42,7 +43,9 @@ function SoundEngine:play(path, loop, volume, pitch)
     pitch = pitch or 1
     assert(pitch > 0 and pitch <= 16, "Invalid pitch")
     local id = self.resources:image(path)
-    if id == "" or self.destroyed then
+    if self.destroyed then return nil end
+    if id == "" then
+        if not warned[path] then warned[path]=true;warn("[Raft Pirates audio] Missing asset mapping:",path) end
         return nil
     end
 
@@ -53,6 +56,14 @@ function SoundEngine:play(path, loop, volume, pitch)
     sound.Looped = loop == true
     sound.PlaybackSpeed = pitch
     sound.Parent = SoundService
+    -- Report permission/load failures once rather than silently treating a
+    -- mapped asset ID as proof that Roblox has allowed playback.
+    task.delay(8,function()
+        if sound.Parent and not sound.IsLoaded and not warned[id] then
+            warned[id]=true
+            warn("[Raft Pirates audio] Sound failed to load:",path,id)
+        end
+    end)
 
     local voice =
         { sound = sound, volume = math.clamp(volume or 1, 0, 1), paused = false, started = false }
