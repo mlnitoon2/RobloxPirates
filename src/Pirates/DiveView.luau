@@ -122,53 +122,75 @@ function DiveView.open(root, canvas, resources, onClose)
         local p = canvas:point(input.Position)
         return p.X, p.Y
     end
-    table.insert(connections, UserInputService.InputBegan:Connect(function(input, processed)
-        local kind = input.UserInputType
-        if kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch then
-            if pointer then
-                return
-            end
-            local x, y = pointerPoint(input)
-            if x >= 210 and x <= 430 and y >= 22 and y <= 390 then
-                pointer = input
-                sim:touchDown(x, y)
-            end
-        elseif not processed and not sim.finished then
-            if input.KeyCode == Enum.KeyCode.Left or input.KeyCode == Enum.KeyCode.A then
-                sim.direction = -1
-            elseif input.KeyCode == Enum.KeyCode.Right or input.KeyCode == Enum.KeyCode.D then
-                sim.direction = 1
-            end
-        end
-    end))
-    table.insert(connections, UserInputService.InputChanged:Connect(function(input)
-        if pointer and (input == pointer or (
-            pointer.UserInputType == Enum.UserInputType.MouseButton1
-            and input.UserInputType == Enum.UserInputType.MouseMovement
-        )) then
-            sim:touchDrag(pointerPoint(input))
-        end
-    end))
-    table.insert(connections, UserInputService.InputEnded:Connect(function(input)
-        if pointer == input then
-            pointer = nil
-            if input.UserInputState == Enum.UserInputState.Cancel then
-                sim:touchCancel()
-            else
-                sim:touchUp(pointerPoint(input))
-                if sim.confirmed then
-                    close()
+    table.insert(
+        connections,
+        UserInputService.InputBegan:Connect(function(input, processed)
+            local kind = input.UserInputType
+            if kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch then
+                if pointer then
+                    return
+                end
+                local x, y = pointerPoint(input)
+                if x >= 210 and x <= 430 and y >= 22 and y <= 390 then
+                    pointer = input
+                    sim:touchDown(x, y)
+                end
+            elseif not processed and not sim.finished then
+                if input.KeyCode == Enum.KeyCode.Left or input.KeyCode == Enum.KeyCode.A then
+                    sim.direction = -1
+                elseif input.KeyCode == Enum.KeyCode.Right or input.KeyCode == Enum.KeyCode.D then
+                    sim.direction = 1
                 end
             end
-        elseif input.KeyCode == Enum.KeyCode.Left or input.KeyCode == Enum.KeyCode.Right
-            or input.KeyCode == Enum.KeyCode.A or input.KeyCode == Enum.KeyCode.D then
-            sim.direction = 0
-        end
-    end))
-    table.insert(connections, UserInputService.WindowFocusReleased:Connect(function()
-        pointer = nil
-        sim:touchCancel()
-    end))
+        end)
+    )
+    table.insert(
+        connections,
+        UserInputService.InputChanged:Connect(function(input)
+            if
+                pointer
+                and (
+                    input == pointer
+                    or (
+                        pointer.UserInputType == Enum.UserInputType.MouseButton1
+                        and input.UserInputType == Enum.UserInputType.MouseMovement
+                    )
+                )
+            then
+                sim:touchDrag(pointerPoint(input))
+            end
+        end)
+    )
+    table.insert(
+        connections,
+        UserInputService.InputEnded:Connect(function(input)
+            if pointer == input then
+                pointer = nil
+                if input.UserInputState == Enum.UserInputState.Cancel then
+                    sim:touchCancel()
+                else
+                    sim:touchUp(pointerPoint(input))
+                    if sim.confirmed then
+                        close()
+                    end
+                end
+            elseif
+                input.KeyCode == Enum.KeyCode.Left
+                or input.KeyCode == Enum.KeyCode.Right
+                or input.KeyCode == Enum.KeyCode.A
+                or input.KeyCode == Enum.KeyCode.D
+            then
+                sim.direction = 0
+            end
+        end)
+    )
+    table.insert(
+        connections,
+        UserInputService.WindowFocusReleased:Connect(function()
+            pointer = nil
+            sim:touchCancel()
+        end)
+    )
     table.insert(
         connections,
         RunService.RenderStepped:Connect(function(dt)
@@ -196,8 +218,9 @@ function DiveView.open(root, canvas, resources, onClose)
                     sim.y - 29 - anim.comp.height / 2
                 )
                 local duration = anim.comp.duration
-                local time = duration > 0 and (sim.finished and math.min(animationTime, duration)
-                    or animationTime % duration) or 0
+                local time = duration > 0
+                        and (sim.finished and math.min(animationTime, duration) or animationTime % duration)
+                    or 0
                 anim:seek(time)
                 for _, s in ipairs(anim.sprites) do
                     if s.gui.Visible then
@@ -223,7 +246,15 @@ function DiveView.open(root, canvas, resources, onClose)
             rope.Position = UDim2.fromOffset(sim.x - 219 + 3, 0)
             local hasRope = false
             for index, sprite in ropeSprites do
-                sprite:pose(sim.x - 219 + 3 - ropeCell.w / 2, (index - 1) * ropeCell.h, 1, 1, 0, 1, 205)
+                sprite:pose(
+                    sim.x - 219 + 3 - ropeCell.w / 2,
+                    (index - 1) * ropeCell.h,
+                    1,
+                    1,
+                    0,
+                    1,
+                    205
+                )
                 hasRope = hasRope or sprite.gui.Visible
             end
             rope.Visible = not hasRope

@@ -14,9 +14,18 @@ end
 
 function ParticleRNG:next()
     self.d = bit32.band(self.d + bit32.bnot(self.a), 0xffffffff)
-    self.c = bit32.band(self.c + bit32.bxor(bit32.lshift(self.d, 8), bit32.arshift(self.d, 24)), 0xffffffff)
-    self.b = bit32.band(self.b + bit32.bxor(bit32.lshift(self.c, 16), bit32.arshift(self.c, 16)), 0xffffffff)
-    self.a = bit32.band(self.a + bit32.bxor(bit32.lshift(self.b, 24), bit32.arshift(self.b, 8)), 0xffffffff)
+    self.c = bit32.band(
+        self.c + bit32.bxor(bit32.lshift(self.d, 8), bit32.arshift(self.d, 24)),
+        0xffffffff
+    )
+    self.b = bit32.band(
+        self.b + bit32.bxor(bit32.lshift(self.c, 16), bit32.arshift(self.c, 16)),
+        0xffffffff
+    )
+    self.a = bit32.band(
+        self.a + bit32.bxor(bit32.lshift(self.b, 24), bit32.arshift(self.b, 8)),
+        0xffffffff
+    )
     return self.a
 end
 

@@ -73,7 +73,8 @@ end
 
 function DivingGame:CheckMenuButtonStates(x, y)
     self.direction = self:wasLeftButtonTouched(x, y) and -1
-        or self:wasRightButtonTouched(x, y) and 1 or 0
+        or self:wasRightButtonTouched(x, y) and 1
+        or 0
     if self.direction == 0 and y < 340 then
         self.targetX = math.clamp(x, 238, 402)
     end
