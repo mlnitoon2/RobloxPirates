@@ -22,13 +22,40 @@ function Canvas.new(parent, width, height)
     root.AnchorPoint = Vector2.new(0.5, 0.5)
     root.Position = UDim2.fromScale(0.5, 0.5)
     root.Size = UDim2.fromOffset(width, height)
-    root.ClipsDescendants = true
+    root.ClipsDescendants = false
     root.Parent = gui
     local scale = Instance.new("UIScale")
     scale.Parent = root
+    local dim = Instance.new("Frame")
+    dim.Name = "ModalOverscan"
+    dim.BackgroundTransparency = 1
+    dim.Size = UDim2.fromScale(1, 1)
+    dim.Visible = false
+    dim.Parent = gui
+    local strips = {}
+    for i = 1, 4 do
+        local strip = Instance.new("Frame")
+        strip.BackgroundColor3 = Color3.new(0,0,0)
+        strip.BackgroundTransparency = 0.48
+        strip.BorderSizePixel = 0
+        strip.ZIndex = 199
+        strip.Parent = dim
+        strips[i] = strip
+    end
     local function resize()
         local s = gui.AbsoluteSize
         scale.Scale = math.max(0.01, math.min(s.X / width, s.Y / height))
+        local rw, rh = width * scale.Scale, height * scale.Scale
+        local x,y = math.max(0,(s.X-rw)/2), math.max(0,(s.Y-rh)/2)
+        root:SetAttribute("ViewportWidth",s.X/scale.Scale)
+        root:SetAttribute("ViewportHeight",s.Y/scale.Scale)
+        strips[1].Size = UDim2.fromOffset(x,s.Y)
+        strips[2].Position = UDim2.fromOffset(x+rw,0)
+        strips[2].Size = UDim2.fromOffset(x,s.Y)
+        strips[3].Position = UDim2.fromOffset(x,0)
+        strips[3].Size = UDim2.fromOffset(rw,y)
+        strips[4].Position = UDim2.fromOffset(x,y+rh)
+        strips[4].Size = UDim2.fromOffset(rw,y)
     end
     local connection = gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
     resize()
@@ -36,11 +63,16 @@ function Canvas.new(parent, width, height)
         gui = gui,
         root = root,
         backdrop = backdrop,
+        dim = dim,
         width = width,
         height = height,
         scale = scale,
         connection = connection,
     }, Canvas)
+end
+
+function Canvas:setModalDim(visible)
+    self.dim.Visible = visible == true
 end
 
 function Canvas:point(screen)

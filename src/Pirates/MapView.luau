@@ -304,10 +304,12 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
         end
         data = table.clone(data)
         data.bakedImage = "gfx/map/flattened/" .. key .. ".png"
-        local scale =
-            math.min(640 / (data.width * data.tileWidth), 400 / (data.height * data.tileHeight))
-        local w, h = data.width * data.tileWidth * scale, data.height * data.tileHeight * scale
+        local canvas = parent.Parent
+        local w = canvas:GetAttribute("ViewportWidth") or 640
+        local h = canvas:GetAttribute("ViewportHeight") or 400
+        local scale = math.min(w / (data.width * data.tileWidth), h / (data.height * data.tileHeight))
         local map = Hydra.TileMap.mount(mapRoot, resources, data, scale)
+        map.Size = UDim2.fromOffset(w,h)
         map.Position = UDim2.fromOffset((640 - w) / 2, (400 - h) / 2)
         local mapTouch = touch(map, "MapTouch", w, h, 0, 0, 235, function() end)
         mapTouch.InputBegan:Connect(function(input)
@@ -392,6 +394,10 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
             local orient = Menu.tag(node, "orientation").attrs
             if row[1] == "AutoSafeWater" then
                 orient.xOffset = "-3"
+                orient.yOffset = "44"
+            elseif row[1] == "Back" then
+                local pos = Menu.tag(node,"position")
+                if pos and pos.attrs.vAnchor == "TOP" then orient.yOffset = "44" end
             elseif row[1] == "QuickTravel" then
                 orient.xOffset = tostring(-w / 2 - 3)
                 orient.yOffset = tostring(-h / 2 - 3)
@@ -409,7 +415,7 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
         local moves = Menu.copy(Menu.child(top, "MapActionsIcon"))
         Menu.setSize(moves, 141, 50)
         local orient = Menu.tag(moves, "orientation").attrs
-        orient.xOffset, orient.yOffset = "64", "-3"
+        orient.xOffset, orient.yOffset = "92", "44"
         for _, row in
             {
                 { "Sprite", "moves_raft" },

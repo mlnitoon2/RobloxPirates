@@ -41,7 +41,7 @@ return {
     end),
     particles=overlay(optional("particles"),imported.particles or {}),
     nineSlices=overlay(optional("nineSlices"),imported.nineSlices or {}),
-    fonts=optional("fonts"),
+    fonts=overlay(optional("BlueHighway"),optional("fonts")),
     localization=optional("localization"),
     maps=overlay(optional("maps"),imported.maps or {}),
 }

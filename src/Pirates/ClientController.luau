@@ -15,6 +15,7 @@ local ProfileClient = require(Pirates.ProfileClient)
 local PanelView = require(Pirates.PanelView)
 local QuestView = require(Pirates.QuestView)
 local MapView = require(Pirates.MapView)
+local SettingsView = require(Pirates.SettingsView)
 local Hud = require(Pirates.Hud)
 local GameClient = require(Pirates.GameClient)
 local BattleView = require(Pirates.BattleView)
@@ -44,7 +45,7 @@ function ClientController.start(ownerScript: LocalScript)
         StarterGui:SetCore("TopbarEnabled", false)
     end)
     local root = canvas.root
-    local ocean = OceanView.new(23)
+    local ocean = OceanView.new(12)
 
     -- Scene references
     local scene
@@ -115,13 +116,17 @@ function ClientController.start(ownerScript: LocalScript)
         if scene then
             scene:Destroy()
         end
+        canvas:setModalDim(false)
         scene = Widgets.frame(root, "Scene", 0, 0, 640, 400, nil, 1)
         canvas.backdrop.BackgroundColor3 = Color3.fromRGB(8, 32, 53)
+        local oldGradient = canvas.backdrop:FindFirstChildOfClass("UIGradient")
+        if oldGradient then oldGradient:Destroy() end
         board = nil
         dragGesture = nil
     end
 
     local function hideScene(keepOcean: boolean?)
+        canvas:setModalDim(keepOcean == true)
         if placementPreview then
             placementPreview:hide()
         end
@@ -133,6 +138,7 @@ function ClientController.start(ownerScript: LocalScript)
             end
         end
         return function()
+            canvas:setModalDim(false)
             for _, child in ipairs(hidden) do
                 if child.Parent then
                     child.Visible = true
@@ -164,6 +170,10 @@ function ClientController.start(ownerScript: LocalScript)
         gradient.Rotation = 90
         scene.BackgroundColor3 = Color3.new(1, 1, 1)
         gradient.Parent = scene
+        local oldGradient = canvas.backdrop:FindFirstChildOfClass("UIGradient")
+        if oldGradient then oldGradient:Destroy() end
+        canvas.backdrop.BackgroundColor3 = Color3.new(1,1,1)
+        gradient:Clone().Parent = canvas.backdrop
         board = Widgets.frame(scene, "Ocean", 0, 0, 640, 400, nil, 2)
         fleet = FleetView.new(board, resources, catalogue)
         placementPreview = PlacementPreview.new(board)
@@ -184,9 +194,10 @@ function ClientController.start(ownerScript: LocalScript)
             end
             local view = kind == "Quests" and QuestView
                 or kind == "Map" and MapView
+                or kind == "Settings" and SettingsView
                 or (kind == "Shop" or kind == "Blueprints" or kind == "Inventory") and StoreView
                 or PanelView
-            local restore = hideScene(view == StoreView or view == QuestView)
+            local restore = hideScene(view == StoreView or view == QuestView or view == SettingsView)
             overlay = view.open(scene, resources, kind, playerProfile, catalogue, function()
                 overlay = nil
                 restore()
@@ -293,6 +304,9 @@ function ClientController.start(ownerScript: LocalScript)
             SafeFlag = function()
                 panel("Map")
             end,
+            Settings = function()
+                panel("Settings")
+            end,
             DaringMeter = function()
                 if not overlay and not dive and not battleOverlay then
                     request("daring_advance", {})
@@ -386,7 +400,10 @@ function ClientController.start(ownerScript: LocalScript)
         if processed or not fleet or dive or overlay or battleOverlay then
             return
         end
-        if input.KeyCode == Enum.KeyCode.B and openBattle then
+        if input.KeyCode == Enum.KeyCode.O and openPanel then
+            openPanel("Settings")
+            return
+        elseif input.KeyCode == Enum.KeyCode.B and openBattle then
             openBattle()
             return
         elseif input.KeyCode == Enum.KeyCode.Escape and buildMode ~= "Select" then

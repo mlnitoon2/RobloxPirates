@@ -22,6 +22,8 @@ function DiveView.open(root, canvas, resources, onClose)
     local anim
     local lastGears = 0
     local ended = false
+    local explosion
+    local explosionTime = 0
     local animationTime = 0
     local pointer
     local function art(name, parent)
@@ -142,6 +144,9 @@ function DiveView.open(root, canvas, resources, onClose)
                     pointer = input
                     sim:touchDown(x, y)
                 end
+            elseif not processed and sim.finished and (input.KeyCode == Enum.KeyCode.Return or input.KeyCode == Enum.KeyCode.Space) then
+                sim:ConfirmDiveFinish()
+                task.defer(close)
             elseif not processed and not sim.finished then
                 if input.KeyCode == Enum.KeyCode.Left or input.KeyCode == Enum.KeyCode.A then
                     sim.direction = -1
@@ -178,7 +183,9 @@ function DiveView.open(root, canvas, resources, onClose)
                 else
                     sim:touchUp(pointerPoint(input))
                     if sim.confirmed then
-                        close()
+                        -- Destruction outside the input/render callbacks avoids
+                        -- tearing down the active animation during a frame.
+                        task.defer(close)
                     end
                 end
             elseif
@@ -201,7 +208,22 @@ function DiveView.open(root, canvas, resources, onClose)
     table.insert(
         connections,
         RunService.RenderStepped:Connect(function(dt)
+            if closed then return end
             sim:tick(dt)
+            if sim.mineHit and not explosion then
+                explosion = art("diving_explosion001", panel)
+                sound:play("audio/sfx/explosion_underwater.wav")
+            end
+            if explosion then
+                explosionTime += math.min(dt,0.1)
+                local index = math.floor(explosionTime*14)+1
+                if index <= 7 then
+                    explosion:setCell(resources:cell(sheet,string.format("diving_explosion%03d",index)))
+                    centered(explosion,sim.mineHit.x-219,sim.mineHit.y-29,229)
+                else
+                    explosion.gui.Visible=false
+                end
+            end
             for _, entry in ipairs(scrolls) do
                 entry.offset = (
                     entry.offset
@@ -215,7 +237,11 @@ function DiveView.open(root, canvas, resources, onClose)
                     or (math.abs(sim.targetX - sim.x) > 1 or sim.direction ~= 0) and "moving"
                     or "idle"
                 if anim.comp.name ~= name and robotGroup[name] then
-                    anim:setAnimation(name)
+                    -- The end composition is a single frame. Recreate once
+                    -- instead of changing the active render state in place.
+                    anim:destroy()
+                    anim = Hydra.AEAnim.new(panel, resources, robotGroup[name], robotGroup)
+                    anim.z = 215
                     animationTime = 0
                 else
                     animationTime += math.min(dt, 0.1)

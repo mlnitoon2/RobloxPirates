@@ -18,6 +18,7 @@ function DivingGame:Reset()
     self.elapsed = 0
     self.remaining = self.duration
     self.finished = false
+    self.mineHit = nil
     self.confirmed = false
     self.pressed = false
     self.direction = 0
@@ -140,6 +141,8 @@ function DivingGame:tick(dt)
         item.y -= self.speed * dt
         if math.abs(item.x - self.x) < 18 and math.abs(item.y - self.y) < 21 then
             if item.kind == "Mine" then
+                self.mineHit = {x=item.x,y=item.y}
+                table.remove(self.items,i)
                 self:SaveYourself()
                 return
             end

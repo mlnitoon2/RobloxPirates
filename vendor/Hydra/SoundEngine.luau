@@ -3,6 +3,24 @@ local SoundService = game:GetService("SoundService")
 local SoundEngine = {}
 SoundEngine.__index = SoundEngine
 
+local masterGroups = {}
+local function group(kind)
+    if masterGroups[kind] then return masterGroups[kind] end
+    local g = Instance.new("SoundGroup")
+    g.Name = "Hydra"..kind
+    g.Volume = 1
+    g.Parent = SoundService
+    masterGroups[kind]=g
+    return g
+end
+function SoundEngine.setChannelVolume(kind,value)
+    assert(kind=="Music" or kind=="SFX","Unknown sound channel")
+    group(kind).Volume=math.clamp(value,0,1)
+end
+function SoundEngine.getChannelVolume(kind)
+    return group(kind).Volume
+end
+
 function SoundEngine.new(resources)
     return setmetatable(
         { resources = resources, voices = {}, volume = 1, muted = false, globallyPaused = false },
@@ -25,6 +43,7 @@ function SoundEngine:play(path, loop, volume, pitch)
 
     local sound = Instance.new("Sound")
     sound.SoundId = id
+    sound.SoundGroup = group(string.find(string.lower(path),"audio/music/",1,true) and "Music" or "SFX")
     sound.Looped = loop == true
     sound.PlaybackSpeed = pitch
     sound.Parent = SoundService
