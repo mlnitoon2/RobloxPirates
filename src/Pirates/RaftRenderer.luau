@@ -228,7 +228,7 @@ function RaftRenderer:draw(raft, ocean)
                     return NativeGeometry.particleAllowed(layer.name, health, c.state)
                 end
                 a.hflip = c.flipped == 1
-                a.tint = health < 1 and Color3.fromRGB(255, 186, 159) or Color3.new(1,1,1)
+                a.tint = health < 1 and Color3.fromRGB(255, 186, 159) or Color3.new(1, 1, 1)
                 a.scale = scale
                 a.origin = p
                     - Vector2.new(
@@ -236,7 +236,9 @@ function RaftRenderer:draw(raft, ocean)
                         a.comp.height * a.scale / 2 + 24 * a.scale
                     )
                 -- Absolute world depth, not the raft-local grid or creation order.
-                a.z = self.zOffset + 50 + (self.componentDepth and self.componentDepth[id] or 0) * 24
+                a.z = self.zOffset
+                    + 50
+                    + (self.componentDepth and self.componentDepth[id] or 0) * 24
                 a:seek(a.time)
                 local backAsset = asset:gsub("_front%.bin$", "_back.bin")
                 if backAsset ~= asset then

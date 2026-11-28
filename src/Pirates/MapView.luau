@@ -367,7 +367,18 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
                     sprite:setCell(cell)
                     local remaining = math.max(0, scanExpires - os.clock())
                     sprite:pose(x - 18, y - 16, 1, 1, 0, math.min(1, remaining / 1.2), 242)
-                    TweenService:Create(sprite.gui, TweenInfo.new(math.min(1.2, remaining), Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, math.max(0, remaining-1.2)), {ImageTransparency=1}):Play()
+                    TweenService:Create(
+                        sprite.gui,
+                        TweenInfo.new(
+                            math.min(1.2, remaining),
+                            Enum.EasingStyle.Linear,
+                            Enum.EasingDirection.Out,
+                            0,
+                            false,
+                            math.max(0, remaining - 1.2)
+                        ),
+                        { ImageTransparency = 1 }
+                    ):Play()
                 end
                 local label = Instance.new("TextLabel")
                 label.Name = "SonarPirate"
@@ -385,8 +396,19 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
                 label.ZIndex = 244
                 label.Parent = map
                 local remaining = math.max(0, scanExpires - os.clock())
-                label.TextTransparency = 1 - math.min(1, remaining/1.2)
-                TweenService:Create(label, TweenInfo.new(math.min(1.2, remaining), Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, math.max(0, remaining-1.2)), {TextTransparency=1}):Play()
+                label.TextTransparency = 1 - math.min(1, remaining / 1.2)
+                TweenService:Create(
+                    label,
+                    TweenInfo.new(
+                        math.min(1.2, remaining),
+                        Enum.EasingStyle.Linear,
+                        Enum.EasingDirection.Out,
+                        0,
+                        false,
+                        math.max(0, remaining - 1.2)
+                    ),
+                    { TextTransparency = 1 }
+                ):Play()
                 touch(map, "Pirate" .. pirate.user_id, 28, 28, x - 14, y - 14, 250, function()
                     if not dialog and os.clock() < scanExpires then
                         request("gs_map_move", { map_x = pirate.map_x, map_y = pirate.map_y })

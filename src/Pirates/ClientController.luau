@@ -268,7 +268,8 @@ function ClientController.start(ownerScript: LocalScript)
                 local r = selectedComponent and fleet.rafts[selectedComponent.parent]
                 local part = r and r.components[selectedComponent.id]
                 local cx, cy = NativeGeometry.footprintCenter(def.cells)
-                placementWorld = part and r.position + part.position + Vector2.new(cx, cy) or fleet:center()
+                placementWorld = part and r.position + part.position + Vector2.new(cx, cy)
+                    or fleet:center()
             end
             return placementPreview:show(fleet, ocean, def, placementWorld, ignore)
         end

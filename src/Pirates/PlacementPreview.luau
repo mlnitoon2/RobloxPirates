@@ -85,7 +85,8 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
         end
     end
     local cx, cy = NativeGeometry.footprintCenter(definition.cells)
-    local anchor = definition.type == 1 and worldPosition - Vector2.new(cx, cy) or worldPosition - Vector2.new(2.5, 2.5)
+    local anchor = definition.type == 1 and worldPosition - Vector2.new(cx, cy)
+        or worldPosition - Vector2.new(2.5, 2.5)
     local raft, position = fleet:hit(anchor)
     local valid = false
     local origin, footprint
@@ -186,7 +187,8 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
             end
         elseif ghost.cell then
             local c = ghost.cell
-            local scale = definition.type == 0 and ocean.unit * 6 * ocean.zoom / 192 or ocean.unit * ocean.zoom / 32
+            local scale = definition.type == 0 and ocean.unit * 6 * ocean.zoom / 192
+                or ocean.unit * ocean.zoom / 32
             local w, h = (c.ow or c.w) * scale, (c.oh or c.h) * scale
             ghost:pose(
                 center.X + (definition.flipped == 1 and w / 2 or -w / 2),

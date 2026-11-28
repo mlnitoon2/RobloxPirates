@@ -35,7 +35,13 @@ function ObjectSelectionView.open(parent, resources, raft, componentId, onAction
     local title =
         Widgets.text(panel, "Name", definition and definition.name or "Raft", 0, 0, 570, 24, 290)
     title.TextSize = 15
-    if state == 2 then title.TextColor3 = Color3.fromRGB(255, 90, 65); title.Text ..= " (Destroyed)" elseif points < maximum then title.TextColor3 = Color3.fromRGB(255, 176, 64); title.Text ..= " (Damaged)" end
+    if state == 2 then
+        title.TextColor3 = Color3.fromRGB(255, 90, 65)
+        title.Text ..= " (Destroyed)"
+    elseif points < maximum then
+        title.TextColor3 = Color3.fromRGB(255, 176, 64)
+        title.Text ..= " (Damaged)"
+    end
     Widgets.text(panel, "BP", string.format("BP: %d / %d", points, maximum), 0, 22, 570, 17, 290)
 
     local context
@@ -98,26 +104,39 @@ function ObjectSelectionView.open(parent, resources, raft, componentId, onAction
         return true
     end
 
-    local icons = {move="btn_move", gs_build_remove="btn_dismantle", gs_salvage="rp_challenge_salvage",
-        gs_build_repair="btn_repair", repair_all="btn_repair", gs_use_clock="btn_clock",
-        gs_build_complete="btn_yes", flip="btn_green"}
-    table.insert(entries, {name="Back", command="close"})
+    local icons = {
+        move = "btn_move",
+        gs_build_remove = "btn_dismantle",
+        gs_salvage = "rp_challenge_salvage",
+        gs_build_repair = "btn_repair",
+        repair_all = "btn_repair",
+        gs_use_clock = "btn_clock",
+        gs_build_complete = "btn_yes",
+        flip = "btn_green",
+    }
+    table.insert(entries, { name = "Back", command = "close" })
     local slot = math.min(78, 550 / #entries)
     local left = (570 - slot * #entries) / 2
     for index, entry in entries do
-        local x = left + (index-1)*slot
-        local button = Widgets.button(panel, entry.name, "", x + 2, 39, slot-4, 33, function()
-            if entry.command == "close" then close(); return end
-            if perform(entry) == false then title.Text = "Tap again to confirm " .. string.lower(entry.name) end
+        local x = left + (index - 1) * slot
+        local button = Widgets.button(panel, entry.name, "", x + 2, 39, slot - 4, 33, function()
+            if entry.command == "close" then
+                close()
+                return
+            end
+            if perform(entry) == false then
+                title.Text = "Tap again to confirm " .. string.lower(entry.name)
+            end
         end)
         button.ZIndex = 300
-        local cell = resources:cell("xml_resources/rp_menu.xml", icons[entry.command] or "btn_return")
+        local cell =
+            resources:cell("xml_resources/rp_menu.xml", icons[entry.command] or "btn_return")
         if cell and resources:image(cell.image) ~= "" then
             button.BackgroundTransparency = 1
             local art = Hydra.Sprite.new(panel, resources)
             art:setCell(cell)
-            local size = math.min(32/(cell.ow or cell.w), 32/(cell.oh or cell.h))
-            art:pose(x + (slot-(cell.ow or cell.w)*size)/2, 39, size, size, 0, 1, 299)
+            local size = math.min(32 / (cell.ow or cell.w), 32 / (cell.oh or cell.h))
+            art:pose(x + (slot - (cell.ow or cell.w) * size) / 2, 39, size, size, 0, 1, 299)
         else
             button.Text = entry.name
         end

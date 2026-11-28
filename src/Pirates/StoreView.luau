@@ -166,9 +166,15 @@ local function makeEntries(catalogue, profile, tabName)
         end)
     elseif tabName == "Settings" then
         entries = {
-            {name="Help", setting="help", sheet="rp_menu.xml", sprite="rp_help"},
-            {name="Sound", setting="sound", sheet="rp_menu.xml", sprite=(data.settings and data.settings.sfx == 0) and "rp_sound_off" or "rp_sound_on"},
-            {name="Logout", setting="logout", sheet="rp_menu.xml", sprite="rp_store_logout"},
+            { name = "Help", setting = "help", sheet = "rp_menu.xml", sprite = "rp_help" },
+            {
+                name = "Sound",
+                setting = "sound",
+                sheet = "rp_menu.xml",
+                sprite = (data.settings and data.settings.sfx == 0) and "rp_sound_off"
+                    or "rp_sound_on",
+            },
+            { name = "Logout", setting = "logout", sheet = "rp_menu.xml", sprite = "rp_store_logout" },
         }
     elseif tabName == "Inventory" then
         for _, material in catalogue.static.materials do
@@ -208,7 +214,17 @@ local function makeEntries(catalogue, profile, tabName)
     return entries
 end
 
-function StoreView.open(parent, resources, initialTab, profile, catalogue, onClose, onSelect, _onAttack, onLogout)
+function StoreView.open(
+    parent,
+    resources,
+    initialTab,
+    profile,
+    catalogue,
+    onClose,
+    onSelect,
+    _onAttack,
+    onLogout
+)
     local frame = Widgets.frame(
         parent,
         "TabbedStore",
@@ -444,30 +460,60 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
         local action
 
         if entry.setting then
-            local description = entry.setting == "help" and "Build and arm your raft, dive for salvage, and sail into Pirate Waters to battle other captains."
+            local description = entry.setting == "help"
+                    and "Build and arm your raft, dive for salvage, and sail into Pirate Waters to battle other captains."
                 or entry.setting == "sound" and "Toggle sound effects. Use Options to adjust music and sound volume."
                 or "Return to the title screen."
-            bodyText(details, resources, "Description", description, 132, 34, 280, 70, 240, 0.85, true)
+            bodyText(
+                details,
+                resources,
+                "Description",
+                description,
+                132,
+                34,
+                280,
+                70,
+                240,
+                0.85,
+                true
+            )
             if entry.setting == "sound" then
-                actionLabel = (profile.data.settings or {}).sfx == 0 and "Turn sound on" or "Turn sound off"
+                actionLabel = (profile.data.settings or {}).sfx == 0 and "Turn sound on"
+                    or "Turn sound off"
                 action = function()
-                    if busy then return end
+                    if busy then
+                        return
+                    end
                     busy = true
                     local settings = profile.data.settings or {}
-                    local ok = profile:request("gs_settings", {sfx = settings.sfx == 0 and 100 or 0, music = settings.music or 100})
+                    local ok = profile:request(
+                        "gs_settings",
+                        { sfx = settings.sfx == 0 and 100 or 0, music = settings.music or 100 }
+                    )
                     busy = false
-                    if ok and not closed then show(activeTab, true) end
+                    if ok and not closed then
+                        show(activeTab, true)
+                    end
                 end
             elseif entry.setting == "logout" then
                 actionLabel = confirming and "Confirm logout" or "Logout"
                 action = function()
-                    if not confirming then confirming = true; refreshDetails(); return end
+                    if not confirming then
+                        confirming = true
+                        refreshDetails()
+                        return
+                    end
                     close()
-                    if onLogout then onLogout() end
+                    if onLogout then
+                        onLogout()
+                    end
                 end
             else
                 actionLabel = "OK"
-                action = function() selectedIndex = 0; refreshDetails() end
+                action = function()
+                    selectedIndex = 0
+                    refreshDetails()
+                end
             end
         elseif entry.blueprint then
             local blueprint = entry.blueprint
@@ -753,7 +799,8 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
                 false
             )
 
-            local price = entry.setting and "" or entry.owned and "Owned"
+            local price = entry.setting and ""
+                or entry.owned and "Owned"
                 or entry.amount ~= nil and tostring(entry.amount)
                 or entry.locked and "Locked"
                 or entry.storeItem and tostring(entry.storeItem.price)

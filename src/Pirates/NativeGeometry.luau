@@ -91,7 +91,9 @@ function NativeGeometry.footprintCenter(cells)
         minX, minY = math.min(minX, p.X), math.min(minY, p.Y)
         maxX, maxY = math.max(maxX, p.X), math.max(maxY, p.Y)
     end
-    if minX == math.huge then return 0, 0 end
+    if minX == math.huge then
+        return 0, 0
+    end
     return (minX + maxX) / 2, (minY + maxY) / 2
 end
 
