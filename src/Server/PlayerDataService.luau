@@ -80,20 +80,24 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
         -- Stage dependent changes before publishing a consistent profile update.
         local updatedProfile = PlayerState.Clone(profile, true)
         local accepted, result
-        Rules.updateDaring(updatedProfile,catalogue,os.time())
-        if command=="admin_cheat" and parameters.type=="reset_everything" then
-            updatedProfile=PlayerState.Clone(require(ReplicatedStorage.Pirates.DefaultData).Pirates,true)
-            Rules.initialize(updatedProfile,catalogue,os.time(),player.DisplayName)
-            accepted,result=true,{}
-        elseif command=="admin_cheat" and parameters.type=="player_dup" then
-            local target=Players:FindFirstChild(parameters.target)
-            local source=target and target:IsA("Player") and PlayerDataService.getProfile(target)
-            if not source or target==player then return {success=false,message="Player unavailable"} end
+        Rules.updateDaring(updatedProfile, catalogue, os.time())
+        if command == "admin_cheat" and parameters.type == "reset_everything" then
+            updatedProfile =
+                PlayerState.Clone(require(ReplicatedStorage.Pirates.DefaultData).Pirates, true)
+            Rules.initialize(updatedProfile, catalogue, os.time(), player.DisplayName)
+            accepted, result = true, {}
+        elseif command == "admin_cheat" and parameters.type == "player_dup" then
+            local target = Players:FindFirstChild(parameters.target)
+            local source = target and target:IsA("Player") and PlayerDataService.getProfile(target)
+            if not source or target == player then
+                return { success = false, message = "Player unavailable" }
+            end
             -- Duplicate the fleet only; no account or personal data is copied.
-            updatedProfile.rafts=PlayerState.Clone(source.rafts,true)
-            updatedProfile.active_dives={}
-            updatedProfile.next_object_id=math.max(updatedProfile.next_object_id or 1000,source.next_object_id or 1000)
-            accepted,result=true,{}
+            updatedProfile.rafts = PlayerState.Clone(source.rafts, true)
+            updatedProfile.active_dives = {}
+            updatedProfile.next_object_id =
+                math.max(updatedProfile.next_object_id or 1000, source.next_object_id or 1000)
+            accepted, result = true, {}
         elseif command == "admin_reset_fleet" then
             local starter = require(ReplicatedStorage.Pirates.DefaultData).Pirates
             updatedProfile.rafts = PlayerState.Clone(starter.rafts, true)
@@ -108,14 +112,18 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
             return { success = false, message = result }
         end
 
-        Rules.updateDaring(updatedProfile,catalogue,os.time())
+        Rules.updateDaring(updatedProfile, catalogue, os.time())
         updatedProfile.revision = (profile.revision or 0) + 1
 
         if not PlayerState.Set(player, "Pirates", updatedProfile) then
             return { success = false, message = "Profile update failed" }
         end
 
-        if command == "ping_sonar" or (command=="admin_cheat" and parameters.type=="ping_sonar") then
+        if
+            command == "ping_sonar" or (
+                command == "admin_cheat" and parameters.type == "ping_sonar"
+            )
+        then
             local infos = {}
             for _, otherPlayer in Players:GetPlayers() do
                 if otherPlayer == player then

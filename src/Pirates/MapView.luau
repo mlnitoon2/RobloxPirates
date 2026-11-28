@@ -53,14 +53,24 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
     local mapRoot = frame(root, "MapTiles", 640, 400, 0, 0, 201)
     local context, dialog
     local shade
-    local canvasRoot=parent.Parent
+    local canvasRoot = parent.Parent
     local function shadeDialog()
-        if shade then shade:Destroy() end
-        local w=canvasRoot:GetAttribute("ViewportWidth") or 640
-        local h=canvasRoot:GetAttribute("ViewportHeight") or 400
-        shade=frame(root,"FullViewportShade",w+2,h+2,(640-w)/2-1,(400-h)/2-1,359)
-        shade.BackgroundColor3=Color3.new(0,0,0)
-        shade.BackgroundTransparency=.48
+        if shade then
+            shade:Destroy()
+        end
+        local w = canvasRoot:GetAttribute("ViewportWidth") or 640
+        local h = canvasRoot:GetAttribute("ViewportHeight") or 400
+        shade = frame(
+            root,
+            "FullViewportShade",
+            w + 2,
+            h + 2,
+            (640 - w) / 2 - 1,
+            (400 - h) / 2 - 1,
+            359
+        )
+        shade.BackgroundColor3 = Color3.new(0, 0, 0)
+        shade.BackgroundTransparency = 0.48
     end
     local viewportConnections = {}
     local animations = {}
@@ -74,7 +84,10 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
         mapRoot:ClearAllChildren()
     end
     local function closeDialog()
-        if shade then shade:Destroy();shade=nil end
+        if shade then
+            shade:Destroy()
+            shade = nil
+        end
         if dialog then
             dialog:destroy()
             dialog = nil
@@ -137,7 +150,8 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
         local backing = Menu.copy(Menu.child(source, "backing"))
         Menu.setSize(backing, 640, 400)
         local shade = Menu.child(backing, "Sprite")
-        shade.props = { spriteName = "gfx/menu/menu_overlay", width = 640, height = 400, visible=0 }
+        shade.props =
+            { spriteName = "gfx/menu/menu_overlay", width = 640, height = 400, visible = 0 }
         table.insert(definition.children, backing)
         local bg = Menu.copy(Menu.child(source, "bg"))
         Menu.setSize(bg, 672, 100)
@@ -368,37 +382,70 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
         local ownX, ownY = (world.x + 100) / 200 * w, (world.y + 100) / 200 * h
         mapMarker(map, world.safe and "map_raft_safe" or "map_raft", ownX, ownY)
         -- Always follow the local marker. Original map_9slice has 8px borders.
-        local pw,ph=104,38
-        local px=math.clamp(ownX+12,2,w-pw-2)
-        if ownX+12+pw>w then px=math.max(2,ownX-pw-12) end
-        local py=math.clamp(ownY-27,2,h-ph-2)
-        local ownMenu=frame(map,"RaftStatus",pw,ph,px,py,260)
-        local panelCell=resources:raw("gfx/menu/map_9slice.png")
-        if panelCell and resources:image(panelCell.image)~="" then
-            Hydra.NineSlice.new(ownMenu,resources,panelCell,{left=8,right=8,top=8,bottom=8},pw,ph,260)
-        else
-            Hydra.NineSlice.new(ownMenu,resources,resources:raw("gfx/menu/popup_bg.png"),{left=8,right=8,top=8,bottom=8},pw,ph,260)
+        local pw, ph = 104, 38
+        local px = math.clamp(ownX + 12, 2, w - pw - 2)
+        if ownX + 12 + pw > w then
+            px = math.max(2, ownX - pw - 12)
         end
-        local bp,maxBP=0,0
-        for _,raft in profile.data.rafts do
-            bp+=raft.current_bp
-            local def=catalogue.objects[raft.raft_id]
-            maxBP+=def and def.bp or raft.current_bp
-            for _,part in raft.components do
-                bp+=part.current_bp
-                local partDef=catalogue.objects[part.component_id]
-                maxBP+=partDef and partDef.bp or part.current_bp
+        local py = math.clamp(ownY - 27, 2, h - ph - 2)
+        local ownMenu = frame(map, "RaftStatus", pw, ph, px, py, 260)
+        local panelCell = resources:raw("gfx/menu/map_9slice.png")
+        if panelCell and resources:image(panelCell.image) ~= "" then
+            Hydra.NineSlice.new(
+                ownMenu,
+                resources,
+                panelCell,
+                { left = 8, right = 8, top = 8, bottom = 8 },
+                pw,
+                ph,
+                260
+            )
+        else
+            Hydra.NineSlice.new(
+                ownMenu,
+                resources,
+                resources:raw("gfx/menu/popup_bg.png"),
+                { left = 8, right = 8, top = 8, bottom = 8 },
+                pw,
+                ph,
+                260
+            )
+        end
+        local bp, maxBP = 0, 0
+        for _, raft in profile.data.rafts do
+            bp += raft.current_bp
+            local def = catalogue.objects[raft.raft_id]
+            maxBP += def and def.bp or raft.current_bp
+            for _, part in raft.components do
+                bp += part.current_bp
+                local partDef = catalogue.objects[part.component_id]
+                maxBP += partDef and partDef.bp or part.current_bp
             end
         end
-        local font=resources.data.fonts.blue_highway or resources.data.fonts.rp_font_title
-        local label=Hydra.BitmapFont.new(ownMenu,resources,font)
-        label:draw(profile.data.display_name.."\n"..tostring(bp).."/"..tostring(maxBP).." BP",pw,ph,.65,true,true,"CENTER",Color3.new(1,1,1),265,1,true)
+        local font = resources.data.fonts.blue_highway or resources.data.fonts.rp_font_title
+        local label = Hydra.BitmapFont.new(ownMenu, resources, font)
+        label:draw(
+            profile.data.display_name .. "\n" .. tostring(bp) .. "/" .. tostring(maxBP) .. " BP",
+            pw,
+            ph,
+            0.65,
+            true,
+            true,
+            "CENTER",
+            Color3.new(1, 1, 1),
+            265,
+            1,
+            true
+        )
         -- Consume marker clicks without requesting a move.
-        touch(ownMenu,"StatusTouch",pw,ph,0,0,270,function() end)
-        touch(map,"OwnRaft",28,28,ownX-14,ownY-14,255,function() end)
+        touch(ownMenu, "StatusTouch", pw, ph, 0, 0, 270, function() end)
+        touch(map, "OwnRaft", 28, 28, ownX - 14, ownY - 14, 255, function() end)
         if context then
-            local bar=context:GetComponent("piratemapMenuTopElement/MapActionsIcon","SpriteBarFG")
-            if bar then bar("maskWidth"):SetFloat(109*math.clamp(world.actions/100,0,1)) end
+            local bar =
+                context:GetComponent("piratemapMenuTopElement/MapActionsIcon", "SpriteBarFG")
+            if bar then
+                bar("maskWidth"):SetFloat(109 * math.clamp(world.actions / 100, 0, 1))
+            end
             local auto = context:GetComponent("piratemapMenuTopElement/AutoSafeWater", "Sprite")
             if auto then
                 auto("spriteName"):SetString(

@@ -53,7 +53,8 @@ function DaringView.open(parent, resources, _kind, profile, catalogue, onClose)
         g.ZIndex = 330
         text("Caption", caption, x, y, w, h, "rp_font_title")
     end
-    local ready = not data.world.safe and data.daring_paused~=true
+    local ready = not data.world.safe
+        and data.daring_paused ~= true
         and (data.daring_finish or 0) <= os.time()
         and (data.daring_level or 0) < 100
     button("btn_long_green", ready and "Advance" or "OK", 126, 118, function()
@@ -63,7 +64,15 @@ function DaringView.open(parent, resources, _kind, profile, catalogue, onClose)
                 warn("Daring:", message)
                 return
             end
-            text("Reward","+"..tostring(result and result.gold or 0).." Gold",20,75,384,28,"rp_font_title")
+            text(
+                "Reward",
+                "+" .. tostring(result and result.gold or 0) .. " Gold",
+                20,
+                75,
+                384,
+                28,
+                "rp_font_title"
+            )
             local audio = Hydra.SoundEngine.new(resources)
             audio:play("audio/sfx/daring_meter.wav")
             task.delay(3, function()

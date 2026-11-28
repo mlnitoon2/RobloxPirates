@@ -66,10 +66,12 @@ function DiveView.open(root, canvas, resources, onClose)
             local s = art(string.format("diving_layer00%d_0%d", j, (n - 1) % 2 + 1), panel)
             -- Sample the interior rows instead of the compressed atlas edge.
             -- Keep 128 logical pixels per strip so the alternating tiles stay aligned.
-            if s.cell and s.cell.h==128 then
-                local inner=table.clone(s.cell)
-                inner.y+=1;inner.h-=2
-                inner.oy=0;inner.oh=126
+            if s.cell and s.cell.h == 128 then
+                local inner = table.clone(s.cell)
+                inner.y += 1
+                inner.h -= 2
+                inner.oy = 0
+                inner.oh = 126
                 s:setCell(inner)
             end
             table.insert(
@@ -262,7 +264,7 @@ function DiveView.open(root, canvas, resources, onClose)
                     - sim.speed * entry.factor * (sim.finished and 0 or math.min(dt, 0.1))
                 ) % 512
                 -- A subpixel overlap avoids bilinear seams between strips.
-                entry.sprite:pose(-9, entry.offset - 128, 1, 129/126, 0, 1, entry.z)
+                entry.sprite:pose(-9, entry.offset - 128, 1, 129 / 126, 0, 1, entry.z)
             end
             local animated = false
             if anim then
