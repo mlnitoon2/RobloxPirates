@@ -127,7 +127,9 @@ end
 
 function FleetView:diver()
     for _, r in pairs(self.rafts) do
-        if r.state ~= 0 then continue end
+        if r.state ~= 0 then
+            continue
+        end
         for id, c in pairs(r.components) do
             if c.definition.id == 3 and c.state == 0 then
                 return r.id, id

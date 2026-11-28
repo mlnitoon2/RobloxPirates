@@ -123,7 +123,9 @@ local function startBattle(player, opponentUserId)
 end
 
 local function clearBattle(player)
-    if not battles[player] then return end
+    if not battles[player] then
+        return
+    end
     battles[player] = nil
     PlayerDataService.setBattleLocked(player, false)
 end

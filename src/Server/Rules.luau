@@ -366,7 +366,13 @@ function Rules.apply(data, c, cmd, p, now)
             return fail("Invalid diving unit")
         end
         local unit, _, parentRaft = findObject(data, parent, id)
-        if not unit or not parentRaft or parentRaft.state ~= 0 or unit.component_id ~= 3 or unit.state ~= 0 then
+        if
+            not unit
+            or not parentRaft
+            or parentRaft.state ~= 0
+            or unit.component_id ~= 3
+            or unit.state ~= 0
+        then
             return fail("Diving unit not found")
         end
         local key = diveKey(parent, id)

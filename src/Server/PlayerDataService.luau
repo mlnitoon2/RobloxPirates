@@ -149,21 +149,38 @@ function PlayerDataService.setBattleLocked(player: Player, locked: boolean)
     battleLockedPlayers[player] = locked and true or nil
 end
 
-function PlayerDataService.commitBattleRound(player: Player, matchId: string, round: number, changes, gold: number)
-    if busyPlayers[player] or not battleLockedPlayers[player] then return false, 0 end
+function PlayerDataService.commitBattleRound(
+    player: Player,
+    matchId: string,
+    round: number,
+    changes,
+    gold: number
+)
+    if busyPlayers[player] or not battleLockedPlayers[player] then
+        return false, 0
+    end
 
     busyPlayers[player] = true
     local success, committed, awarded = pcall(function()
         -- PlayerRemoving can run after Parent changes; use the loaded profile
         -- while PlayerState still owns it rather than the gameplay readiness gate.
-        if not PlayerState.IsPlayerDataReady(player) then return false, 0 end
+        if not PlayerState.IsPlayerDataReady(player) then
+            return false, 0
+        end
         local profile = PlayerState.Get(player, "Pirates")
-        if not profile then return false, 0 end
+        if not profile then
+            return false, 0
+        end
 
         local updatedProfile = PlayerState.Clone(profile, true)
-        local accepted, changed, amount = BattleSettlement.apply(updatedProfile, matchId, round, changes, gold, os.time())
-        if not accepted then return false, 0 end
-        if changed and not PlayerState.Set(player, "Pirates", updatedProfile) then return false, 0 end
+        local accepted, changed, amount =
+            BattleSettlement.apply(updatedProfile, matchId, round, changes, gold, os.time())
+        if not accepted then
+            return false, 0
+        end
+        if changed and not PlayerState.Set(player, "Pirates", updatedProfile) then
+            return false, 0
+        end
         return true, amount
     end)
     busyPlayers[player] = nil

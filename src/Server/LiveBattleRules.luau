@@ -153,10 +153,12 @@ end
 
 function LiveBattleRules.damageForSide(match, side)
     local target = match.targets[side]
-    return {{
-        id = match.originalIds[side][target.user_raft_id],
-        bp = target.current_bp,
-    }}
+    return {
+        {
+            id = match.originalIds[side][target.user_raft_id],
+            bp = target.current_bp,
+        },
+    }
 end
 
 return LiveBattleRules
