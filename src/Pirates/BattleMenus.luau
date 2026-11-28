@@ -29,6 +29,7 @@ function BattleMenus:showPositioning()
 
     local ok, context = pcall(Hydra.MenuRedux.mount, self.parent, self.resources, definition, {
         zOffset = 300,
+        bus = self.bus,
         RetreatButton = function()
             self.battle:retreat()
         end,
@@ -77,6 +78,7 @@ function BattleMenus:setPlacementState(state)
         [2] = "Choose defending raft",
         [3] = "Invalid attack position",
     }
+    self.bus:Send({name="rp::MsgBattlePlacementState",state_=state})
     text("text"):SetString(labels[state] or labels[0])
 end
 

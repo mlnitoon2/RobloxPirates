@@ -19,6 +19,7 @@ local BattleLobby = require(Pirates.BattleLobby)
 local TitleView = require(Pirates.TitleView)
 local StoreView = require(Pirates.StoreView)
 local PlacementPreview = require(Pirates.PlacementPreview)
+local ObjectSelectionView = require(Pirates.ObjectSelectionView)
 
 local StaticData = require(ReplicatedStorage.StaticData)
 local Generated = require(ReplicatedStorage.Generated)
@@ -52,7 +53,7 @@ function ClientController.start(ownerScript: LocalScript)
     local battleOverlay
 
     -- Build and input state
-    local buildMode = "Build"
+    local buildMode = "Select"
     local selectedDefinition
     local selectedComponent
     local showGrid = false
@@ -167,8 +168,8 @@ function ClientController.start(ownerScript: LocalScript)
         Widgets.button(scene, "Blueprints", "Blueprints", 75, 346, 135, 42, function()
             panel("Blueprints")
         end)
-        modeButton = Widgets.button(scene, "Mode", "Build", 218, 346, 78, 42, function()
-            local modes = { "Build", "Move", "Remove", "Repair", "Complete", "Clock" }
+        modeButton = Widgets.button(scene, "Mode", "Select", 218, 346, 78, 42, function()
+            local modes = { "Select", "Build", "Move", "Remove", "Repair", "Complete", "Clock" }
             buildMode = modes[(table.find(modes, buildMode) or 1) % #modes + 1]
             selectedComponent = nil
             modeButton.Text = buildMode
@@ -376,7 +377,25 @@ function ClientController.start(ownerScript: LocalScript)
             return
         end
         local r, p, id = fleet:hit(ocean:ScreenToWorld(d.start))
-        if buildMode == "Build" and selectedDefinition then
+        if buildMode == "Select" and r then
+            local restore=hideScene(true)
+            overlay=ObjectSelectionView.open(scene,resources,r,id,function(command,raftId,componentId,component)
+                if command=="move" then
+                    selectedComponent={parent=raftId,id=componentId}
+                    buildMode="Move"
+                    modeButton.Text=buildMode
+                    statusLabel.Text="Select destination"
+                elseif command=="flip" then
+                    request("gs_build_update",{parent_id=raftId,new_parent_id=raftId,object_id=componentId,pos_x=component.position.X,pos_y=component.position.Y,flipped=component.flipped~=1})
+                else
+                    request(command,{parent_id=componentId~=0 and raftId or 0,object_id=componentId~=0 and componentId or raftId})
+                end
+            end,function()
+                overlay=nil
+                restore()
+            end)
+            if not overlay then restore() end
+        elseif buildMode == "Build" and selectedDefinition then
             local valid = placementPreview:show(
                 fleet,
                 ocean,

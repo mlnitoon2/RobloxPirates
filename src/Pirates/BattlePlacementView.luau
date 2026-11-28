@@ -14,7 +14,7 @@ function BattlePlacementView:show(own, enemy, x, y)
     local lowX, lowY, highX, highY = math.huge, math.huge, -math.huge, -math.huge
     for side, player in { own, enemy } do
         for id, raft in player.rafts do
-            local cx, cy = raft.x + (side == 1 and x or 0), raft.y + (side == 1 and y or 0)
+            local cx, cy = (raft.x or 0) + (side == 1 and x or 0), (raft.y or 0) + (side == 1 and y or 0)
             table.insert(cells, { x = cx, y = cy, side = side, id = id, state = raft.state })
             lowX, lowY = math.min(lowX, cx), math.min(lowY, cy)
             highX, highY = math.max(highX, cx), math.max(highY, cy)
