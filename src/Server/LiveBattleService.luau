@@ -269,8 +269,10 @@ local function process(player, command, parameters)
             end
             local own = PlayerDataService.getProfile(player)
             local target = own and World.lookup(player, own.world.zone, targetId)
-            own=PlayerDataService.getProfile(player)
-            if not own or (target and target.zone~=own.world.zone) then return fail("Sail to an available pirate first") end
+            own = PlayerDataService.getProfile(player)
+            if not own or (target and target.zone ~= own.world.zone) then
+                return fail("Sail to an available pirate first")
+            end
             if
                 not target
                 or target.bot

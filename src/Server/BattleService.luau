@@ -85,9 +85,18 @@ local function startBattle(player, opponentUserId, debugBattle)
         local row = World.lookup(player, ownProfile.world.zone, opponentUserId)
         -- A MemoryStore lookup yields. Re-read the attacker's actual profile
         -- before validating position or taking the battle lock.
-        ownProfile=PlayerDataService.getProfile(player)
-        if not ownProfile or ownProfile.world.safe then return {success=false,message="Sail outside the safe zone first"} end
-        if row and row.zone==ownProfile.world.zone and row.safe == 0 and row.available and row.rafts and row.battle_points > 0 then
+        ownProfile = PlayerDataService.getProfile(player)
+        if not ownProfile or ownProfile.world.safe then
+            return { success = false, message = "Sail outside the safe zone first" }
+        end
+        if
+            row
+            and row.zone == ownProfile.world.zone
+            and row.safe == 0
+            and row.available
+            and row.rafts
+            and row.battle_points > 0
+        then
             -- All world encounters are coordinate-validated on the server.
             if
                 not World.sameTile(
@@ -107,9 +116,16 @@ local function startBattle(player, opponentUserId, debugBattle)
         return { success = false, message = "Opponent unavailable" }
     end
 
-    local ownAlive=false
-    for _,raft in ownProfile.rafts do if raft.state==0 and raft.current_bp>0 then ownAlive=true;break end end
-    if not ownAlive then return {success=false,message="Repair your fleet first"} end
+    local ownAlive = false
+    for _, raft in ownProfile.rafts do
+        if raft.state == 0 and raft.current_bp > 0 then
+            ownAlive = true
+            break
+        end
+    end
+    if not ownAlive then
+        return { success = false, message = "Repair your fleet first" }
+    end
     local battle = BattleRules.new(
         PlayerState.Clone(ownProfile, true),
         PlayerState.Clone(opponentProfile, true),

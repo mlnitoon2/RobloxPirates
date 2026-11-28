@@ -216,7 +216,13 @@ data.quest_index = 10
 data.quest_completed = {}
 data.quest_progress = {}
 c.quests = {
-    { id = 1101, quest_type_id = 2, event = "move_component", target = 2, rewards = { ["4"] = 20 } },
+    {
+        id = 1101,
+        quest_type_id = 2,
+        event = "move_component",
+        target = 2,
+        rewards = { ["4"] = 20 },
+    },
     { id = 1102, quest_type_id = 2, event = "move_component", target = 1, rewards = { ["4"] = 5 } },
 }
 local oldGold = data.materials["4"]

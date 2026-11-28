@@ -41,9 +41,22 @@ function DaringView.open(parent, resources, _kind, profile, catalogue, onClose)
     elseif reason == "damage" then
         description = "Repair damaged rafts and components to continue filling the meter."
     elseif reason == "zone" then
-        local bp=0
-        for _,raft in data.rafts do if raft.state==0 then bp+=raft.current_bp;for _,part in raft.components do if part.state==0 then bp+=part.current_bp end end end end
-        description="Your fleet: "..bp.." BP. Sea limit: "..tostring(zone and zone.zone_max_bp or "?").." BP. Travel to a suitable sea."
+        local bp = 0
+        for _, raft in data.rafts do
+            if raft.state == 0 then
+                bp += raft.current_bp
+                for _, part in raft.components do
+                    if part.state == 0 then
+                        bp += part.current_bp
+                    end
+                end
+            end
+        end
+        description = "Your fleet: "
+            .. bp
+            .. " BP. Sea limit: "
+            .. tostring(zone and zone.zone_max_bp or "?")
+            .. " BP. Travel to a suitable sea."
     else
         description =
             "Sail in Pirate Waters to fill your Daring Meter. Claim a gold reward when it is full."
