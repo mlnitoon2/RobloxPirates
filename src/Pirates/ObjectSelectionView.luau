@@ -65,14 +65,24 @@ function ObjectSelectionView.open(parent, resources, raft, componentId, onAction
             table.insert(entries, { name = "Move", command = "move" })
             table.insert(entries, { name = "Flip", command = "flip" })
         end
-        table.insert(entries, { name = "Remove", command = "gs_build_remove" })
+        if not component then
+            for _,part in raft.components do
+                if part.state~=1 and (part.state==2 or part.bp<part.definition.bp) then
+                    table.insert(entries,{name="Repair All",command="repair_all"})
+                    break
+                end
+            end
+        end
+        if component or (raft.id~=1 and raft.id~=2) then
+            table.insert(entries,state==2 and {name="Salvage",command="gs_salvage"} or {name="Remove",command="gs_build_remove"})
+        end
     end
     local confirming = false
     local function perform(entry)
         if closed then
             return
         end
-        if entry.command == "gs_build_remove" and not confirming then
+        if (entry.command == "gs_build_remove" or entry.command == "gs_salvage") and not confirming then
             confirming = true
             return false
         end
@@ -84,6 +94,7 @@ function ObjectSelectionView.open(parent, resources, raft, componentId, onAction
     local templates = resources.data.templates or {}
     local originalActions = {
         ["gs_build_remove"] = "destroy",
+        ["gs_salvage"] = "salvage",
         ["gs_build_repair"] = "repair",
         ["move"] = "move",
         ["gs_use_clock"] = "fast_clock",
@@ -185,14 +196,14 @@ function ObjectSelectionView.open(parent, resources, raft, componentId, onAction
                 )
                 title = caption
                 for _, entry in entries do
-                    if entry.command == "flip" then
+                    if entry.command == "flip" or entry.command == "repair_all" then
                         local flip = Widgets.button(
                             frame,
-                            "Flip",
-                            "Flip",
+                            entry.name,
+                            entry.name,
                             10,
                             348,
-                            100,
+                            120,
                             42,
                             function()
                                 perform(entry)
@@ -218,7 +229,7 @@ function ObjectSelectionView.open(parent, resources, raft, componentId, onAction
             if closed then
                 return
             end
-            if entry.command == "gs_build_remove" and not confirming then
+            if (entry.command == "gs_build_remove" or entry.command == "gs_salvage") and not confirming then
                 confirming = true
                 button.Text = "Confirm remove"
                 return

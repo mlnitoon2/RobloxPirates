@@ -186,6 +186,30 @@ local function fail(message)
     return false, message
 end
 
+-- Native BuildModeState::CheckForHoles walks cardinal neighbors from the core.
+local function canRemoveRaft(data, removed)
+    local core
+    for _, raft in data.rafts do
+        if raft.raft_id == 1 then core=raft; break end
+    end
+    if not core or core==removed then return false end
+    local queue={core}
+    local seen={[core]=true}
+    local index=1
+    while index<=#queue do
+        local current=queue[index]
+        index+=1
+        for _, raft in data.rafts do
+            if raft~=removed and not seen[raft] and math.abs(current.pos_x-raft.pos_x)+math.abs(current.pos_y-raft.pos_y)==1 then
+                seen[raft]=true
+                table.insert(queue,raft)
+            end
+        end
+    end
+    for _,raft in data.rafts do if raft~=removed and not seen[raft] then return false end end
+    return true
+end
+
 function Rules.apply(data, c, cmd, p, now)
     local parent, id = p.parent_id, p.object_id
     if cmd == "gs_build_add" then
@@ -280,6 +304,7 @@ function Rules.apply(data, c, cmd, p, now)
         return success({ object_id = uid })
     elseif
         cmd == "gs_build_remove"
+        or cmd == "gs_salvage"
         or cmd == "gs_build_update"
         or cmd == "gs_build_repair"
         or cmd == "gs_build_complete"
@@ -292,11 +317,13 @@ function Rules.apply(data, c, cmd, p, now)
         if not obj then
             return fail("Object not found")
         end
-        if cmd == "gs_build_remove" then
+        if cmd == "gs_build_remove" or cmd == "gs_salvage" then
+            if cmd=="gs_salvage" and obj.state~=2 then return fail("Object is not destroyed") end
             if parent == 0 then
-                if id == 1 or id == 2 then
+                if id == 1 or id == 2 or obj.raft_id==1 then
                     return fail("Cannot remove starter raft")
                 end
+                if not canRemoveRaft(data,obj) then return fail("Removal would disconnect the fleet") end
                 table.remove(data.rafts, i)
                 for _, part in ipairs(obj.components) do
                     data.active_dives[diveKey(id, part.user_raft_component_id)] = nil
@@ -343,8 +370,23 @@ function Rules.apply(data, c, cmd, p, now)
             if (obj.finish_at or 0) > 0 then
                 return fail("Construction in progress")
             end
+            local children = {}
+            if p.repair_all == true or p.repair_all==1 then
+                if parent~=0 then return fail("Repair all requires a raft") end
+                for _, part in obj.components do
+                    local partDefinition=c.objects[part.component_id]
+                    if partDefinition and part.state~=1 and (part.finish_at or 0)<=0 and (part.current_bp<partDefinition.battle_points or part.state==2) then
+                        part.current_bp=partDefinition.battle_points
+                        part.state=0
+                        table.insert(children,{user_raft_component_id=part.user_raft_component_id,battle_points=part.current_bp,current_bp=part.current_bp,state=0})
+                    end
+                end
+            elseif obj.current_bp>=def.battle_points and obj.state==0 then
+                return fail("Object already repaired")
+            end
             obj.current_bp = def.battle_points
             obj.state = 0
+            return success({children=children})
         else
             if (obj.finish_at or 0) <= 0 then
                 return fail("No construction in progress")

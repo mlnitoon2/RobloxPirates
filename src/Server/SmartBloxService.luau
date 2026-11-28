@@ -146,6 +146,7 @@ function SmartBloxService.start()
             "gs_build_add",
             "gs_build_update",
             "gs_build_remove",
+            "gs_salvage",
             "gs_build_repair",
             "gs_build_complete",
             "gs_use_clock",
@@ -185,7 +186,6 @@ function SmartBloxService.start()
                     "finish_seventh_dive",
                     "dive_finished",
                     "dive",
-                    "repair_all",
                     "safe",
                     "treasure_id",
                     "enemy_id",
@@ -199,6 +199,7 @@ function SmartBloxService.start()
                 if cmd == "gs_build_add" then
                     parameters.new_parent_id = nil
                 end
+                if parameters.parent_id==nil and originalObjectType==0 then parameters.parent_id=0 end
 
                 local before = PlayerDataService.getProfile(user.Player)
                 local result = RequestService.handle(user.Player, cmd, parameters)
@@ -264,7 +265,7 @@ function SmartBloxService.start()
                         end
                     end
                     return response
-                elseif cmd == "gs_build_remove" then
+                elseif cmd == "gs_build_remove" or cmd == "gs_salvage" then
                     return encode({
                         object_type = objectType,
                         object_id = parameters.object_id,
@@ -279,7 +280,7 @@ function SmartBloxService.start()
                         battle_points = object and object.current_bp or 0,
                         state = object and object.state or 0,
                     })
-                    response:putSFSArray("children", Array.new())
+                    response:putSFSArray("children", array(result.result.children or {}))
                     return response
                 elseif cmd == "gs_build_complete" or cmd == "gs_use_clock" then
                     return encode({

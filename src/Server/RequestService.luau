@@ -28,7 +28,8 @@ local commandParameters = {
         flipped = "flip",
     },
     gs_build_remove = { parent_id = "number", object_id = "number" },
-    gs_build_repair = { parent_id = "number", object_id = "number" },
+    gs_salvage = { parent_id = "number", object_id = "number" },
+    gs_build_repair = { parent_id = "number", object_id = "number", repair_all = "flip" },
     gs_build_complete = { parent_id = "number", object_id = "number" },
     gs_use_clock = { parent_id = "number", object_id = "number" },
     dive_start = { parent_id = "number", object_id = "number" },
@@ -115,7 +116,7 @@ function RequestService.handle(player: Player, command: unknown, parameters: unk
     end
 
     for key in pairs(schema) do
-        if key ~= "flipped" and parameters[key] == nil then
+        if key ~= "flipped" and key ~= "repair_all" and parameters[key] == nil then
             return { success = false, message = "Missing parameter" }
         end
     end
