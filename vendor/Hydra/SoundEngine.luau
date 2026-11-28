@@ -4,8 +4,8 @@ local SoundEngine = {}
 SoundEngine.__index = SoundEngine
 
 local masterGroups = {}
-local channelVolumes = { Music=1, SFX=1 }
-local SFX_BOOST=1.5
+local channelVolumes = { Music = 1, SFX = 1 }
+local SFX_BOOST = 1.5
 local warned = {}
 local recentClicks = {}
 -- Original assets have very different recorded loudness. Compensate
@@ -36,7 +36,7 @@ local function group(kind)
     end
     local g = Instance.new("SoundGroup")
     g.Name = "Hydra" .. kind
-    g.Volume = kind=="SFX" and SFX_BOOST or 1
+    g.Volume = kind == "SFX" and SFX_BOOST or 1
     g.Parent = SoundService
     masterGroups[kind] = g
     return g
@@ -44,11 +44,11 @@ end
 
 function SoundEngine.setChannelVolume(kind, value)
     assert(kind == "Music" or kind == "SFX", "Unknown sound channel")
-    local v=math.clamp(value,0,1)
-    channelVolumes[kind]=v
+    local v = math.clamp(value, 0, 1)
+    channelVolumes[kind] = v
     -- A perceptual curve avoids near-silent effects at low slider values.
     -- Zero remains a true mute. Music retains the existing linear curve.
-    group(kind).Volume=kind=="SFX" and SFX_BOOST*math.sqrt(v) or v
+    group(kind).Volume = kind == "SFX" and SFX_BOOST * math.sqrt(v) or v
 end
 
 function SoundEngine.getChannelVolume(kind)

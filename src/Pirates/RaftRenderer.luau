@@ -16,7 +16,7 @@ function RaftRenderer.new(parent, resources, zOffset)
         backAnimations = {},
         attachments = {},
         timers = {},
-        construction = ConstructionArt.new(parent,resources),
+        construction = ConstructionArt.new(parent, resources),
         showGrid = false,
         zOffset = zOffset or 0,
     }, RaftRenderer)
@@ -130,7 +130,9 @@ function RaftRenderer:draw(raft, ocean)
         local offset = minX == math.huge and Vector2.zero
             or Vector2.new((minX + maxX) / 2, (minY + maxY) / 2)
         local p = ocean:WorldToScreen(raft.position + c.position + offset)
-        if self.zOffset==0 and raft.state~=2 then self.construction:draw(id,c.state,c.finish_at,p,scale,165) end
+        if self.zOffset == 0 and raft.state ~= 2 then
+            self.construction:draw(id, c.state, c.finish_at, p, scale, 165)
+        end
         local cell
         if c.definition.id == 3 and c.dive_finish and c.state == 0 and raft.state == 0 then
             local remaining = math.max(0, c.dive_finish - os.time())
@@ -372,7 +374,9 @@ function RaftRenderer:draw(raft, ocean)
         badge.Text = raft.state == 2 and "RAFT DESTROYED"
             or "RAFT " .. raft.bp .. "/" .. raft.maxBP .. " BP"
     end
-    if self.zOffset==0 then self.construction:draw("raft",raft.state,raft.finish_at,center,scale,165) end
+    if self.zOffset == 0 then
+        self.construction:draw("raft", raft.state, raft.finish_at, center, scale, 165)
+    end
     if raft.state == 1 then
         local id = "raft"
         seenTimers[id] = true

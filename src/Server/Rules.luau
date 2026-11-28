@@ -370,29 +370,20 @@ function Rules.apply(data, c, cmd, p, now)
                         for x = 0, 5 do
                             local id = fighters[(added % #fighters) + 1]
                             if
-                                data.next_object_id < MAX_BALANCE and canPlace(
-                                    c,
-                                    raft,
-                                    id,
-                                    x,
-                                    y,
-                                    false
-                                )
+                                data.next_object_id < MAX_BALANCE
+                                and canPlace(c, raft, id, x, y, false)
                             then
-                                table.insert(
-                                    raft.components,
-                                    {
-                                        user_raft_component_id = data.next_object_id,
-                                        component_id = id,
-                                        pos_x = x,
-                                        pos_y = y,
-                                        current_bp = c.objects[id].battle_points,
-                                        state = 0,
-                                        flipped = 0,
-                                        finish_at = 0,
-                                        time_remaining_secs = 0,
-                                    }
-                                )
+                                table.insert(raft.components, {
+                                    user_raft_component_id = data.next_object_id,
+                                    component_id = id,
+                                    pos_x = x,
+                                    pos_y = y,
+                                    current_bp = c.objects[id].battle_points,
+                                    state = 0,
+                                    flipped = 0,
+                                    finish_at = 0,
+                                    time_remaining_secs = 0,
+                                })
                                 data.next_object_id += 1
                                 added += 1
                             end

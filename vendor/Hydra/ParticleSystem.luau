@@ -78,14 +78,17 @@ end
 
 -- Existing particles are expressed in screen coordinates. Reproject them
 -- when the owning composition pans or zooms, not when the emitter animates.
-function ParticleSystem:rebase(oldOrigin,newOrigin,ratio)
-    local function transform(p) return newOrigin+(p-oldOrigin)*ratio end
-    self.position=transform(self.position)
-    self.previous=transform(self.previous)
-    self.scale*=ratio
-    for _,p in self.particles do
-        p.position=transform(p.position)
-        p.origin=transform(p.origin)
+
+function ParticleSystem:rebase(oldOrigin, newOrigin, ratio)
+    local function transform(p)
+        return newOrigin + (p - oldOrigin) * ratio
+    end
+    self.position = transform(self.position)
+    self.previous = transform(self.previous)
+    self.scale *= ratio
+    for _, p in self.particles do
+        p.position = transform(p.position)
+        p.origin = transform(p.origin)
         self:drawParticle(p)
     end
 end
