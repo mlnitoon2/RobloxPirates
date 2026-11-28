@@ -1,5 +1,5 @@
 local DivingGame = require("../src/Pirates/DivingGame")
-local dive = setmetatable({}, DivingGame)
+local dive = setmetatable({ duration = 20 }, DivingGame)
 dive:Reset()
 dive:touchDown(250, 350)
 assert(dive.direction == -1 and dive.pressed)
