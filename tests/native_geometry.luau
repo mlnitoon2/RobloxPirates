@@ -103,10 +103,12 @@ assert(Salvage.calculate(initial, wreck, recipes, { ["2"] = 2147483640 })["2"] =
 assert(Salvage.retreatFee({ ["4"] = 3 }) == 3 and Salvage.retreatFee({ ["4"] = 100 }) == 10)
 print("Newly destroyed equipment salvage and retreat fee passed")
 
-local anchors=Geometry.balloonAnchors({{X=0,Y=0}},24)
-assert(#anchors==8)
-for _,p in anchors do assert(math.abs(p[1])==0.5 or math.abs(p[2])==0.5) end
-assert(#Geometry.balloonAnchors(filled,24)==8)
-assert(#Geometry.balloonAnchors(ring,24)==16)
-assert(#Geometry.balloonAnchors(ring,6)==6)
+local anchors = Geometry.balloonAnchors({ { X = 0, Y = 0 } }, 24)
+assert(#anchors == 8)
+for _, p in anchors do
+    assert(math.abs(p[1]) == 0.5 or math.abs(p[2]) == 0.5)
+end
+assert(#Geometry.balloonAnchors(filled, 24) == 8)
+assert(#Geometry.balloonAnchors(ring, 24) == 16)
+assert(#Geometry.balloonAnchors(ring, 6) == 6)
 print("Perimeter balloon anchors passed")

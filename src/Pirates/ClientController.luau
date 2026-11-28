@@ -113,10 +113,15 @@ function ClientController.start(ownerScript: LocalScript)
     local needsRedraw = false
 
     local function syncBuildButtons()
-        local available=fleet~=nil and not overlay and not dive and not battleOverlay
-        local placing=(buildMode=="Build" and selectedDefinition~=nil) or (buildMode=="Move" and selectedComponent~=nil)
-        if confirmBuild and confirmBuild.Parent then confirmBuild.Visible=available and placing end
-        if cancelBuild and cancelBuild.Parent then cancelBuild.Visible=available and buildMode~="Select" end
+        local available = fleet ~= nil and not overlay and not dive and not battleOverlay
+        local placing = (buildMode == "Build" and selectedDefinition ~= nil)
+            or (buildMode == "Move" and selectedComponent ~= nil)
+        if confirmBuild and confirmBuild.Parent then
+            confirmBuild.Visible = available and placing
+        end
+        if cancelBuild and cancelBuild.Parent then
+            cancelBuild.Visible = available and buildMode ~= "Select"
+        end
     end
 
     local function draw()

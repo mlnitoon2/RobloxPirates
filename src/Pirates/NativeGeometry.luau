@@ -111,17 +111,27 @@ end
 
 -- Two positions per merged perimeter edge, with a cap for complex footprints.
 -- The retail routine samples geometry; evenly spaced positions avoid overlaps.
+
 function NativeGeometry.balloonAnchors(cells, limit)
-    local points={}
-    for _,edge in NativeGeometry.footprintSegments(cells) do
-        for _,t in {0.25,0.75} do
-            table.insert(points,{edge[1]+(edge[3]-edge[1])*t,edge[2]+(edge[4]-edge[2])*t})
+    local points = {}
+    for _, edge in NativeGeometry.footprintSegments(cells) do
+        for _, t in { 0.25, 0.75 } do
+            table.insert(
+                points,
+                { edge[1] + (edge[3] - edge[1]) * t, edge[2] + (edge[4] - edge[2]) * t }
+            )
         end
     end
-    if #points==0 then return {{-0.25,0},{0.25,0}} end
-    if #points<=(limit or 24) then return points end
-    local sampled={}
-    for i=1,limit do table.insert(sampled,points[math.floor((i-1)*#points/limit)+1]) end
+    if #points == 0 then
+        return { { -0.25, 0 }, { 0.25, 0 } }
+    end
+    if #points <= (limit or 24) then
+        return points
+    end
+    local sampled = {}
+    for i = 1, limit do
+        table.insert(sampled, points[math.floor((i - 1) * #points / limit) + 1])
+    end
     return sampled
 end
 
