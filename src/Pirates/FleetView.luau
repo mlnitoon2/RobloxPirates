@@ -4,11 +4,12 @@ local Widgets = require(script.Parent.Widgets)
 local FleetView = {}
 FleetView.__index = FleetView
 
-function FleetView.new(parent, resources, catalogue)
+function FleetView.new(parent, resources, catalogue, zOffset)
     return setmetatable({
         parent = parent,
         resources = resources,
         catalogue = catalogue,
+        zOffset = zOffset or 0,
         rafts = {},
         renderers = {},
         debug = {},
@@ -96,15 +97,16 @@ function FleetView:draw(ocean, grid, placing)
         end
         return a.depth < b.depth
     end)
-    local span = math.max(1, math.floor(116 / math.max(1, #depths)))
+    local depthLimit = self.zOffset > 0 and 85 or 116
+    local span = math.max(1, math.floor(depthLimit / math.max(1, #depths)))
     for index, p in depths do
-        componentDepths[p.raft][p.id] = math.min(115, (index - 1) * span)
+        componentDepths[p.raft][p.id] = math.min(depthLimit-1, (index - 1) * span)
     end
     for index, r in ordered do
         local id = r.id
         local renderer = self.renderers[id]
         if not renderer then
-            renderer = RaftRenderer.new(self.parent, self.resources)
+            renderer = RaftRenderer.new(self.parent, self.resources,self.zOffset)
             self.renderers[id] = renderer
         end
         renderer.basePriority = 5 + math.floor(24 * (index - 1) / math.max(1, #ordered - 1))
@@ -146,7 +148,7 @@ function FleetView:draw(ocean, grid, placing)
                     cell.BackgroundColor3 = partId ~= 0 and Color3.fromRGB(100, 130, 140)
                         or Color3.fromRGB(115, 81, 50)
                     cell.BackgroundTransparency = grid and 0.45 or 0
-                    cell.ZIndex = 10 + x + y
+                    cell.ZIndex = self.zOffset + 10 + x + y
                 end
             end
         end
