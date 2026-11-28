@@ -5,7 +5,7 @@ return {
         GamePassID = 0,
         Price = 399,
         Key = "vip",
-        Description = "+25% earned gold, yellow captain name and a [VIP] tag.",
+        Description = "+25% earned gold, yellow [VIP] captain name, and 3 free sonar charges each UTC day.",
     },
     {
         Name = "2x Dive",

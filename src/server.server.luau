@@ -11,6 +11,7 @@ local BattleService = require(ServerScriptService.PiratesServerModules.BattleSer
 local LiveBattleService = require(ServerScriptService.PiratesServerModules.LiveBattleService)
 local ProductService = require(ServerScriptService.PiratesServerModules.ProductService)
 local PassService = require(ServerScriptService.PiratesServerModules.PassService)
+local World=require(ServerScriptService.PiratesServerModules.WorldDirectory)
 
 assert(
     #StaticData.grid_objects > 0 and #StaticData.blueprints > 0,
@@ -55,6 +56,7 @@ for _, player in Players:GetPlayers() do
     task.spawn(onPlayerAdded, player)
 end
 
+World.start()
 PassService.start()
 ProductService.start()
 RequestService.start()

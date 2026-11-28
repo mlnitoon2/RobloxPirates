@@ -22,6 +22,7 @@ return {
         product_receipts = {} :: { [string]: boolean },
         display_name = "",
         perks = { vip = false, double_dive = false },
+        vip_daily_day=-1,
         redeemed_codes = {} :: { [string]: boolean },
         dive_multipliers = {} :: { [string]: number },
         rafts = {

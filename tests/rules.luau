@@ -421,3 +421,17 @@ assert(codeOK and codeReward.materials["2"] == 100 and codeData.materials["2"] =
 assert(not Rules.apply(codeData, c, "redeem_code", { code = "WELCOME" }, 100))
 assert(not Rules.apply(codeData, c, "redeem_code", { code = "nope" }, 100))
 print("Code grants and duplicate protection passed")
+
+local vipData={materials={},perks={vip=true}}
+assert(Rules.applyVIPDaily(vipData,86400) and vipData.materials["12"]==3)
+assert(not Rules.applyVIPDaily(vipData,86401))
+assert(Rules.applyVIPDaily(vipData,172800) and vipData.materials["12"]==6)
+data.perks={vip=true,double_dive=true}
+data.materials["2"]=0;data.materials["3"]=0;data.materials["4"]=0
+data.rafts[1].state=0;data.rafts[1].components[1].state=0;data.active_dives={}
+local okDive,start=Rules.apply(data,c,"dive_start",{parent_id=1,object_id=2},200000)
+assert(okDive and start.duration==40 and start.finish_at==200040)
+assert(not Rules.apply(data,c,"dive_collect",{parent_id=1,object_id=2},200039))
+local okCollect,reward=Rules.apply(data,c,"dive_collect",{parent_id=1,object_id=2},200040)
+assert(okCollect and reward.materials["2"]==10 and reward.materials["4"]==12)
+print("VIP and double dive perks passed")

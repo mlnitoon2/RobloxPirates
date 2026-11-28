@@ -55,3 +55,12 @@ assert(not ProductGrant.apply(wallet, "invalid", { Grants = { ["2"] = 10, ["99"]
 assert(wallet.materials["2"] == 250 and not wallet.product_receipts.invalid)
 assert(not ProductGrant.apply(wallet, "empty", {}))
 print("Atomic multi-material grants passed")
+
+local damaged={materials={},rafts={{raft_id=5,current_bp=1,state=2,components={{component_id=6,state=2,current_bp=0},{component_id=7,state=1,current_bp=0}}}}}
+local cat={objects={[5]={battle_points=1000},[6]={battle_points=200},[7]={battle_points=300}}}
+assert(ProductGrant.apply(damaged,"repair",{RepairAll=true},cat))
+assert(damaged.rafts[1].current_bp==1000 and damaged.rafts[1].components[1].current_bp==200 and damaged.rafts[1].components[2].state==1)
+damaged.rafts[1].current_bp=500
+assert(ProductGrant.apply(damaged,"repair",{RepairAll=true},cat))
+assert(damaged.rafts[1].current_bp==500)
+print("Repair receipt is idempotent and preserves construction")
