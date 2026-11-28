@@ -308,16 +308,24 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             triedPositioning = false
             lastPlacementState = nil
         end
-        if b.phase == "Fighting" and b.swap and b.needReady and b.animationRemaining <= 0 and not b.pendingSwap then
-            if triedSwapSync~=b.sync then
-                triedSwapSync=b.sync
-                if battleMenus:showSwap() then controls.Visible=false end
+        if
+            b.phase == "Fighting"
+            and b.swap
+            and b.needReady
+            and b.animationRemaining <= 0
+            and not b.pendingSwap
+        then
+            if triedSwapSync ~= b.sync then
+                triedSwapSync = b.sync
+                if battleMenus:showSwap() then
+                    controls.Visible = false
+                end
             end
         elseif battleMenus.swap then
             battleMenus:hideSwap()
-            controls.Visible=true
-        elseif b.phase=="Fighting" then
-            controls.Visible=true
+            controls.Visible = true
+        elseif b.phase == "Fighting" then
+            controls.Visible = true
         end
         if b.phase == "Over" and b.animationRemaining <= 0 and not triedResult then
             triedResult = true

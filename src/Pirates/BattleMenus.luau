@@ -90,26 +90,36 @@ function BattleMenus:hidePositioning()
 end
 
 function BattleMenus:showSwap()
-    if self.swap then return true end
-    if self.resources:image("gfx/menu/popup_bg.png") == "" then return false end
+    if self.swap then
+        return true
+    end
+    if self.resources:image("gfx/menu/popup_bg.png") == "" then
+        return false
+    end
 
     local function confirm()
-        if self.battle:ready(true) then self:hideSwap() end
+        if self.battle:ready(true) then
+            self:hideSwap()
+        end
     end
     local function decline()
-        if self.battle:retreat() then self:hideSwap() end
+        if self.battle:retreat() then
+            self:hideSwap()
+        end
     end
-    local context = self.stack:push("swap_stance_popup",{
-        ["aoeu/Dialog/Yes"]=confirm,
-        ["aoeu/Dialog/No"]=decline,
+    local context = self.stack:push("swap_stance_popup", {
+        ["aoeu/Dialog/Yes"] = confirm,
+        ["aoeu/Dialog/No"] = decline,
     })
-    if not context then return false end
+    if not context then
+        return false
+    end
 
-    local text=context:GetComponent("aoeu/Dialog/BattleText","Text")
-    local yes=context:GetComponent("aoeu/Dialog/Yes","Touch")
-    local no=context:GetComponent("aoeu/Dialog/No","Touch")
-    local art=context:GetComponent("aoeu/Dialog/Yes","UpSprite")
-    if not text or not yes or not no or not art or art("width"):GetInt()<=0 then
+    local text = context:GetComponent("aoeu/Dialog/BattleText", "Text")
+    local yes = context:GetComponent("aoeu/Dialog/Yes", "Touch")
+    local no = context:GetComponent("aoeu/Dialog/No", "Touch")
+    local art = context:GetComponent("aoeu/Dialog/Yes", "UpSprite")
+    if not text or not yes or not no or not art or art("width"):GetInt() <= 0 then
         self.stack:pop()
         return false
     end
@@ -118,13 +128,15 @@ function BattleMenus:showSwap()
     yes("enabled"):SetInt(1)
     no("enabled"):SetInt(1)
     context:solve()
-    self.swap=context
+    self.swap = context
     return true
 end
 
 function BattleMenus:hideSwap()
-    if not self.swap then return end
-    self.swap=nil
+    if not self.swap then
+        return
+    end
+    self.swap = nil
     self.stack:pop()
 end
 
@@ -182,7 +194,7 @@ end
 
 function BattleMenus:destroy()
     self:hidePositioning()
-    self.swap=nil
+    self.swap = nil
     self.stack:destroy()
 end
 
