@@ -1,3 +1,3 @@
-# Estimated client port progress: 85%
+# Estimated client port progress: 89%
 
-Implementation estimate, not verified native or Studio parity. Pass 15 restores the XML BP-risk dice limit, clipped health meters, native resource import and upgraded Hydra input/effect behavior. Exact original stance-specific total-dice function, repair/salvage prices, weapon stats, complete artwork/audio IDs, PlayerState runtime and original UI integration remain unverified.
+Implementation estimate, not runtime parity. Pass 16 adds native map data, original-style automatic attack/defend, snapshot isolation, pre-release settlement and animation upgrades. Exact original server repair/salvage prices, weapon formulas, cross-profile atomic settlement, complete asset IDs and Studio integration are unresolved.

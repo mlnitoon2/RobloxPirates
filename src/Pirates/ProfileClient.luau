@@ -13,6 +13,13 @@ function ProfileClient.new()
     }, ProfileClient)
 end
 
+local function copy(value)
+    if type(value)~="table" then return value end
+    local result={}
+    for key,child in value do result[key]=copy(child) end
+    return result
+end
+
 function ProfileClient:accept(profile)
     if type(profile) ~= "table" or type(profile.revision) ~= "number" then
         return
@@ -23,7 +30,7 @@ function ProfileClient:accept(profile)
     end
 
     -- Keep a stable local snapshot; PlayerState returns live table references.
-    self.data = PlayerState.Clone(profile, true)
+    self.data = copy(profile)
     self.changed:Fire(self.data)
 end
 

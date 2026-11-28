@@ -98,6 +98,13 @@ function Resources:raw(path, crop)
         w, h = size.w, size.h
     end
     local x, y = c.x or 0, c.y or 0
+    if x ~= x or y ~= y or w ~= w or h ~= h or x < 0 or y < 0 or w <= 0 or h <= 0 then
+        return nil
+    end
+    x, y, w, h = math.round(x), math.round(y), math.round(w), math.round(h)
+    if size.w > 0 and (x + w > size.w or y + h > size.h) then
+        return nil
+    end
     local result =
         { image = path, x = x, y = y, w = w, h = h, ox = x, oy = y, ow = size.w, oh = size.h }
     if not crop then

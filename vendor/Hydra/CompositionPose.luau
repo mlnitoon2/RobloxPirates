@@ -2,7 +2,7 @@
 local Pose = {}
 
 local function sample(keys, t, defaults)
-    if not keys or #keys == 0 then
+    if not keys or #keys == 0 or t ~= t or math.abs(t) == math.huge then
         return table.unpack(defaults)
     end
     local lo, hi = 1, #keys
@@ -88,12 +88,20 @@ function Pose.evaluate(layer, t)
     local x, y = sample(k.position, t, { 0, 0 })
     local ax, ay = sample(k.anchor, t, { 0, 0 })
     local sx, sy = sample(k.scale, t, { 100, 100 })
-    local angle = math.rad(sample(k.rotation, t, { 0 }))
+    local rotation = sample(k.rotation, t, { 0 })
+    local angle = math.rad(rotation)
     local co, si = math.cos(angle), math.sin(angle)
     local a, b, c, d = co * sx / 100, si * sx / 100, -si * sy / 100, co * sy / 100
     local cx, cy, cw, ch = sample(k.crop, t, { 0, 0, 0, 0 })
     return {
         matrix = { a, b, c, d, x - a * ax - c * ay, y - b * ax - d * ay },
+        x = x,
+        y = y,
+        anchorX = ax,
+        anchorY = ay,
+        scaleX = sx,
+        scaleY = sy,
+        rotation = rotation,
         opacity = sample(k.opacity, t, { 100 }),
         sprite = sprite(k.sprite, t),
         cropX = cx,
@@ -147,6 +155,19 @@ function Pose.resolve(c, t, outer, alpha)
     return poses, order
 end
 
+-- Native AECompWrap reduces very large elapsed values by complete durations
+-- before adding the serialized loop marker.
+
+function Pose.loopTime(time, duration, marker)
+    if duration <= 0 then
+        return 0
+    end
+    if time >= 2 * duration then
+        time = duration + time % duration
+    end
+    return time - duration + math.clamp(marker or 0, 0, duration)
+end
+
 function Pose.draws(comp, group, time, outer, alpha)
     local draws = {}
     local effects = {}
@@ -191,7 +212,14 @@ function Pose.draws(comp, group, time, outer, alpha)
                         time = t,
                         key = instancePath .. ":" .. i,
                     })
-                elseif l.type ~= 4 and l.type ~= 5 and not string.match(l.name, "%.psi$") then
+                elseif
+                    l.type ~= 2
+                    and l.type ~= 4
+                    and l.type ~= 5
+                    and not string.match(l.name, "%.psi$")
+                    and l.path ~= "gfx/fx/particle_fire.png"
+                    and l.path ~= "gfx/fx/particle_puff.png"
+                then
                     local m = p.matrix
                     table.insert(draws, {
                         name = l.name,
@@ -205,6 +233,9 @@ function Pose.draws(comp, group, time, outer, alpha)
                         tx = m[5],
                         ty = m[6],
                         opacity = p.opacity,
+                        r = l.rgb and math.clamp(l.rgb[1], 0, 255) or 255,
+                        g = l.rgb and math.clamp(l.rgb[2], 0, 255) or 255,
+                        blue = l.rgb and math.clamp(l.rgb[3], 0, 255) or 255,
                         cropX = p.cropX,
                         cropY = p.cropY,
                         cropW = p.cropW,

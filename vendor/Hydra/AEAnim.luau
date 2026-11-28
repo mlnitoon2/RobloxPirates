@@ -125,8 +125,8 @@ function AEAnim:seek(t, dt)
         end
         local cell
         local remap = self.remaps[d.name]
-        local path = remap and remap.path or d.path
-        local name = remap and remap.sprite or d.sprite
+        local path = remap and remap.path ~= "" and remap.path or d.path
+        local name = remap and remap.sprite ~= "" and remap.sprite or d.sprite
         if name and name ~= "" then
             cell = self.resources:cell(path, name)
         else
@@ -275,8 +275,13 @@ function AEAnim:play(loop)
         local duration = self.comp.duration
         if t >= duration then
             if self.loop and duration > 0 then
-                local marker = math.clamp(self.comp.marker or 0, 0, duration)
-                t = marker < duration and marker + (t - duration) % (duration - marker) or duration
+                t = Pose.loopTime(t, duration, self.comp.marker)
+                if self.finished then
+                    self.finished(self.comp.name)
+                end
+                if self.destroyed then
+                    return
+                end
             else
                 self:seek(duration, dt)
                 self:pause()
@@ -374,9 +379,55 @@ function AEAnim:getLayerTransform(name)
 end
 
 function AEAnim:getLayerPosition(name)
-    local m = self:getLayerTransform(name)
-    if m then
-        return Vector2.new(m[5], m[6])
+    local pose = self:getLayerPose(name)
+    if pose then
+        return Vector2.new(pose.x, pose.y)
+    end
+end
+
+function AEAnim:getLayerScale(name)
+    local pose = self:getLayerPose(name)
+    if pose then
+        return Vector2.new(pose.scaleX, pose.scaleY)
+    end
+end
+
+function AEAnim:getLayerRotation(name)
+    local pose = self:getLayerPose(name)
+    return pose and pose.rotation or 0
+end
+
+function AEAnim:getLayerOpacity(name)
+    local pose = self:getLayerPose(name)
+    return pose and pose.opacity or 0
+end
+
+function AEAnim:duration()
+    return self.comp.duration
+end
+
+function AEAnim:width()
+    return self.comp.width or 0
+end
+
+function AEAnim:height()
+    return self.comp.height or 0
+end
+
+function AEAnim:setTime(value)
+    assert(
+        type(value) == "number" and value == value and math.abs(value) < math.huge,
+        "Invalid animation time"
+    )
+    self:clearEffects()
+    self:seek(value)
+    -- A seek updates rendering without replaying elapsed audio or spawning old particles.
+    local _, effects = Pose.draws(self.comp, self.group, self.time)
+    for _, effect in effects do
+        if effect.layer.type == 4 then
+            self.effects[effect.key] =
+                { fired = (effect.layer.start or 0) >= self.time, lastTime = self.time }
+        end
     end
 end
 
