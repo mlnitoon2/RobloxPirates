@@ -2,6 +2,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Hydra = require(ReplicatedStorage.Hydra)
 local Widgets = require(script.Parent.Widgets)
+local SettingsView = require(script.Parent.SettingsView)
 
 local StoreView = {}
 
@@ -15,7 +16,7 @@ local tabs = {
     { name = "Blueprints", icon = "shop_tab_blueprints" },
     { name = "Inventory", icon = "shop_tab_inventory" },
     { name = "Misc", icon = "shop_tab_misc" },
-    { name = "Free", icon = "shop_tab_free" },
+    { name = "Settings", icon = "rp_sound_on" },
     { name = "Gold", icon = "shop_tab_gold" },
     { name = "Diamonds", icon = "shop_tab_diamond" },
 }
@@ -252,6 +253,7 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
     local audio = Hydra.SoundEngine.new(resources)
     local profileConnection
     local show
+    local options
     local refreshDetails
 
     local function close()
@@ -260,6 +262,7 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
         end
 
         closed = true
+        if options then options.close(); options = nil end
         if profileConnection then
             profileConnection:Disconnect()
         end
@@ -806,7 +809,14 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
             end
         end
         local tabButton = Widgets.button(tabFrame, tab.name, "", 0, 0, w, 60, function()
-            if not busy then
+            if busy or options then return end
+            if tab.name == "Settings" then
+                frame.Visible = false
+                options = SettingsView.open(parent, resources, "Settings", profile, catalogue, function()
+                    options = nil
+                    if not closed then frame.Visible = true end
+                end)
+            else
                 show(tab.name, false)
             end
         end)

@@ -91,11 +91,8 @@ function Battle:selectRafts(own, enemy)
     then
         return false
     end
-    self.ownRaft, self.enemyRaft = own, enemy
     return self:action("gs_battle_select_raft", {
-        attack_raft = self.attacker and own or enemy,
-        defend_raft = self.attacker and enemy or own,
-        ai_selection = 0,
+        own_raft = own,
     })
 end
 

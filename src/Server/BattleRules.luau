@@ -11,7 +11,7 @@ end
 
 local function findRaft(rafts, id)
     for _, raft in rafts do
-        if raft.user_raft_id == id and raft.state == 0 and raft.current_bp > 0 then
+        if raft.user_raft_id == id and raft.state == 0 and raft.current_bp > 0 and raft.raft_id ~= 1 and raft.raft_id ~= 41 then
             return raft
         end
     end
@@ -162,10 +162,16 @@ function BattleRules.apply(battle, command, parameters, rollDice)
             return false, "Invalid battle phase"
         end
 
-        local ownId = battle.attacker and parameters.attack_raft or parameters.defend_raft
-        local enemyId = battle.attacker and parameters.defend_raft or parameters.attack_raft
+        local ownId = parameters.own_raft or (battle.attacker and parameters.attack_raft or parameters.defend_raft)
         local ownRaft = findRaft(battle.ownRafts, ownId)
-        local opponentRaft = findRaft(battle.opponentRafts, enemyId)
+        local opponentRaft
+        for _, candidate in battle.opponentRafts do
+            if findRaft(battle.opponentRafts, candidate.user_raft_id) then
+                if not opponentRaft or candidate.current_bp > opponentRaft.current_bp or (candidate.current_bp == opponentRaft.current_bp and candidate.user_raft_id < opponentRaft.user_raft_id) then
+                    opponentRaft = candidate
+                end
+            end
+        end
 
         if not ownRaft or not opponentRaft then
             return false, "Invalid raft selection"
@@ -178,8 +184,8 @@ function BattleRules.apply(battle, command, parameters, rollDice)
 
         local response = packet(command, {
             sync_counter = battle.sync,
-            attack_raft = parameters.attack_raft,
-            defend_raft = parameters.defend_raft,
+            attack_raft = battle.attacker and ownRaft.user_raft_id or opponentRaft.user_raft_id,
+            defend_raft = battle.attacker and opponentRaft.user_raft_id or ownRaft.user_raft_id,
         })
         battle.sync += 1
         return true, { response }
@@ -283,12 +289,12 @@ function BattleRules.apply(battle, command, parameters, rollDice)
         if target.state == 2 or battle.ownRaft.state == 2 then
             local ownAlive, enemyAlive = false, false
             for _, raft in battle.ownRafts do
-                if raft.state == 0 and raft.current_bp > 0 then
+                if raft.state == 0 and raft.current_bp > 0 and raft.raft_id ~= 1 and raft.raft_id ~= 41 then
                     ownAlive = true
                 end
             end
             for _, raft in battle.opponentRafts do
-                if raft.state == 0 and raft.current_bp > 0 then
+                if raft.state == 0 and raft.current_bp > 0 and raft.raft_id ~= 1 and raft.raft_id ~= 41 then
                     enemyAlive = true
                 end
             end

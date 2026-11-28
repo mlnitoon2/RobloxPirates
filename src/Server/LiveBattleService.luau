@@ -67,7 +67,7 @@ local function eligible(first, second)
 
     local function hasRaft(profile)
         for _, raft in profile.rafts do
-            if raft.state == 0 and raft.current_bp > 0 then
+            if raft.state == 0 and raft.current_bp > 0 and raft.raft_id ~= 1 and raft.raft_id ~= 41 then
                 return true
             end
         end
@@ -90,6 +90,7 @@ local function closeSession(session, command)
         if sessions[player] == session then
             sessions[player] = nil
             PlayerDataService.setBattleLocked(player, false)
+            PlayerDataService.leaveEncounter(player)
             send(player, command)
         end
     end
@@ -344,9 +345,7 @@ local function process(player, command, parameters)
 
         local invitation =
             { sender = player, receiver = opponent, expiresAt = os.clock() + INVITE_SECONDS }
-        invitations[player] = invitation
-        invitations[opponent] = invitation
-        send(opponent, "gs_encounter", { opponent_name = player.DisplayName, live = true })
+        if not startMatch(invitation) then return fail("Opponent unavailable") end
         return success()
     elseif command == "gs_encounter_response" then
         local invitation = invitations[player]
@@ -417,6 +416,7 @@ local function process(player, command, parameters)
         -- acknowledgement only closes the results screen.
         sessions[player] = nil
         PlayerDataService.setBattleLocked(player, false)
+        PlayerDataService.leaveEncounter(player)
         send(player, command)
         if not sessions[session.players[3 - side]] then
             session.finished = true
@@ -442,18 +442,12 @@ local function process(player, command, parameters)
             attack_y = parameters.attack_y,
         })
     elseif command == "gs_battle_select_raft" then
-        if
-            side ~= match.attackSide
-            or os.clock() < session.nextRollAt
-            or not LiveBattleRules.select(match, parameters.attack_raft, parameters.defend_raft)
-        then
-            return fail("Invalid raft selection")
+        if os.clock() < session.nextRollAt then return fail("Wait for dice playback") end
+        local ok, complete, attack, defend = LiveBattleRules.selectOwn(match, side, parameters.own_raft)
+        if not ok then return fail("Invalid raft selection") end
+        if complete then
+            broadcast(session, command, { sync_counter = sync, attack_raft = attack, defend_raft = defend })
         end
-        broadcast(session, command, {
-            sync_counter = sync,
-            attack_raft = parameters.attack_raft,
-            defend_raft = parameters.defend_raft,
-        })
     elseif command == "gs_battle_client_ready" then
         if
             os.clock() < session.nextRollAt

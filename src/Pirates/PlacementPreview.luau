@@ -33,7 +33,7 @@ function PlacementPreview:hide()
     self.ghostKey = nil
 end
 
-local function drawTile(self, list, index, ocean, p, color, z, thickness)
+local function drawTile(self, list, index, ocean, p, color, z, thickness, edges)
     local lines = list[index]
     if not lines then
         lines = {}
@@ -64,8 +64,17 @@ local function drawTile(self, list, index, ocean, p, color, z, thickness)
         line.BackgroundColor3 = color
         line.BackgroundTransparency = 0.06
         line.ZIndex = z
-        line.Visible = true
+        line.Visible = not edges or edges[i]
     end
+end
+
+local neighbors = { Vector2.new(0,-1), Vector2.new(1,0), Vector2.new(0,1), Vector2.new(-1,0) }
+local function footprintEdges(cells, offset)
+    local result = {}
+    for i, direction in neighbors do
+        result[i] = not table.find(cells, offset + direction)
+    end
+    return result
 end
 
 function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredId)
@@ -89,7 +98,8 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
                         raft.position + part.position + offset,
                         RED,
                         37,
-                        2
+                        2,
+                        footprintEdges(part.definition.cells, offset)
                     )
                 end
             end
@@ -122,7 +132,7 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
     end
     local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
     for i, offset in footprint do
-        drawTile(self, self.tiles, i, ocean, origin + offset, valid and GREEN or RED, 110, 2)
+        drawTile(self, self.tiles, i, ocean, origin + offset, valid and GREEN or RED, 110, 2, footprintEdges(footprint, offset))
         minX = math.min(minX, offset.X)
         minY = math.min(minY, offset.Y)
         maxX = math.max(maxX, offset.X)

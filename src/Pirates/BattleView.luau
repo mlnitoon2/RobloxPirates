@@ -72,7 +72,7 @@ end
 local function ids(p)
     local result = {}
     for id, r in pairs(p and p.rafts or {}) do
-        if r.state == 0 and r.bp > 0 then
+        if r.state == 0 and r.bp > 0 and r.type ~= 1 and r.type ~= 41 then
             table.insert(result, id)
         end
     end
@@ -332,7 +332,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                     b:position(x, y)
                 end
             end, "btn_long_green")
-        elseif b.phase == "Positioning" and gameClient.liveBattle and not b.attacker then
+        elseif b.phase == "Positioning" and gameClient.liveBattle and not b.attacker and not b.positioned then
             placementView = BattlePlacementView.new(frame, resources, nil, nil)
             if b.attackPosition then
                 x, y = -b.attackPosition.x, -b.attackPosition.y
@@ -358,51 +358,30 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             stageHint = Widgets.text(
                 controls,
                 "StageHint",
-                "Tap a green raft, then a red raft.",
+                "Choose your own raft to fight with.",
                 20,
                 83,
                 600,
                 24,
                 340
             )
-            for _, a in gameClient.player.rafts do
-                if a.state ~= 0 then
-                    continue
-                end
-                for _, e in gameClient.opponent.rafts do
-                    if e.state == 0 and math.abs(a.x + x - e.x) + math.abs(a.y + y - e.y) == 1 then
-                        ownId, enemyId = a.id, e.id
-                        break
-                    end
-                end
-                if ownId then
-                    break
-                end
-            end
-            if not ownId then
-                ownId = own[1]
-                enemyId = enemy[1]
+            ownId = own[1]
+            if gameClient.liveBattle and not b.attacker and b.attackPosition then
+                x, y = -b.attackPosition.x, -b.attackPosition.y
             end
             local function refresh()
                 placementView:show(gameClient.player, gameClient.opponent, x, y, ownId, enemyId)
-                stageHint.Text = ownId
-                        and enemyId
-                        and "Confirm selected rafts to fight, or tap to change."
-                    or ownId and "Tap a red raft to defend against."
-                    or "Tap a green raft to attack with."
+                stageHint.Text = ownId and "Select your raft, then confirm." or "Build or repair a combat raft first."
                 if battleMenus.positioning then
                     battleMenus:setPlacementState(ownId and 2 or 1)
                 end
             end
             placementView = BattlePlacementView.new(frame, resources, nil, function(side, id)
-                if side == 1 then
+                if side == 1 and table.find(own, id) and not b.pending then
                     ownId = id
                     ownIndex = table.find(own, id) or 1
-                else
-                    enemyId = id
-                    enemyIndex = table.find(enemy, id) or 1
+                    refresh()
                 end
-                refresh()
             end)
             refresh()
             backing(228, 101, 184, 59)
@@ -410,8 +389,10 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                 b:retreat()
             end, "btn_long_red")
             button("Confirm", "Fight", 322, 110, 81, function()
-                if ownId and enemyId then
-                    b:selectRafts(ownId, enemyId)
+                if ownId and not b.pending then
+                    if b:selectRafts(ownId) and b.phase == "Positioning" then
+                        stageHint.Text = "Waiting for the other pirate..."
+                    end
                 end
             end, "btn_long_green")
         elseif b.phase == "Fighting" then
@@ -578,7 +559,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
     connection = RunService.PreRender:Connect(function(dt)
         if b.phase ~= lastAudioPhase then
             lastAudioPhase = b.phase
-            if b.phase == "Encounter" then
+            if b.phase == "Encounter" or b.phase == "Positioning" then
                 sfx:play("audio/sfx/curtain.wav")
             end
         end

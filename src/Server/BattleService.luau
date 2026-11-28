@@ -127,13 +127,13 @@ local function startBattle(player, opponentUserId, debugBattle)
 
     local ownAlive = false
     for _, raft in ownProfile.rafts do
-        if raft.state == 0 and raft.current_bp > 0 then
+        if raft.state == 0 and raft.current_bp > 0 and raft.raft_id ~= 1 and raft.raft_id ~= 41 then
             ownAlive = true
             break
         end
     end
     if not ownAlive then
-        return { success = false, message = "Repair your fleet first" }
+        return { success = false, message = "Build or repair a combat raft first" }
     end
     local battle = BattleRules.new(
         PlayerState.Clone(ownProfile, true),
@@ -158,8 +158,10 @@ local function clearBattle(player)
     if not battles[player] then
         return
     end
+    local battle = battles[player]
     battles[player] = nil
     PlayerDataService.setBattleLocked(player, false)
+    if not battle.debug then PlayerDataService.leaveEncounter(player) end
 end
 
 local function process(player, command, parameters)

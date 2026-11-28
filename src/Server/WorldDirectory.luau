@@ -329,7 +329,7 @@ local function botFleet(zone, tier, rng)
             x, y = pos[1], pos[2]
         end
         used[x .. ":" .. y] = true
-        local base = i == 1 and 41 or 5
+        local base = 5
         local hp = tier == 1 and rng:NextInteger(350, 800) or definitions[base].bp
         local raft = {
             user_raft_id = i,
@@ -414,7 +414,7 @@ local function zoneBots(zone)
         return result
     end
     local rng = Random.new(random:NextInteger(1, 2147483646))
-    local perZone = 20
+    local perZone = 6
     for i = 1, perZone do
         if #candidates == 0 then
             break
@@ -423,8 +423,21 @@ local function zoneBots(zone)
         if not name then
             break
         end
-        local pos = table.remove(candidates, rng:NextInteger(1, #candidates))
-        local tier = i <= 5 and 1 or i <= 11 and 2 or i <= 17 and 3 or 4
+        local pos
+        if i == 1 then
+            pos = table.remove(candidates, rng:NextInteger(1, #candidates))
+        else
+            local bestIndex, bestDistance = 1, -1
+            for index, candidate in candidates do
+                local nearest = math.huge
+                for _, existing in result do
+                    nearest = math.min(nearest, (candidate[1] - existing.map_x)^2 + (candidate[2] - existing.map_y)^2)
+                end
+                if nearest > bestDistance then bestIndex, bestDistance = index, nearest end
+            end
+            pos = table.remove(candidates, bestIndex)
+        end
+        local tier = i <= 2 and 1 or i <= 4 and 2 or i == 5 and 3 or 4
         local row = {
             user_id = -10000 - zone * 100 - i,
             display_name = name,
@@ -564,5 +577,28 @@ function World.encounter(player, profile, infos)
             return row
         end
     end
+end
+function World.emptyTile(player, profile)
+    local world = profile.world
+    local map = Static.map_collision[tostring(world.zone)]
+    if not map then return nil end
+    local occupied = {}
+    for _, row in World.list(player, world.zone) do
+        occupied[tile(map, row.map_x, row.map_y)] = true
+    end
+    local current = tile(map, world.x, world.y)
+    local bestX, bestY, bestDistance
+    for y = 0, map.height - 1 do
+        for x = 0, map.width - 1 do
+            local index = y * map.width + x
+            if index ~= current and not occupied[index] and not table.find(map.land, index) and not table.find(map.safe, index) then
+                local px = math.round((x + 0.5) * 200 / map.width - 100)
+                local py = math.round((y + 0.5) * 200 / map.height - 100)
+                local distance = (px-world.x)^2 + (py-world.y)^2
+                if not bestDistance or distance < bestDistance then bestX, bestY, bestDistance = px, py, distance end
+            end
+        end
+    end
+    return bestX, bestY
 end
 return World

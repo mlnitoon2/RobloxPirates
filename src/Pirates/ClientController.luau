@@ -51,6 +51,22 @@ function ClientController.start(ownerScript: LocalScript)
     end
     local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
     local canvas = Hydra.Canvas.new(playerGui, 640, 400)
+    if UserInputService.TouchEnabled then
+        playerGui.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor
+    end
+    -- Keep UI audio owned by the session, not by the button or popup that closes.
+    local lastClick = 0
+    local function bindClick(node)
+        if node:IsA("GuiButton") then
+            node.Activated:Connect(function()
+                if os.clock() - lastClick > 0.08 then
+                    lastClick = os.clock()
+                    audio:play("audio/sfx/menu_button_down.wav")
+                end
+            end)
+        end
+    end
+    local clickConnection = canvas.gui.DescendantAdded:Connect(bindClick)
     pcall(function()
         StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.All, false)
     end)
@@ -481,9 +497,6 @@ function ClientController.start(ownerScript: LocalScript)
             SafeFlag = function()
                 panel("Map")
             end,
-            Settings = function()
-                panel("Settings")
-            end,
             DaringMeter = function()
                 panel("Daring")
             end,
@@ -614,11 +627,6 @@ function ClientController.start(ownerScript: LocalScript)
         then
             openPanel("Admin")
             return
-        elseif
-            (input.KeyCode == Enum.KeyCode.O or input.KeyCode == Enum.KeyCode.F3) and openPanel
-        then
-            openPanel("Settings")
-            return
         elseif input.KeyCode == Enum.KeyCode.B and openBattle then
             openBattle()
             return
@@ -629,6 +637,7 @@ function ClientController.start(ownerScript: LocalScript)
             needsRedraw = true
             return
         end
+        if dragGesture then return end
         local t = input.UserInputType
         if
             t ~= Enum.UserInputType.MouseButton1
@@ -891,6 +900,7 @@ function ClientController.start(ownerScript: LocalScript)
         if titleFleet then
             titleFleet:destroy()
         end
+        clickConnection:Disconnect()
         audio:destroy()
         canvas:destroy()
         pcall(function()

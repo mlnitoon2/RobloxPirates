@@ -5,6 +5,8 @@ SoundEngine.__index = SoundEngine
 
 local masterGroups = {}
 local warned = {}
+local recentClicks = {}
+local Debris = game:GetService("Debris")
 
 local function group(kind)
     if masterGroups[kind] then
@@ -54,6 +56,11 @@ function SoundEngine:play(path, loop, volume, pitch)
         return nil
     end
 
+    if path == "audio/sfx/menu_button_down.wav" then
+        local now = os.clock()
+        if recentClicks[path] and now - recentClicks[path] < 0.07 then return nil end
+        recentClicks[path] = now
+    end
     local sound = Instance.new("Sound")
     sound.SoundId = id
     sound.SoundGroup =
@@ -264,7 +271,18 @@ end
 
 function SoundEngine:destroy()
     self.destroyed = true
-    self:stopAll()
+    -- Popup destruction must not cut off a one-shot click or effect.
+    for sound, voice in table.clone(self.voices) do
+        if sound.Looped or voice.paused or not voice.started then
+            self:stop(sound)
+        else
+            self.voices[sound] = nil
+            voice.ended:Disconnect()
+            if voice.looped then voice.looped:Disconnect() end
+            sound.Ended:Once(function() sound:Destroy() end)
+            Debris:AddItem(sound, 20)
+        end
+    end
 end
 
 return SoundEngine

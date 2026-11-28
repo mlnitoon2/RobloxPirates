@@ -82,8 +82,10 @@ function SettingsView.open(parent, resources, _kind, profile, _catalogue, onClos
         local peg = Widgets.frame(track, "Peg", 0, -6, 19, 24, Color3.fromRGB(240, 215, 142), 622)
         local mute = Widgets.button(panel, "Mute" .. key, "", 12, y + 28, 52, 32, function() end)
         mute.ZIndex = 635
+        local previousVolume = values[key] > 0 and values[key] or 100
         local function set(n)
             values[key] = math.clamp(math.round(n), 0, 100)
+            if values[key] > 0 then previousVolume = values[key] end
             Hydra.SoundEngine.setChannelVolume(channel, values[key] / 100)
             fill.Size = UDim2.fromOffset(214 * values[key] / 100, 12)
             peg.Position = UDim2.fromOffset(214 * values[key] / 100 - 9, -6)
@@ -93,7 +95,7 @@ function SettingsView.open(parent, resources, _kind, profile, _catalogue, onClos
                 or Color3.fromRGB(61, 137, 53)
         end
         mute.Activated:Connect(function()
-            set(values[key] > 0 and 0 or 100)
+            set(values[key] > 0 and 0 or previousVolume)
             sound:play("audio/sfx/menu_button_down.wav")
         end)
         local hit = Widgets.button(panel, "Adjust" .. key, "", 68, y + 20, 228, 43, function() end)

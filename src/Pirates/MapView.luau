@@ -290,67 +290,11 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
         table.insert(animations, a)
     end
     attack = function(opponent)
-        if opponent.safe == 1 or not onAttack or busy then
-            return
-        end
-        -- Use the original confirmation artwork instead of opening a
-        -- development battle lobby; server still validates eligibility.
-        local source = resources:menu("menus/attack_confirm_dialog.xml")
-        if not source then
-            return
-        end
-        closeDialog()
-        shadeDialog()
-        local popup = frame(root, "AttackConfirmation", 640, 400, 0, 0, 400)
-        local bg = resources:raw("gfx/menu/popup_bg.png")
-        local panel = frame(popup, "Dialog", 340, 105, 150, 147, 401)
-        Hydra.NineSlice.new(
-            panel,
-            resources,
-            bg,
-            { left = 16, right = 16, top = 16, bottom = 16 },
-            340,
-            105,
-            401
-        )
-        local font = resources.data.fonts.rp_font_title
-        local label = Hydra.BitmapFont.new(panel, resources, font)
-        label:draw(
-            opponent.display_name,
-            340,
-            34,
-            0.8,
-            false,
-            true,
-            "CENTER",
-            Color3.new(1, 1, 1),
-            410,
-            1,
-            true
-        )
-        local function button(icon, x, fn)
-            local c = resources:cell(SHEET, icon)
-            if not c then
-                return
-            end
-            local s = Hydra.Sprite.new(panel, resources)
-            s:setCell(c)
-            s:pose(x, 40, 1, 1, 0, 1, 410)
-            touch(panel, icon, c.ow or c.w, c.oh or c.h, x, 40, 411, fn)
-        end
-        dialog = {
-            destroy = function()
-                popup:Destroy()
-            end,
-        }
-        button("btn_return", 30, closeDialog)
-        button("btn_battlemap", 245, function()
-            if onAttack(opponent, not opponent.bot) then
-                close()
-            else
-                closeDialog()
-            end
-        end)
+        if opponent.safe == 1 or not onAttack or busy then return end
+        busy = true
+        local accepted = onAttack(opponent, not opponent.bot)
+        busy = false
+        if accepted then close() end
     end
 
     render = function()

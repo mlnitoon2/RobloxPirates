@@ -314,29 +314,9 @@ function Hud.mount(parent, resources, actions)
         end
     end
 
-    -- The options assets referenced by options.xml are absent from the APK.
-    -- Use an available original sound icon to open the adapted settings panel.
     if actions.Admin then
         Hud.button(root, resources, "Admin", "btn_mainmenu", "", 582, 105, 52, 48, actions.Admin).ZIndex =
             500
-    end
-    if actions.Settings then
-        local hit = Hud.button(
-            root,
-            resources,
-            "Settings",
-            "rp_sound_on",
-            "Settings",
-            582,
-            47,
-            52,
-            48,
-            actions.Settings
-        )
-        hit.ZIndex = 510
-        hit.Active = true
-        hit.Selectable = true
-        hit.AutoButtonColor = false
     end
     local currentQuest
     local function update(profile, quest)
