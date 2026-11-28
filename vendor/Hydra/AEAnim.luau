@@ -83,7 +83,8 @@ function AEAnim:seek(t, dt)
     for i, source in ipairs(frame) do
         local priority = self.z
             + (
-                self.zSpan and math.floor((i - 1) * math.max(1, self.zSpan) / math.max(1, #frame))
+                self.zSpan
+                    and math.floor((i - 1) * math.max(1, self.zSpan) / math.max(1, #frame))
                 or i
             )
         local d = table.clone(source)

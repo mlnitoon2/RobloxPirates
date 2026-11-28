@@ -42,24 +42,31 @@ function DivingGame:NextShape()
     -- Reserve enough room for both sprites, including items from the
     -- preceding wave. If all lanes are blocked, skip the spawn.
     local function spawn(kind)
-        local lanes = {238, 279, 320, 361, 402}
+        local lanes = { 238, 279, 320, 361, 402 }
         local available = {}
         for _, x in lanes do
             local clear = true
             for _, other in self.items do
-                if math.abs(other.x-x) < 40 and math.abs(other.y-y) < 40 then
+                if math.abs(other.x - x) < 40 and math.abs(other.y - y) < 40 then
                     clear = false
                     break
                 end
             end
-            if clear then table.insert(available, x) end
+            if clear then
+                table.insert(available, x)
+            end
         end
         if #available > 0 then
-            table.insert(self.items, {kind=kind,x=available[self.rng:NextInteger(1,#available)],y=y})
+            table.insert(
+                self.items,
+                { kind = kind, x = available[self.rng:NextInteger(1, #available)], y = y }
+            )
         end
     end
     spawn("Gear")
-    if self.shape % 3 == 0 then spawn("Mine") end
+    if self.shape % 3 == 0 then
+        spawn("Mine")
+    end
 end
 
 function DivingGame:SaveYourself()

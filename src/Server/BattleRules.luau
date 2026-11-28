@@ -267,8 +267,18 @@ function BattleRules.apply(battle, command, parameters, rollDice)
                 local parts = table.clone(raft.components)
                 table.sort(parts, function(a, b)
                     if battle.tuning.BATTLE_DAMAGE_PER_PIP then
-                        local function weapon(p) local id=p.component_id; return id and (id==2 or id==4 or (id>=6 and id<=38 and id~=13 and id~=14)) end
-                        if not not weapon(a) ~= not not weapon(b) then return weapon(a) == true end
+                        local function weapon(p)
+                            local id = p.component_id
+                            return id
+                                and (
+                                    id == 2
+                                    or id == 4
+                                    or (id >= 6 and id <= 38 and id ~= 13 and id ~= 14)
+                                )
+                        end
+                        if not not weapon(a) ~= not not weapon(b) then
+                            return weapon(a) == true
+                        end
                     end
                     return a.user_raft_component_id < b.user_raft_component_id
                 end)

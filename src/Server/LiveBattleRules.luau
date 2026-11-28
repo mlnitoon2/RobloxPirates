@@ -304,7 +304,9 @@ function LiveBattleRules.submit(match, side, count, roll, weaponId, targetId)
             if right.user_raft_component_id == preferred then
                 return false
             end
-            if match.tuning.BATTLE_DAMAGE_PER_PIP and isWeapon(left) ~= isWeapon(right) then return isWeapon(left) end
+            if match.tuning.BATTLE_DAMAGE_PER_PIP and isWeapon(left) ~= isWeapon(right) then
+                return isWeapon(left)
+            end
             return left.user_raft_component_id < right.user_raft_component_id
         end)
         for _, component in components do

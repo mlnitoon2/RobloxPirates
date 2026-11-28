@@ -18,9 +18,12 @@ local cueGain = {
     ["explosion_01.wav"] = 1.2,
     ["sound152_robot_grunt.wav"] = 1.4,
 }
+
 local function resourceGain(path)
     local lower = string.lower(path)
-    if lower:find("audio/music/", 1, true) then return 1 end
+    if lower:find("audio/music/", 1, true) then
+        return 1
+    end
     return cueGain[lower:match("[^/]+$")] or 2
 end
 local Debris = game:GetService("Debris")
@@ -55,7 +58,8 @@ end
 
 local function updateVolume(engine, voice)
     local master = voice.sound == engine.music and (engine.musicVolume or 1) or engine.volume
-    voice.sound.Volume = engine.muted and 0 or math.clamp(voice.volume * master * (voice.gain or 1), 0, 10)
+    voice.sound.Volume = engine.muted and 0
+        or math.clamp(voice.volume * master * (voice.gain or 1), 0, 10)
 end
 
 function SoundEngine:play(path, loop, volume, pitch)
@@ -96,8 +100,13 @@ function SoundEngine:play(path, loop, volume, pitch)
         end
     end)
 
-    local voice =
-        { sound = sound, volume = math.clamp(volume or 1, 0, 1), gain = resourceGain(path), paused = false, started = false }
+    local voice = {
+        sound = sound,
+        volume = math.clamp(volume or 1, 0, 1),
+        gain = resourceGain(path),
+        paused = false,
+        started = false,
+    }
     self.voices[sound] = voice
     updateVolume(self, voice)
 
