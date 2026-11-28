@@ -142,7 +142,7 @@ local function startBattle(player, opponentUserId, debugBattle)
         NativeTuning
     )
     battle.debug = debugBattle == true
-    battle.fairFight = not battle.debug
+    battle.fairFight = not battle.debug or opponentUserId<0
     battle.id = HttpService:GenerateGUID(false)
     battle.expiresAt = os.clock() + BATTLE_TIMEOUT
     battle.nextRollAt = 0

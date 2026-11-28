@@ -26,6 +26,7 @@ function PlacementPreview:hide()
         self.ghost:destroy()
         self.ghost = nil
     end
+    if self.backGhost then self.backGhost:destroy();self.backGhost=nil end
     self.ghostKey = nil
 end
 
@@ -131,6 +132,7 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
             self.ghost:destroy()
         end
         self.ghost = nil
+        if self.backGhost then self.backGhost:destroy();self.backGhost=nil end
         self.ghostKey = key
         if asset:match("%.bin$") then
             local group = self.resources.data.animations[asset]
@@ -144,6 +146,14 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
             if comp then
                 self.ghost = Hydra.AEAnim.new(self.parent, self.resources, comp, group)
                 self.ghost.hflip = definition.flipped == 1
+                local backAsset=asset:gsub("_front%.bin$","_back.bin")
+                if backAsset~=asset then
+                    local bg=self.resources.data.animations[backAsset]
+                    if bg and bg.idle then
+                        self.backGhost=Hydra.AEAnim.new(self.parent,self.resources,bg.idle,bg)
+                        self.backGhost.hflip=definition.flipped==1
+                    end
+                end
             end
         else
             local cell = self.resources:raw(asset:gsub("%.pvr$", ".png"))
@@ -166,6 +176,13 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
                 )
             ghost.z = 85
             ghost:seek(0)
+            if self.backGhost then
+                local back=self.backGhost
+                back.scale=ghost.scale
+                back.origin=center-Vector2.new(back.comp.width*back.scale/2,back.comp.height*back.scale/2+12*ocean.zoom)
+                back.z=ghost.z-#(back.comp.layers or {})-1
+                back:seek(0)
+            end
         elseif ghost.cell then
             local c = ghost.cell
             local scale = definition.type == 0 and ocean.unit * 6 * ocean.zoom / 192 or ocean.zoom

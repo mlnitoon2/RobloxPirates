@@ -294,16 +294,15 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             end, nil)
             refresh()
             backing(228, 101, 184, 59)
-            button("Cancel", "", 275, 110, 42, function()
+            button("Cancel", "Cancel", 235, 110, 81, function()
                 b:retreat()
-            end, "btn_no")
-            button("Confirm", "", 322, 110, 42, function()
-                if valid then
-                    b:position(x, y)
-                end
-            end, "btn_yes")
+            end, "btn_long_red")
+            button("Confirm","Next",322,110,81,function()
+                if valid then b:position(x,y) end
+            end,"btn_long_green")
         elseif b.phase == "Positioning" and gameClient.liveBattle and not b.attacker then
             placementView = BattlePlacementView.new(frame, resources, nil, nil)
+            if b.attackPosition then x,y=-b.attackPosition.x,-b.attackPosition.y end
             placementView:show(gameClient.player, gameClient.opponent, x, y)
             nativeText(
                 controls,
@@ -346,6 +345,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                     break
                 end
             end
+            if not ownId then ownId=own[1];enemyId=enemy[1] end
             local function refresh()
                 placementView:show(gameClient.player, gameClient.opponent, x, y, ownId, enemyId)
                 stageHint.Text = ownId
@@ -369,14 +369,10 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             end)
             refresh()
             backing(228, 101, 184, 59)
-            button("Cancel", "", 275, 110, 42, function()
-                b:retreat()
-            end, "btn_no")
-            button("Confirm", "", 322, 110, 42, function()
-                if ownId and enemyId then
-                    b:selectRafts(ownId, enemyId)
-                end
-            end, "btn_yes")
+            button("Cancel","Cancel",235,110,81,function() b:retreat() end,"btn_long_red")
+            button("Confirm","Fight",322,110,81,function()
+                if ownId and enemyId then b:selectRafts(ownId,enemyId) end
+            end,"btn_long_green")
         elseif b.phase == "Fighting" then
             backing(92, 73, 456, 87)
             if b.animationRemaining > 0 or b.pendingSwap then
@@ -692,10 +688,8 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             .. tostring(b.waitingRetaliation)
             .. ":"
             .. tostring(b.autoAttack)
-            .. ":"
-            .. tostring(b.pending)
-        if key ~= phaseKey then
-            phaseKey = key
+        if key ~= phaseKey and not b.pending then
+            phaseKey=key
             rebuild()
         end
         local ownIds, enemyIds = ids(gameClient.player), ids(enemy)

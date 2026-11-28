@@ -316,7 +316,7 @@ function ClientController.start(ownerScript: LocalScript)
                     or view == AdminView
                     or view == DaringView
             )
-            overlay = view.open(scene, resources, kind, playerProfile, catalogue, function()
+            local opened,viewResult=pcall(view.open,scene, resources, kind, playerProfile, catalogue, function()
                 overlay = nil
                 restore()
             end, function(def)
@@ -348,6 +348,14 @@ function ClientController.start(ownerScript: LocalScript)
             end, function()
                 showTitle()
             end)
+            if opened then overlay=viewResult else
+                warn("Raft Pirates could not open "..kind..":",viewResult)
+                -- Do not leave the native HUD hidden when an overlay initializer errors.
+                for _,child in scene:GetChildren() do
+                    if child.Name=="PirateOptions" then child:Destroy() end
+                end
+                restore()
+            end
         end
         openPanel = panel
         local blueprintButton = Widgets.button(
@@ -591,7 +599,7 @@ function ClientController.start(ownerScript: LocalScript)
         then
             openPanel("Admin")
             return
-        elseif input.KeyCode == Enum.KeyCode.O and openPanel then
+        elseif (input.KeyCode==Enum.KeyCode.O or input.KeyCode==Enum.KeyCode.F3) and openPanel then
             openPanel("Settings")
             return
         elseif input.KeyCode == Enum.KeyCode.B and openBattle then

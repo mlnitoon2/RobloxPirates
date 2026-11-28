@@ -321,19 +321,11 @@ function Hud.mount(parent, resources, actions)
             500
     end
     if actions.Settings then
-        Hud.button(
-            root,
-            resources,
-            "Settings",
-            "rp_sound_on",
-            "Settings",
-            582,
-            47,
-            52,
-            48,
-            actions.Settings
-        ).ZIndex =
-            500
+        local hit=Hud.button(root,resources,"Settings","rp_sound_on","Settings",582,47,52,48,actions.Settings)
+        hit.ZIndex=510
+        hit.Active=true
+        hit.Selectable=true
+        hit.AutoButtonColor=false
     end
     local currentQuest
     local function update(profile, quest)

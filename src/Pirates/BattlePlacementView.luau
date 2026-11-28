@@ -198,7 +198,7 @@ function BattlePlacementView:show(own, enemy, x, y, selectedOwn, selectedEnemy)
         label.TextSize = math.clamp(step * 0.17, 9, 16)
         if
             (c.side == 1 and selectedOwn == c.id or c.side == 2 and selectedEnemy == c.id)
-            or c.collision
+            or c.collision or (self.onMove and c.adjacent)
         then
             sprite(self, "battle_ship_arrows", x0, y0, step * 0.52, step * 0.44, 287)
         end

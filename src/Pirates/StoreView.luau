@@ -248,6 +248,7 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
     local closed = false
     local busy = false
     local confirming = false
+    local rewardShowing=false
     local profileConnection
     local show
     local refreshDetails
@@ -296,8 +297,11 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
             status.Text = message
             warn("Purchase:", message)
         elseif result and result.materials and next(result.materials) then
-            details.Visible = false
-            scroll.Visible = false
+            rewardShowing=true
+            details.Visible=false
+            scroll.Visible=false
+            local block=Widgets.frame(frame,"RewardBlocker",0,0,640,400,Color3.new(0,0,0),380)
+            block.BackgroundTransparency=.4;block.Active=true
             local reward = backing(frame, resources, "CollectedMaterials", 112, 90, 416, 210, 390)
             bodyText(reward, resources, "Title", "Materials collected", 0, 8, 416, 34, 400, 1, true)
             local keys = {}
@@ -648,7 +652,7 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
     end
 
     show = function(tabName, keepSelection)
-        if closed then
+        if closed or rewardShowing then
             return
         end
 
@@ -827,7 +831,7 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
     end)
 
     profileConnection = profile.changed.Event:Connect(function()
-        if not closed and not busy then
+        if not closed and not busy and not rewardShowing then
             show(activeTab, true)
         end
     end)
