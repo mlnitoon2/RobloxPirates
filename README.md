@@ -43,6 +43,8 @@ Pass 5 replaces preview build objects and prices with the imported private-serve
 
 Retaliation advances the client protocol immediately even while dice playback is active; input remains gated by playback. Stale live retreat requests no longer close newer rounds, and finished matches require result acknowledgement. Settlement rejects duplicate raft IDs and nonintegral BP/material changes before mutation. Hydra's nested effect clocks, playback lifecycle and transition recovery are vendored. Added regression tests for delayed retaliation confirmation and invalid settlements. No developer products or reward formulas changed.
 
+Live multi-raft combat now returns to selection after destruction when both fleets still have an operational raft. This follows the reconstructed C++ BattleModeState client transition; fleet exhaustion is the provisional server victory condition. Reselection is stance-aware and gated by the dice playback interval. Snapshot combat retains the supplied private-server rules.
+
 ## Pass 17
 
 The Pass 17 resource archive includes 355 compositions from 90 binaries with verified original indices and flags, 154 unique alpha masks, five languages and all 275 logical media mappings. It overlays the checked-in metadata without deleting NativeResources. PlayerState replica acknowledgements now block stale repeat requests after an accepted mutation until the new revision arrives.

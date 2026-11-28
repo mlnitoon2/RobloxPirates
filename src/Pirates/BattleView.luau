@@ -125,6 +125,8 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             button("Decline", "Decline", 335, 55, 150, function()
                 b:encounterResponse(false)
             end)
+        elseif b.phase == "Positioning" and b.animationRemaining > 0 then
+            Widgets.text(controls, "Playback", "Resolving battle...", 0, 25, 640, 50, 240)
         elseif b.phase == "Positioning" and b.attacker and not b.positioned then
             local label = Widgets.text(controls, "Position", "", 0, 0, 640, 28, 240)
             local valid = true
@@ -355,7 +357,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             close()
             return
         end
-        if b.phase == "Positioning" then
+        if b.phase == "Positioning" and b.animationRemaining <= 0 then
             if not triedPositioning then
                 triedPositioning = true
                 battleMenus:showPositioning()

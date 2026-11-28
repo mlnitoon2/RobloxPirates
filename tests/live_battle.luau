@@ -38,3 +38,49 @@ assert(
 assert(match.winner == 1 and match.phase == "over")
 assert(second.rafts[1].current_bp == 50)
 print("Live battle session tests passed")
+
+-- Destroying one selected raft must not award victory over a surviving fleet.
+local multi = {
+    rafts = {
+        { user_raft_id = 1, current_bp = 50, state = 0, components = {} },
+        { user_raft_id = 2, pos_x = 0, pos_y = 1, current_bp = 50, state = 0, components = {} },
+    },
+}
+local fleetMatch = Rules.new(first, multi)
+assert(Rules.position(fleetMatch, 1, 0) and Rules.select(fleetMatch, 1, 2))
+local function resolve()
+    assert(Rules.ready(fleetMatch, 1) and Rules.ready(fleetMatch, 2))
+    assert(Rules.submit(fleetMatch, 1, 1, function()
+        return 6
+    end))
+    local rolls = 0
+    assert(Rules.submit(fleetMatch, 2, 1, function()
+        rolls += 1
+        return rolls == 1 and 6 or 1
+    end))
+end
+resolve()
+assert(fleetMatch.phase == "select" and fleetMatch.winner == nil)
+assert(Rules.damageForSide(fleetMatch, 2)[1].id == 1)
+assert(not Rules.select(fleetMatch, 1, 2))
+assert(Rules.select(fleetMatch, 1, 3))
+resolve()
+assert(fleetMatch.phase == "over" and fleetMatch.winner == 1)
+assert(Rules.damageForSide(fleetMatch, 2)[1].id == 2)
+
+local reversed = Rules.new(multi, multi)
+assert(Rules.position(reversed, 1, 0) and Rules.select(reversed, 1, 3))
+assert(Rules.swapStance(reversed))
+assert(Rules.ready(reversed, 1, true) and Rules.ready(reversed, 2, true))
+assert(Rules.submit(reversed, 1, 1, function()
+    return 6
+end))
+local rollIndex = 0
+assert(Rules.submit(reversed, 2, 1, function()
+    rollIndex += 1
+    return rollIndex == 1 and 6 or 1
+end))
+assert(reversed.phase == "select")
+assert(Rules.select(reversed, 3, 2))
+assert(reversed.targets[1].user_raft_id == 2 and reversed.targets[2].user_raft_id == 3)
+print("Multi-raft live combat and reversed stance selection passed")

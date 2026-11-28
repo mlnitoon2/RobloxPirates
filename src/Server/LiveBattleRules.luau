@@ -104,13 +104,15 @@ function LiveBattleRules.select(match, attackId, defenseId)
         return false
     end
 
-    local attacker = findRaft(match.fleets[1], attackId)
-    local defender = findRaft(match.fleets[2], defenseId)
+    local attacker = findRaft(match.fleets[match.attackSide], attackId)
+    local defender = findRaft(match.fleets[3 - match.attackSide], defenseId)
     if not attacker or not defender then
         return false
     end
 
-    match.targets = { attacker, defender }
+    match.targets = {}
+    match.targets[match.attackSide] = attacker
+    match.targets[3 - match.attackSide] = defender
     match.phase = "fight"
     match.sync += 1
     return true
@@ -296,9 +298,23 @@ function LiveBattleRules.submit(match, side, count, roll, weaponId, targetId)
     results[1].target_component = componentTargets[1]
 
     if match.targets[1].state == 2 or match.targets[2].state == 2 then
-        match.phase = "over"
-        match.winner = match.targets[1].state == match.targets[2].state and 0
-            or (match.targets[2].state == 2 and 1 or 2)
+        -- The original client returns to positioning after a selected raft
+        -- is destroyed. Fleet exhaustion is a provisional live-server rule.
+        local alive = { false, false }
+        for sideIndex, fleet in match.fleets do
+            for _, raft in fleet.rafts do
+                if raft.state == 0 and raft.current_bp > 0 then
+                    alive[sideIndex] = true
+                    break
+                end
+            end
+        end
+        if alive[1] and alive[2] then
+            match.phase = "select"
+        else
+            match.phase = "over"
+            match.winner = alive[1] == alive[2] and 0 or (alive[1] and 1 or 2)
+        end
     end
 
     match.ready = {}

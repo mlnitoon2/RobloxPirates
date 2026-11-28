@@ -76,6 +76,7 @@ function Battle:selectRafts(own, enemy)
     if
         self.phase ~= "Positioning"
         or not self.haveOpponent
+        or self.animationRemaining > 0
         or (self.attacker and not self.positioned)
     then
         return false

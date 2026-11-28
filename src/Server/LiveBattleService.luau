@@ -316,7 +316,8 @@ local function process(player, command, parameters)
         })
     elseif command == "gs_battle_select_raft" then
         if
-            side ~= 1
+            side ~= match.attackSide
+            or os.clock() < session.nextRollAt
             or not LiveBattleRules.select(match, parameters.attack_raft, parameters.defend_raft)
         then
             return fail("Invalid raft selection")
