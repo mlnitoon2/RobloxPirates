@@ -459,9 +459,18 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
         elseif b.phase == "Fighting" then
             backing(92, 73, 456, 87)
             if b.whole then
-                local risk=Widgets.text(controls,"FleetRisk","ALL EXPOSED SECTIONS AT RISK",90,0,460,18,341)
-                risk.TextColor3=Color3.fromRGB(255,140,80)
-                risk.TextSize=12
+                local risk = Widgets.text(
+                    controls,
+                    "FleetRisk",
+                    "ALL EXPOSED SECTIONS AT RISK",
+                    90,
+                    0,
+                    460,
+                    18,
+                    341
+                )
+                risk.TextColor3 = Color3.fromRGB(255, 140, 80)
+                risk.TextSize = 12
             end
             if b.animationRemaining > 0 or b.pendingSwap then
                 Widgets.text(controls, "Playback", "Resolving battle...", 0, 25, 640, 50, 240)

@@ -136,7 +136,9 @@ local function fullProfile()
                 pos_y = 0,
                 state = 0,
                 current_bp = 1000,
-                components = { { user_raft_component_id = 10, component_id = 6, state = 0, current_bp = 100 } },
+                components = {
+                    { user_raft_component_id = 10, component_id = 6, state = 0, current_bp = 100 },
+                },
             },
             {
                 user_raft_id = 2,
@@ -145,9 +147,19 @@ local function fullProfile()
                 pos_y = 1,
                 state = 0,
                 current_bp = 1000,
-                components = { { user_raft_component_id = 11, component_id = 6, state = 0, current_bp = 100 } },
+                components = {
+                    { user_raft_component_id = 11, component_id = 6, state = 0, current_bp = 100 },
+                },
             },
-            { user_raft_id = 3, raft_id = 41, pos_x = 0, pos_y = 2, state = 0, current_bp = 1000, components = {} },
+            {
+                user_raft_id = 3,
+                raft_id = 41,
+                pos_x = 0,
+                pos_y = 2,
+                state = 0,
+                current_bp = 1000,
+                components = {},
+            },
         },
     }
 end

@@ -446,14 +446,11 @@ function LiveBattleRules.damageForSide(match, side)
                 { id = component.user_raft_component_id, bp = component.current_bp }
             )
         end
-        table.insert(
-            output,
-            {
-                id = match.originalIds[side][target.user_raft_id],
-                bp = target.current_bp,
-                components = components,
-            }
-        )
+        table.insert(output, {
+            id = match.originalIds[side][target.user_raft_id],
+            bp = target.current_bp,
+            components = components,
+        })
     end
     return output
 end

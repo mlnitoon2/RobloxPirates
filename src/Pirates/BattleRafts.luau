@@ -51,38 +51,69 @@ function BattleRafts.new(parent, resources, catalogue, centerX)
 end
 
 function BattleRafts:show(player, id, whole)
-    self.whole=whole == true
-    self.player=player
+    self.whole = whole == true
+    self.player = player
     if self.whole and player then
         self.renderer:destroy()
-        self.fleet = self.fleet or FleetView.new(self.root,self.resources,self.catalogue,200)
-        local data={rafts={}}
-        for _,r in player.rafts do
-            local row={user_raft_id=r.id,raft_id=r.type,pos_x=r.x or 0,pos_y=r.y or 0,current_bp=r.bp,state=r.state,components={}}
-            for _,p in r.components do
-                table.insert(row.components,{user_raft_component_id=p.id,component_id=p.type,pos_x=p.x or 0,pos_y=p.y or 0,current_bp=p.bp,state=p.state,flipped=p.flipped or 0,finish_at=p.finish_at})
+        self.fleet = self.fleet or FleetView.new(self.root, self.resources, self.catalogue, 200)
+        local data = { rafts = {} }
+        for _, r in player.rafts do
+            local row = {
+                user_raft_id = r.id,
+                raft_id = r.type,
+                pos_x = r.x or 0,
+                pos_y = r.y or 0,
+                current_bp = r.bp,
+                state = r.state,
+                components = {},
+            }
+            for _, p in r.components do
+                table.insert(
+                    row.components,
+                    {
+                        user_raft_component_id = p.id,
+                        component_id = p.type,
+                        pos_x = p.x or 0,
+                        pos_y = p.y or 0,
+                        current_bp = p.bp,
+                        state = p.state,
+                        flipped = p.flipped or 0,
+                        finish_at = p.finish_at,
+                    }
+                )
             end
-            table.insert(data.rafts,row)
+            table.insert(data.rafts, row)
         end
         self.fleet:load(data)
-        self.ocean.offset=self.fleet:center()
-        local extentX,extentY=1,1
-        for _,r in self.fleet.rafts do
-            for _,corner in {Vector2.new(-0.5,-0.5),Vector2.new(5.5,5.5),Vector2.new(-0.5,5.5),Vector2.new(5.5,-0.5)} do
-                local p=self.ocean:ConvertToView(r.position+corner-self.ocean.offset)
-                extentX=math.max(extentX,math.abs(p.X)); extentY=math.max(extentY,math.abs(p.Y))
+        self.ocean.offset = self.fleet:center()
+        local extentX, extentY = 1, 1
+        for _, r in self.fleet.rafts do
+            for _, corner in
+                {
+                    Vector2.new(-0.5, -0.5),
+                    Vector2.new(5.5, 5.5),
+                    Vector2.new(-0.5, 5.5),
+                    Vector2.new(5.5, -0.5),
+                }
+            do
+                local p = self.ocean:ConvertToView(r.position + corner - self.ocean.offset)
+                extentX = math.max(extentX, math.abs(p.X))
+                extentY = math.max(extentY, math.abs(p.Y))
             end
         end
-        self.ocean.zoom=math.min(0.96,140/extentX,77/extentY)
-        self.ocean.position=Vector2.new(153,175)
-        self.fleet:draw(self.ocean,false)
-        self.root.Visible=true
+        self.ocean.zoom = math.min(0.96, 140 / extentX, 77 / extentY)
+        self.ocean.position = Vector2.new(153, 175)
+        self.fleet:draw(self.ocean, false)
+        self.root.Visible = true
         return
     end
-    if self.fleet then self.fleet:destroy(); self.fleet=nil end
-    self.ocean.offset=Vector2.new(2.5,2.5)
-    self.ocean.position=Vector2.new(153,142)
-    self.ocean.zoom=0.96
+    if self.fleet then
+        self.fleet:destroy()
+        self.fleet = nil
+    end
+    self.ocean.offset = Vector2.new(2.5, 2.5)
+    self.ocean.position = Vector2.new(153, 142)
+    self.ocean.zoom = 0.96
     local row = player and player.rafts[id]
     self.row = row
     self.root.Visible = row ~= nil
@@ -128,16 +159,32 @@ end
 
 function BattleRafts:fire(componentId)
     if self.whole and self.fleet then
-        local played={}
+        local played = {}
         for id, renderer in self.fleet.renderers do
-            local raft=self.fleet.rafts[id]
-            if raft.state==0 and raft.definition and raft.definition.id~=1 and raft.definition.id~=41 then
-                for _,part in raft.components do
-                    local typ=part.definition.id
-                    if part.state==0 and part.bp>0 and (typ==2 or typ==4 or (typ>=6 and typ<=38 and typ~=13 and typ~=14)) then
+            local raft = self.fleet.rafts[id]
+            if
+                raft.state == 0
+                and raft.definition
+                and raft.definition.id ~= 1
+                and raft.definition.id ~= 41
+            then
+                for _, part in raft.components do
+                    local typ = part.definition.id
+                    if
+                        part.state == 0
+                        and part.bp > 0
+                        and (
+                            typ == 2
+                            or typ == 4
+                            or (typ >= 6 and typ <= 38 and typ ~= 13 and typ ~= 14)
+                        )
+                    then
                         renderer:playAttack(part.id)
-                        local cue=weaponSounds[typ] or "explosion_02.wav"
-                        if not played[cue] then played[cue]=true; self.sound:play("audio/sfx/"..cue,false,0.8) end
+                        local cue = weaponSounds[typ] or "explosion_02.wav"
+                        if not played[cue] then
+                            played[cue] = true
+                            self.sound:play("audio/sfx/" .. cue, false, 0.8)
+                        end
                     end
                 end
             end
@@ -170,15 +217,18 @@ end
 function BattleRafts:showDamage(changes)
     local hitPlayed = false
     for _, change in changes or {} do
-        local offset=Vector2.zero
+        local offset = Vector2.zero
         if self.whole then
-            local r=self.fleet and self.fleet.rafts[change.raft]
-            if not r then continue end
-            offset=r.position
+            local r = self.fleet and self.fleet.rafts[change.raft]
+            if not r then
+                continue
+            end
+            offset = r.position
         elseif change.raft ~= self.lastId then
             continue
         end
-        local point = self.ocean:WorldToScreen(offset+Vector2.new(change.x or 2.5, change.y or 2.5))
+        local point =
+            self.ocean:WorldToScreen(offset + Vector2.new(change.x or 2.5, change.y or 2.5))
         local label = Widgets.text(
             self.root,
             "Damage",
@@ -242,7 +292,9 @@ function BattleRafts:destroy()
     end
     table.clear(self.damageEffects)
     self.renderer:destroy()
-    if self.fleet then self.fleet:destroy() end
+    if self.fleet then
+        self.fleet:destroy()
+    end
     self.sound:destroy()
     self.root:Destroy()
 end

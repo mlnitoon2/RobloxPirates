@@ -100,13 +100,13 @@ function FleetView:draw(ocean, grid, placing)
     local depthLimit = self.zOffset > 0 and 85 or 116
     local span = math.max(1, math.floor(depthLimit / math.max(1, #depths)))
     for index, p in depths do
-        componentDepths[p.raft][p.id] = math.min(depthLimit-1, (index - 1) * span)
+        componentDepths[p.raft][p.id] = math.min(depthLimit - 1, (index - 1) * span)
     end
     for index, r in ordered do
         local id = r.id
         local renderer = self.renderers[id]
         if not renderer then
-            renderer = RaftRenderer.new(self.parent, self.resources,self.zOffset)
+            renderer = RaftRenderer.new(self.parent, self.resources, self.zOffset)
             self.renderers[id] = renderer
         end
         renderer.basePriority = 5 + math.floor(24 * (index - 1) / math.max(1, #ordered - 1))
