@@ -3,17 +3,14 @@ local Swipe = {}
 Swipe.__index = Swipe
 
 function Swipe.new(properties)
-    return setmetatable(
-        {
-            properties = properties,
-            offset = tonumber(properties.offset) or 0,
-            delta = 0,
-            velocity = 0,
-            dragging = false,
-            moved = false,
-        },
-        Swipe
-    )
+    return setmetatable({
+        properties = properties,
+        offset = tonumber(properties.offset) or 0,
+        delta = 0,
+        velocity = 0,
+        dragging = false,
+        moved = false,
+    }, Swipe)
 end
 
 function Swipe:clamp(value)

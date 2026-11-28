@@ -414,8 +414,11 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                     swipe.touch = touch
                     for _, entry in touchComponents do
                         local targetFrame = frameByObject[touch]
-                        if entry.object == touch or entry.owner == touch
-                            or (targetFrame and entry.object.gui:IsDescendantOf(targetFrame)) then
+                        if
+                            entry.object == touch
+                            or entry.owner == touch
+                            or (targetFrame and entry.object.gui:IsDescendantOf(targetFrame))
+                        then
                             entry.listened = true
                             entry.redraw()
                         end
@@ -441,17 +444,14 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 function component:setWindowSize(value)
                     self:GetVar("windowSize"):SetFloat(math.max(0, value))
                 end
-                table.insert(
-                    swipes,
-                    {
-                        state = swipe,
-                        object = component,
-                        owner = elementObject,
-                        key = key,
-                        frame = frame,
-                        publish = publish,
-                    }
-                )
+                table.insert(swipes, {
+                    state = swipe,
+                    object = component,
+                    owner = elementObject,
+                    key = key,
+                    frame = frame,
+                    publish = publish,
+                })
             elseif
                 c.tag == "spriteSheetComponent"
                 or c.tag == "ninesliceComponent"
@@ -463,7 +463,11 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                     if animatedSprite then
                         local frames = resources:animationFrames(p.sheetName, p.spriteName)
                         p.frameCount = math.max(1, #frames)
-                        local index = math.clamp(math.floor(tonumber(p.frame) or 0), 0, p.frameCount - 1) + 1
+                        local index = math.clamp(
+                            math.floor(tonumber(p.frame) or 0),
+                            0,
+                            p.frameCount - 1
+                        ) + 1
                         return frames[index] and resources:cell(p.sheetName, frames[index])
                     end
                     return resources:cell(p.sheetName, p.spriteName)
@@ -525,7 +529,10 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 local function resolveCell()
                     if p.sheetName and p.spriteName then
                         local current = resolveAtlasCell()
-                        if current and (p.useOffsets == 0 or p.useOffsets == false or p.useOffsets == "0") then
+                        if
+                            current
+                            and (p.useOffsets == 0 or p.useOffsets == false or p.useOffsets == "0")
+                        then
                             current = table.clone(current)
                             current.ox, current.oy = 0, 0
                             current.ow, current.oh = current.w, current.h
@@ -639,7 +646,9 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 if animatedSprite then
                     local elapsed = 0
                     table.insert(spriteTicks, function(dt)
-                        if not visual.Parent or not (p.playing == true or tonumber(p.playing) == 1) then
+                        if
+                            not visual.Parent or not (p.playing == true or tonumber(p.playing) == 1)
+                        then
                             return
                         end
                         elapsed += dt * math.clamp(tonumber(p.fps) or 24, 1, 120)
@@ -1455,7 +1464,11 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
     initializeEntries(1)
 
     ensureTicker = function()
-        if tickConnection or destroyed or (#tickEntries == 0 and #swipes == 0 and #spriteTicks == 0) then
+        if
+            tickConnection
+            or destroyed
+            or (#tickEntries == 0 and #swipes == 0 and #spriteTicks == 0)
+        then
             return
         end
         tickConnection = FrameScheduler.connect(function(deltaTime)
