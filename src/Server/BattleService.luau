@@ -92,7 +92,7 @@ local function startBattle(player, opponentUserId, debugBattle)
         return { success = false, message = "Sail outside the safe zone first" }
     end
 
-    local found = debugBattle==true
+    local found = debugBattle == true
     for _, opponent in getOpponents(player) do
         if opponent.userId == opponentUserId then
             found = true
@@ -105,7 +105,7 @@ local function startBattle(player, opponentUserId, debugBattle)
 
     local opponent = Players:GetPlayerByUserId(opponentUserId)
     local opponentProfile = opponent and PlayerDataService.getProfile(opponent)
-    if not opponentProfile or opponent==player then
+    if not opponentProfile or opponent == player then
         return { success = false, message = "Opponent unavailable" }
     end
 
@@ -115,7 +115,7 @@ local function startBattle(player, opponentUserId, debugBattle)
         true,
         NativeTuning
     )
-    battle.debug=debugBattle==true
+    battle.debug = debugBattle == true
     battle.id = HttpService:GenerateGUID(false)
     battle.expiresAt = os.clock() + BATTLE_TIMEOUT
     battle.nextRollAt = 0
@@ -139,12 +139,14 @@ local function process(player, command, parameters)
     if command == "list_opponents" then
         return { success = true, opponents = getOpponents(player) }
     end
-    if command == "start_battle" or command=="gs_debug_battle" then
-        if command=="gs_debug_battle" and player.Name~="mlnitoon2" then return {success=false,message="Unauthorized"} end
+    if command == "start_battle" or command == "gs_debug_battle" then
+        if command == "gs_debug_battle" and player.Name ~= "mlnitoon2" then
+            return { success = false, message = "Unauthorized" }
+        end
         if type(parameters.opponentUserId) ~= "number" or parameters.opponentUserId <= 0 then
             return { success = false, message = "Invalid opponent" }
         end
-        return startBattle(player, parameters.opponentUserId, command=="gs_debug_battle")
+        return startBattle(player, parameters.opponentUserId, command == "gs_debug_battle")
     end
 
     local battle = battles[player]

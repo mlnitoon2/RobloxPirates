@@ -84,7 +84,9 @@ function AdminView.open(
         if busy then
             return
         end
-        if targetAction=="sonar_results" then return end
+        if targetAction == "sonar_results" then
+            return
+        end
         if targetAction then
             local target = Players:FindFirstChild(name)
             if not target then
@@ -137,13 +139,16 @@ function AdminView.open(
         busy = true
         local ok, message, result = profile:request("admin_cheat", { type = name, target = "" })
         busy = false
-        if ok and name=="ping_sonar" then
-            current={}
-            targetAction="sonar_results"
-            heading="Sonar results"
-            start=1
-            for _,row in (result and result.infos or {}) do
-                table.insert(current,row.display_name.." - "..tostring(row.battle_points).." BP")
+        if ok and name == "ping_sonar" then
+            current = {}
+            targetAction = "sonar_results"
+            heading = "Sonar results"
+            start = 1
+            for _, row in (result and result.infos or {}) do
+                table.insert(
+                    current,
+                    row.display_name .. " - " .. tostring(row.battle_points) .. " BP"
+                )
             end
             redraw()
             return

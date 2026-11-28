@@ -37,10 +37,10 @@ function ClientController.start(ownerScript: LocalScript)
     local gameClient = GameClient.new()
     local playerProfile = ProfileClient.new()
     local catalogue = Catalogue.new(StaticData)
-    local ids=AssetIds
+    local ids = AssetIds
     if AssetIds["gfx/menu/rp_diving_clean.png"] then
-        ids=table.clone(AssetIds)
-        ids["gfx/menu/rp_diving.png"]=AssetIds["gfx/menu/rp_diving_clean.png"]
+        ids = table.clone(AssetIds)
+        ids["gfx/menu/rp_diving.png"] = AssetIds["gfx/menu/rp_diving_clean.png"]
     end
     local resources = Hydra.Resources.new(Generated, ids)
     local audio = Hydra.SoundEngine.new(resources)
@@ -251,8 +251,11 @@ function ClientController.start(ownerScript: LocalScript)
                 modeButton.Text = buildMode
                 needsRedraw = true
             end, function(opponent)
-                local success, message =
-                    gameClient:startSnapshotBattle(opponent.user_id, playerProfile.data, kind=="Admin")
+                local success, message = gameClient:startSnapshotBattle(
+                    opponent.user_id,
+                    playerProfile.data,
+                    kind == "Admin"
+                )
                 if not success then
                     warn("Raft Pirates battle:", message)
                 end

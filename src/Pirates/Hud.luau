@@ -364,7 +364,12 @@ function Hud.mount(parent, resources, actions)
             end
             setVisible(context, "DaringMeter", "OpenChest", ready)
             setVisible(context, "DaringMeter", "ClosedChest", not ready)
-            setVisible(context, "DaringMeter", "Lock", profile.world.safe or profile.daring_paused==true)
+            setVisible(
+                context,
+                "DaringMeter",
+                "Lock",
+                profile.world.safe or profile.daring_paused == true
+            )
             local fill = component(context, "DaringMeter", "Fill")
             if fill then
                 local remaining = math.max(0, (profile.daring_finish or 0) - os.time())

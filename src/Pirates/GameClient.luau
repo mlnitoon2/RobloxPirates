@@ -140,7 +140,10 @@ function GameClient:startSnapshotBattle(userId, ownProfile, debugBattle)
     end
     self.player:initWithProfile(ownProfile)
     self.nativeBattle = true
-    local success, message = self:requestBattle(debugBattle and "gs_debug_battle" or "start_battle", { opponentUserId = userId })
+    local success, message = self:requestBattle(
+        debugBattle and "gs_debug_battle" or "start_battle",
+        { opponentUserId = userId }
+    )
     if not success then
         self.nativeBattle = false
     end

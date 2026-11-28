@@ -120,9 +120,8 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
         end
 
         if
-            command == "ping_sonar" or (
-                command == "admin_cheat" and parameters.type == "ping_sonar"
-            )
+            command == "ping_sonar"
+            or (command == "admin_cheat" and parameters.type == "ping_sonar")
         then
             local infos = {}
             for _, otherPlayer in Players:GetPlayers() do
@@ -220,7 +219,9 @@ function PlayerDataService.commitBattleRound(
         if not accepted then
             return false, 0
         end
-        if changed then Rules.updateDaring(updatedProfile,catalogue,os.time()) end
+        if changed then
+            Rules.updateDaring(updatedProfile, catalogue, os.time())
+        end
         if changed and not PlayerState.Set(player, "Pirates", updatedProfile) then
             return false, 0
         end
