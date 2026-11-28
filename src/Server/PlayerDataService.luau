@@ -174,8 +174,15 @@ function PlayerDataService.commitBattleRound(
         end
 
         local updatedProfile = PlayerState.Clone(profile, true)
-        local accepted, changed, amount =
-            BattleSettlement.apply(updatedProfile, matchId, round, changes, gold, os.time(), materials)
+        local accepted, changed, amount = BattleSettlement.apply(
+            updatedProfile,
+            matchId,
+            round,
+            changes,
+            gold,
+            os.time(),
+            materials
+        )
         if not accepted then
             return false, 0
         end

@@ -134,12 +134,18 @@ function LiveBattleRules.submit(match, side, count, roll)
             return left.user_raft_component_id < right.user_raft_component_id
         end)
         for _, component in components do
-            if remaining <= 0 then break end
-            if component.state ~= 0 or component.current_bp <= 0 then continue end
+            if remaining <= 0 then
+                break
+            end
+            if component.state ~= 0 or component.current_bp <= 0 then
+                continue
+            end
             local absorbed = math.min(component.current_bp, remaining)
             component.current_bp -= absorbed
             remaining -= absorbed
-            if component.current_bp == 0 then component.state = 2 end
+            if component.current_bp == 0 then
+                component.state = 2
+            end
             table.insert(componentTargets, {
                 user_raft = raft.user_raft_id,
                 user_raft_component_id = component.user_raft_component_id,
@@ -179,7 +185,10 @@ function LiveBattleRules.damageForSide(match, side)
     local target = match.targets[side]
     local components = {}
     for _, component in target.components do
-        table.insert(components, {id = component.user_raft_component_id, bp = component.current_bp})
+        table.insert(
+            components,
+            { id = component.user_raft_component_id, bp = component.current_bp }
+        )
     end
     return {
         {

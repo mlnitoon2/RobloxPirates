@@ -28,19 +28,29 @@ function BattleSettlement.apply(profile, matchId, round, changes, gold, now, mat
         for _, partChange in change.components or {} do
             local part
             for _, component in target.components do
-                if component.user_raft_component_id == partChange.id then part = component; break end
+                if component.user_raft_component_id == partChange.id then
+                    part = component
+                    break
+                end
             end
-            if not part or seen[partChange.id] or partChange.bp < 0 or partChange.bp > part.current_bp then
+            if
+                not part
+                or seen[partChange.id]
+                or partChange.bp < 0
+                or partChange.bp > part.current_bp
+            then
                 return false, false, 0
             end
             seen[partChange.id] = true
-            table.insert(updates, {target = part, change = partChange})
+            table.insert(updates, { target = part, change = partChange })
         end
     end
 
     for key, delta in materials or {} do
         local amount = (profile.materials[key] or 0) + delta
-        if amount < 0 or amount > MAX_BALANCE then return false, false, 0 end
+        if amount < 0 or amount > MAX_BALANCE then
+            return false, false, 0
+        end
     end
 
     for _, update in updates do

@@ -328,7 +328,7 @@ local function process(player, command, parameters)
 
         if results then
             local rewards = { 0, 0 }
-            local materials = {{}, {}}
+            local materials = { {}, {} }
             if match.phase == "over" and match.winner ~= 0 then
                 local winnerProfile = PlayerDataService.getProfile(session.players[match.winner])
                 if
@@ -338,7 +338,8 @@ local function process(player, command, parameters)
                     local loser = 3 - match.winner
                     local loserProfile = PlayerDataService.getProfile(session.players[loser])
                     if loserProfile then
-                        materials[match.winner], materials[loser] = PlunderRules.plan(winnerProfile, loserProfile)
+                        materials[match.winner], materials[loser] =
+                            PlunderRules.plan(winnerProfile, loserProfile)
                         rewards[match.winner] = WIN_REWARD
                     end
                 end
