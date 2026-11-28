@@ -31,7 +31,7 @@ function BattleMenus:showPositioning()
         zOffset = 300,
         bus = self.bus,
         RetreatButton = function()
-            self.battle:retreat()
+            if self.onRetreat then self.onRetreat() else self.battle:retreat() end
         end,
         environment = {
             game = {
@@ -103,9 +103,7 @@ function BattleMenus:showSwap()
         end
     end
     local function decline()
-        if self.battle:retreat() then
-            self:hideSwap()
-        end
+        if self.onRetreat then self.onRetreat() elseif self.battle:retreat() then self:hideSwap() end
     end
     local context = self.stack:push("swap_stance_popup", {
         ["aoeu/Dialog/Yes"] = confirm,

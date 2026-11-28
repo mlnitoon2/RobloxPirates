@@ -2,7 +2,7 @@ local Hydra = require(game:GetService("ReplicatedStorage").Hydra)
 local Widgets = require(script.Parent.Widgets)
 local RewardsView = {}
 
-function RewardsView.open(parent, resources, catalogue, grants, onClose, heading)
+function RewardsView.open(parent, resources, catalogue, grants, onClose, heading, beforeClose)
     local root = Widgets.frame(parent, "DiveRewards", 0, 0, 640, 400, Color3.new(0, 0, 0), 550)
     root.BackgroundTransparency = 0.45
     root.Active = true
@@ -78,9 +78,14 @@ function RewardsView.open(parent, resources, catalogue, grants, onClose, heading
         label.TextSize = 14
     end
     local closed = false
+    local busy = false
     local function close()
-        if closed then
-            return
+        if closed or busy then return end
+        if beforeClose then
+            busy=true
+            local ok=beforeClose()
+            busy=false
+            if not ok then title.Text="Unable to collect; try again"; return end
         end
         closed = true
         root:Destroy()
