@@ -9,7 +9,10 @@ local sheet = "xml_resources/rp_diving.xml"
 
 function DiveView.open(root, canvas, resources, onClose)
     local sim = DivingGame.new()
-    local layer = Widgets.frame(root, "Dive", 0, 0, 640, 400, Color3.fromRGB(7, 32, 52), 200)
+    local layer = Widgets.frame(root, "Dive", 0, 0, 640, 400, nil, 200)
+    local shade = Hydra.Sprite.new(layer, resources)
+    shade:setCell(resources:raw("gfx/menu/menu_overlay.png"))
+    if shade.cell then shade:pose(0, 0, 640 / shade.cell.w, 400 / shade.cell.h, 0, 1, 200) end
     local panel = Widgets.frame(layer, "Water", 219, 29, 202, 281, Color3.fromRGB(20, 87, 117), 201)
     panel.ClipsDescendants = true
     local sound = Hydra.SoundEngine.new(resources)
@@ -90,9 +93,12 @@ function DiveView.open(root, canvas, resources, onClose)
             table.insert(ropeSprites, sprite)
         end
     end
-    local gear = Widgets.text(layer, "GearCount", "Gears: 0", 245, 31, 150, 24, 240)
+    local gear = Widgets.text(layer, "GearCount", "0", 298, 31, 46, 20, 240)
+    gear.Font = Enum.Font.SourceSans
+    gear.TextSize = 14
     local time = Widgets.text(layer, "Time", "00:00:20", 245, 280, 150, 24, 240)
-    local title = Widgets.text(layer, "Title", "DIVING", 210, 0, 220, 22, 240)
+    time.Font = Enum.Font.SourceSans
+    time.TextSize = 14
     local visuals = {}
     local connections = {}
     local closed = false
@@ -111,13 +117,11 @@ function DiveView.open(root, canvas, resources, onClose)
         layer:Destroy()
         onClose(sim.gears)
     end
-    local function button(name, text, x, w)
-        -- Pointer gestures are handled once by the input stream, not Activated.
-        return Widgets.button(layer, name, text, x, 340, w, 42, function() end)
-    end
-    local left = button("Left", "◀", 219, 81)
-    local right = button("Right", "▶", 340, 81)
-    local leave = button("Exit", "↑", 300, 40)
+    -- Native DivingGame::Render positions/scales from the original library.
+    local left, right, leave = art("diving_arrow", layer), art("diving_arrow", layer), art("diving_gear", layer)
+    left:pose(242 + 25 * 1.4, 350, -1.4, 1.4, 0, 1, 240)
+    right:pose(365, 350, 1.4, 1.4, 0, 1, 240)
+    leave:pose(307, 350, 1.2, 1.2, 0, 1, 240)
     local function pointerPoint(input)
         local p = canvas:point(input.Position)
         return p.X, p.Y
@@ -222,7 +226,7 @@ function DiveView.open(root, canvas, resources, onClose)
                         and (sim.finished and math.min(animationTime, duration) or animationTime % duration)
                     or 0
                 anim:seek(time)
-                for _, s in ipairs(anim.sprites) do
+                for _, s in anim.sprites do
                     if s.gui.Visible then
                         animated = true
                         break
@@ -286,13 +290,15 @@ function DiveView.open(root, canvas, resources, onClose)
                 v.fallback.Visible = not v.sprite.gui.Visible
                 v.fallback.Position = UDim2.fromOffset(item.x - 219 - 21, item.y - 29 - 16)
             end
-            gear.Text = "Gears: " .. sim.gears
+            gear.Text = tostring(sim.gears)
+            left:setCell(resources:cell(sheet, sim.direction == -1 and "diving_arrow_over" or "diving_arrow"))
+            right:setCell(resources:cell(sheet, sim.direction == 1 and "diving_arrow_over" or "diving_arrow"))
+            left:pose(242 + 25 * 1.4, 350, -1.4, 1.4, 0, 1, 240)
+            right:pose(365, 350, 1.4, 1.4, 0, 1, 240)
             time.Text = string.format("00:00:%02d", math.floor(sim.remaining))
             if sim.finished then
-                title.Text = "DIVE COMPLETE"
-                leave.Text = "Return"
-                left.Active = false
-                right.Active = false
+                left.gui.Visible = false
+                right.gui.Visible = false
             end
         end)
     )

@@ -1,6 +1,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Hydra = require(ReplicatedStorage.Hydra)
+local NativeGeometry = require(script.Parent.NativeGeometry)
 local RaftRenderer = {}
 RaftRenderer.__index = RaftRenderer
 
@@ -19,7 +20,7 @@ end
 function RaftRenderer:draw(raft, ocean)
     local seen, seenAnimations = {}, {}
     local seenTimers = {}
-    local function drawCell(key, cell, center, scale, z)
+    local function drawCell(key, cell, center, scale, z, topLeft)
         if not cell or cell.w <= 0 or cell.h <= 0 then
             return false
         end
@@ -33,8 +34,8 @@ function RaftRenderer:draw(raft, ocean)
             return false
         end
         s:pose(
-            center.X - (cell.ow or cell.w) * scale / 2,
-            center.Y - (cell.oh or cell.h) * scale / 2,
+            topLeft and center.X or center.X - (cell.ow or cell.w) * scale / 2,
+            topLeft and center.Y or center.Y - (cell.oh or cell.h) * scale / 2,
             scale,
             scale,
             0,
@@ -47,9 +48,11 @@ function RaftRenderer:draw(raft, ocean)
     local scale = ocean.unit * 6 * ocean.zoom / 192
     local base =
         self.resources:raw(raft.definition and raft.definition.asset or "gfx/rafts/raft_core.png")
-    local visible = drawCell("core", base, center, scale, 5)
+    local originX, originY = NativeGeometry.raftOrigin(center.X, center.Y, scale)
+    local origin = Vector2.new(originX, originY)
+    local visible = drawCell("core", base, origin, scale, 5, true)
     if not visible then
-        visible = drawCell("wood", self.resources:raw("gfx/rafts/raft_wood.png"), center, scale, 5)
+        visible = drawCell("wood", self.resources:raw("gfx/rafts/raft_wood.png"), origin, scale, 5, true)
     end
     if raft.state == 2 then
         local damaged =
@@ -64,8 +67,8 @@ function RaftRenderer:draw(raft, ocean)
         end
     end
     if self.showGrid then
-        drawCell("grid", self.resources:raw("gfx/rafts/raft_grid.png"), center, scale, 6)
-        drawCell("topgrid", self.resources:raw("gfx/rafts/raft_topgrid.png"), center, scale, 7)
+        drawCell("grid", self.resources:raw("gfx/rafts/raft_grid.png"), origin, scale, 6, true)
+        drawCell("topgrid", self.resources:raw("gfx/rafts/raft_topgrid.png"), origin, scale, 7, true)
     end
     local covered = {}
     for id, c in pairs(raft.components) do
@@ -124,6 +127,10 @@ function RaftRenderer:draw(raft, ocean)
                     a = Hydra.AEAnim.new(self.parent, self.resources, comp, group)
                     self.animations[id] = a
                     a:play()
+                end
+                local health = math.clamp((c.bp or 0) / math.max(1, c.definition.bp or 1), 0, 1)
+                a.particleFilter = function(layer)
+                    return NativeGeometry.particleAllowed(layer.name, health, c.state)
                 end
                 a.scale = ocean.zoom * 0.5
                 a.origin = p

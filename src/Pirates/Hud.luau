@@ -272,6 +272,7 @@ function Hud.mount(parent, resources, actions)
 
     return {
         root = root,
+        native = context ~= nil,
         update = update,
         tick = function(profile)
             if fallbackDaring and profile then

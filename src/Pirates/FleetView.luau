@@ -75,7 +75,9 @@ function FleetView:draw(ocean, grid)
             for x = 0, 5 do
                 local pos = Vector2.new(x, y)
                 local partId = r.grid:getObjectAt(pos)
-                if grid or not artwork or (partId ~= 0 and not covered[partId]) then
+                -- The original raft_grid and raft_topgrid already show
+                -- all 36 cells. Never draw the extra square debug grid over them.
+                if not artwork then
                     local key = id .. ":" .. x .. ":" .. y
                     seen[key] = true
                     local cell = self.debug[key]
@@ -112,6 +114,16 @@ function FleetView:draw(ocean, grid)
         end
     end
     return points
+end
+
+function FleetView:center()
+    local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
+    for _, raft in self.rafts do
+        minX, minY = math.min(minX, raft.position.X), math.min(minY, raft.position.Y)
+        maxX, maxY = math.max(maxX, raft.position.X + 5), math.max(maxY, raft.position.Y + 5)
+    end
+    if minX == math.huge then return Vector2.new(3, 3) end
+    return Vector2.new((minX + maxX) / 2, (minY + maxY) / 2)
 end
 
 function FleetView:hit(world)

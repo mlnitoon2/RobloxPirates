@@ -215,6 +215,8 @@ function PanelView.open(parent, resources, kind, profile, catalogue, onClose, on
                 local key = zone.mapfile:match("([^/]+)%.tmx$")
                 local mapData = (resources.data.maps or {})[key]
                 if mapData then
+                    mapData = table.clone(mapData)
+                    mapData.bakedImage = "gfx/map/flattened/" .. key .. ".png"
                     local scale = math.min(
                         390 / (mapData.width * mapData.tileWidth),
                         260 / (mapData.height * mapData.tileHeight)

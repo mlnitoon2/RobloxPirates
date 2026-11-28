@@ -747,6 +747,7 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 local label = Instance.new("TextLabel")
                 label.Name = c.attrs.name or "Text"
                 label.BackgroundTransparency = 1
+                label.Font = Enum.Font.SourceSans
                 label.Text = localization:getText(tostring(p.text or ""))
                 label.TextColor3 =
                     Color3.new(tonumber(p.red) or 1, tonumber(p.green) or 1, tonumber(p.blue) or 1)
@@ -782,9 +783,10 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                     label.Position = UDim2.fromOffset(x, y)
                     local alpha = math.clamp(tonumber(p.alpha) or 1, 0, 1)
                     label.TextTransparency = 1 - alpha
-                    label.TextSize = math.max(1, math.floor(20 * (tonumber(p.size) or 1)))
-                    label.TextWrapped = p.multiline == 1 or p.multiline == true
-                    label.TextScaled = p.autoScale == 1 or p.autoScale == true
+                    label.TextSize = math.max(1, math.floor((tonumber(p.pixelSize) or 20) * (tonumber(p.size) or 1)))
+                    label.TextWrapped = tonumber(p.multiline) == 1 or p.multiline == true
+                    label.TextScaled = tonumber(p.autoScale) == 1 or p.autoScale == true
+                    label.TextTruncate = Enum.TextTruncate.None
                     label.TextYAlignment = (p.verticalCenter == 1 or p.verticalCenter == true)
                             and Enum.TextYAlignment.Center
                         or Enum.TextYAlignment.Top
@@ -839,6 +841,7 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                         or name == "autoScale"
                         or name == "verticalCenter"
                         or name == "clipText"
+                        or name == "pixelSize"
                     then
                         redraw()
                     elseif name == "visible" then

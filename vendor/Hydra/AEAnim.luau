@@ -175,6 +175,14 @@ function AEAnim:updateEffects(effects, dt)
         seen[key] = true
         local state = self.effects[key] or {}
         self.effects[key] = state
+        if l.type ~= 4 and self.particleFilter and not self.particleFilter(l) then
+            if state.particle then
+                state.particle:destroy()
+                state.particle = nil
+            end
+            state.active, state.fired = false, false
+            continue
+        end
         local startTime, endTime = l.start or 0, l.endTime or -1
         local active =
             EffectClock.particle(e.time, startTime, endTime, self.visible and e.opacity > 0)

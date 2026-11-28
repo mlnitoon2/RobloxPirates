@@ -30,6 +30,7 @@ jobs:
           /tmp/luau-build/luau tests/diving_input.luau
           /tmp/luau-build/luau tests/battle_packet.luau
           /tmp/luau-build/luau tests/resource_overlay.luau
+          /tmp/luau-build/luau tests/native_geometry.luau
           python tools/test_audit_assets.py
           python -m py_compile tools/*.py
           python tools/check_native_resources.py
