@@ -31,7 +31,7 @@ local weaponSounds = {
 local BattleRafts = {}
 BattleRafts.__index = BattleRafts
 
-function BattleRafts.new(parent, resources, catalogue, centerX)
+function BattleRafts.new(parent, resources, catalogue, centerX, enemy)
     local root = Widgets.frame(parent, "RaftScene", centerX - 153, 55, 306, 280, nil, 201)
     root.ClipsDescendants = true
     local ocean = OceanView.new(19)
@@ -41,6 +41,7 @@ function BattleRafts.new(parent, resources, catalogue, centerX)
 
     return setmetatable({
         root = root,
+        enemy = enemy == true,
         resources = resources,
         catalogue = catalogue,
         ocean = ocean,
@@ -56,6 +57,7 @@ function BattleRafts:show(player, id, whole)
     if self.whole and player then
         self.renderer:destroy()
         self.fleet = self.fleet or FleetView.new(self.root, self.resources, self.catalogue, 200)
+        self.fleet.enemy=self.enemy
         local data = { rafts = {} }
         for _, r in player.rafts do
             local row = {
@@ -151,6 +153,7 @@ function BattleRafts:show(player, id, whole)
         self.renderer:destroy()
         self.lastId = id
     end
+    self.renderer.enemy=self.enemy
     self.renderer:draw(raft, self.ocean)
 end
 

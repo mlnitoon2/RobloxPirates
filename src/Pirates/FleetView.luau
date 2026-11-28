@@ -110,6 +110,8 @@ function FleetView:draw(ocean, grid, placing)
             self.renderers[id] = renderer
         end
         renderer.basePriority = 5 + math.floor(24 * (index - 1) / math.max(1, #ordered - 1))
+        renderer.dense = #depths >= 40
+        renderer.enemy = self.enemy == true
         renderer.componentDepth = componentDepths[r.id]
         renderer.componentSpan = span
         renderer.showGrid = grid

@@ -55,6 +55,20 @@ function RaftRenderer:draw(raft, ocean)
     local scale = ocean.unit * 6 * ocean.zoom / 192
     local base =
         self.resources:raw(raft.definition and raft.definition.asset or "gfx/rafts/raft_core.png")
+    if self.enemy and raft.definition and raft.definition.id==5 and base then
+        -- The original enemy wood is separately mapped by asset upload.
+        local enemyPath="gfx/rafts/enemyraft_wood.png"
+        if self.resources:image(enemyPath)=="" then
+            for path in self.resources.lowerIds do
+                if path:match("enemyraft_wood%.") or path:match("enemy_raft_wood%.") or path:match("raft_wood_enemy%.") then enemyPath=path; break end
+            end
+        end
+        if self.resources:image(enemyPath)~="" then
+            local enemyCell=self.resources:raw(enemyPath)
+            if not enemyCell then enemyCell=table.clone(base); enemyCell.image=enemyPath end
+            base=enemyCell
+        end
+    end
     local originX, originY = NativeGeometry.raftOrigin(center.X, center.Y, scale)
     local origin = Vector2.new(originX, originY)
     local baseZ = self.basePriority or 5
@@ -71,7 +85,7 @@ function RaftRenderer:draw(raft, ocean)
     end
     if raft.state == 2 then
         local damaged =
-            self.resources:cell("xml_resources/texture_busted_raft.xml", "busted_raft_01")
+            self.resources:cell(self.enemy and "xml_resources/texture_busted_raft_enemy.xml" or "xml_resources/texture_busted_raft.xml", self.enemy and "enemy_busted_raft_01" or "busted_raft_01")
         if drawCell("damagedRaft", damaged, center, scale, baseZ + 1) then
             if self.sprites.core then
                 self.sprites.core.gui.Visible = false
@@ -275,6 +289,7 @@ function RaftRenderer:draw(raft, ocean)
                 a.particleFilter = function(layer)
                     return NativeGeometry.particleAllowed(layer.name, health, c.state)
                 end
+                a.dense = self.dense == true
                 a.hflip = c.flipped == 1
                 a.tint = health < 1 and Color3.fromRGB(255, 186, 159) or Color3.new(1, 1, 1)
                 a.scale = scale
@@ -309,6 +324,7 @@ function RaftRenderer:draw(raft, ocean)
                         if back.comp.name ~= target then
                             back:setAnimation(target)
                         end
+                        back.dense = a.dense
                         back.hflip = a.hflip
                         back.tint = a.tint
                         back.scale = a.scale

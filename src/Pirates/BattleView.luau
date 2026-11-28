@@ -188,7 +188,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
     local ownMeter = makeMeter(meterRoot, resources, 5, "green")
     local enemyMeter = makeMeter(meterRoot, resources, 488, "red")
     local ownScene = BattleRafts.new(frame, resources, catalogue, 153)
-    local enemyScene = BattleRafts.new(frame, resources, catalogue, 487)
+    local enemyScene = BattleRafts.new(frame, resources, catalogue, 487, true)
     local lastSceneKey = ""
     local lastResultSequence = 0
     local controls = Widgets.frame(frame, "Controls", 0, 240, 640, 160, nil, 240)
