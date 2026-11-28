@@ -206,7 +206,7 @@ end
 
 function Battle:tick(dt)
     local elapsed = math.max(0, dt)
-    self.autoWait = math.max(0, self.autoWait - math.max(0, elapsed-self.animationRemaining))
+    self.autoWait = math.max(0, self.autoWait - math.max(0, elapsed - self.animationRemaining))
     self.animationRemaining = math.max(0, self.animationRemaining - elapsed)
     if self.pendingSwap and not self.pending and self.animationRemaining == 0 then
         self:swapStance()

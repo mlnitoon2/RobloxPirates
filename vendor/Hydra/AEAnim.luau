@@ -238,7 +238,9 @@ function AEAnim:updateEffects(effects, dt)
                 state.particle.z = self.z
                 state.particle:setVisible(self.visible)
                 state.particle.color = self.tint
-                if active then state.particle.alpha = self.alpha * e.opacity / 100 end
+                if active then
+                    state.particle.alpha = self.alpha * e.opacity / 100
+                end
                 state.particle:setPosition(pos, false)
                 state.particle:tick(dt)
             end

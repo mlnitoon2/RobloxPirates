@@ -176,7 +176,9 @@ local function armedProfile(tier, hp)
                 pos_y = 0,
                 state = 0,
                 current_bp = 1000,
-                components = { { user_raft_component_id = 7, component_id = 6, state = 0, current_bp = hp } },
+                components = {
+                    { user_raft_component_id = 7, component_id = 6, state = 0, current_bp = hp },
+                },
             },
         },
     }

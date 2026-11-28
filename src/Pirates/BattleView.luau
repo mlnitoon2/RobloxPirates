@@ -738,7 +738,11 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
         title.Visible = (b.phase == "Over" and b.animationRemaining <= 0) or b.phase == "Desynced"
         local waiting = gameClient.liveBattle
             and (b.pending == "gs_battle_attack" or b.pending == "gs_battle_defend")
-        local autoWaiting = b.autoAttack and b.autoWait > 0 and b.animationRemaining <= 0 and b.phase == "Fighting" and not waiting
+        local autoWaiting = b.autoAttack
+            and b.autoWait > 0
+            and b.animationRemaining <= 0
+            and b.phase == "Fighting"
+            and not waiting
         info.Visible = b.message ~= "" or waiting or autoWaiting
         if divider then
             divider.gui.Visible = b.phase == "Fighting"

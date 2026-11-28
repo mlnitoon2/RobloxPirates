@@ -61,13 +61,15 @@ assert(race:ready(false))
 assert(race.pending == "gs_battle_attack" and not race.needReady)
 print("Delayed response cannot clear newer battle action passed")
 
-local delay=Battle.new(function() return true end)
-delay.phase="Fighting"
-delay.autoAttack=true
-delay.animationRemaining=2.5
-delay.autoWait=1.75
+local delay = Battle.new(function()
+    return true
+end)
+delay.phase = "Fighting"
+delay.autoAttack = true
+delay.animationRemaining = 2.5
+delay.autoWait = 1.75
 delay:tick(2.5)
-assert(delay:nextAutoAction(8)==nil and delay.autoWait==1.75)
+assert(delay:nextAutoAction(8) == nil and delay.autoWait == 1.75)
 delay:tick(1.75)
-assert(delay:nextAutoAction(8)=="dice")
+assert(delay:nextAutoAction(8) == "dice")
 print("Auto roll intermission passed")
