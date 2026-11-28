@@ -9,6 +9,7 @@ local Pirates = ReplicatedStorage:WaitForChild("Pirates")
 local OceanView = require(Pirates.OceanView)
 local Widgets = require(Pirates.Widgets)
 local DiveView = require(Pirates.DiveView)
+local RewardsView = require(Pirates.RewardsView)
 local FleetView = require(Pirates.FleetView)
 local Catalogue = require(Pirates.Catalogue)
 local ProfileClient = require(Pirates.ProfileClient)
@@ -438,7 +439,14 @@ function ClientController.start(ownerScript: LocalScript)
             local finish = playerProfile.data.active_dives[tostring(parent) .. ":" .. tostring(id)]
             if finish then
                 if finish <= os.time() then
-                    request("dive_collect", params)
+                    local ok,result=request("dive_collect",params)
+                    if ok and result and result.materials then
+                        local restore=hideScene(true)
+                        overlay=RewardsView.open(scene,resources,catalogue,result.materials,function()
+                            overlay=nil
+                            restore()
+                        end)
+                    end
                 end
                 return
             end
@@ -457,8 +465,10 @@ function ClientController.start(ownerScript: LocalScript)
                 audio:play("audio/sfx/Core Dive Unit splash out1.wav")
                 audio:playMP3("audio/music/ambient.mp3")
                 restore()
-                -- Salvage is collected by tapping the diving unit after it returns.
+                -- Auto-collect completed dives. Early exit leaves salvage available later.
                 needsRedraw = true
+                local ready=playerProfile.data.active_dives[tostring(parent)..":"..tostring(id)]
+                if ready and ready<=os.time() then task.defer(startDive,parent,id) end
             end)
         end
         local diveButton = Widgets.button(scene, "Dive", "Dive", 392, 346, 65, 42, function()

@@ -7,6 +7,7 @@ local Hydra = require(game:GetService("ReplicatedStorage").Hydra)
 local AdminView = {}
 local names = {
     "fast_build",
+    "fill_fighters",
     "get_lots_of_stuff",
     "clear_quests",
     "start_battle",
