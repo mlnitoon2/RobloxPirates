@@ -117,11 +117,11 @@ function DiveView.open(root, canvas, resources, onClose)
                 return
             end
             previous = text
-            bitmap:draw(text,w,h,1.15,false,true,"CENTER",Color3.new(1,1,1),240,1,true)
+            bitmap:draw(text, w, h, 1.15, false, true, "CENTER", Color3.new(1, 1, 1), 240, 1, true)
         end
     end
-    local gear=counter("GearCount",295,28,68,21)
-    local time=counter("Time",270,282,100,24)
+    local gear = counter("GearCount", 295, 28, 68, 21)
+    local time = counter("Time", 270, 282, 100, 24)
     local finishText = counter("Finish", 225, 316, 190, 25)
     local visuals = {}
     local connections = {}
@@ -142,22 +142,29 @@ function DiveView.open(root, canvas, resources, onClose)
         onClose(sim.gears)
     end
     -- Native DivingGame::Render positions/scales from the original library.
-    local left,right=art("diving_arrow",layer),art("diving_arrow",layer)
-    left:pose(253,282,-1,1,0,1,240)
-    right:pose(387,282,1,1,0,1,240)
-    local exit=Hydra.Sprite.new(layer,resources)
-    local exitCell=resources:cell("xml_resources/rp_menu.xml","btn_return")
-    if exit:setCell(exitCell) then exit:pose(197,12,.65,.65,0,1,245) end
-    local exitHit=Widgets.button(layer,"Exit","",204,20,32,32,function()
-        sim:SaveYourself();sim:ConfirmDiveFinish();task.defer(close)
+    local left, right = art("diving_arrow", layer), art("diving_arrow", layer)
+    left:pose(253, 282, -1, 1, 0, 1, 240)
+    right:pose(387, 282, 1, 1, 0, 1, 240)
+    local exit = Hydra.Sprite.new(layer, resources)
+    local exitCell = resources:cell("xml_resources/rp_menu.xml", "btn_return")
+    if exit:setCell(exitCell) then
+        exit:pose(197, 12, 0.65, 0.65, 0, 1, 245)
+    end
+    local exitHit = Widgets.button(layer, "Exit", "", 204, 20, 32, 32, function()
+        sim:SaveYourself()
+        sim:ConfirmDiveFinish()
+        task.defer(close)
     end)
-    exitHit.BackgroundTransparency=1;exitHit.ZIndex=250
+    exitHit.BackgroundTransparency = 1
+    exitHit.ZIndex = 250
     local function pointerPoint(input)
         local p = canvas:point(input.Position)
         -- Original arrows sit inside the bottom bezel. Translate only their
         -- touch zones to the simulation's legacy virtual control row.
-        if p.Y>=280 and p.Y<=309 and (p.X<265 or p.X>375) then return p.X,350 end
-        return p.X,p.Y
+        if p.Y >= 280 and p.Y <= 309 and (p.X < 265 or p.X > 375) then
+            return p.X, 350
+        end
+        return p.X, p.Y
     end
     table.insert(
         connections,
@@ -364,17 +371,24 @@ function DiveView.open(root, canvas, resources, onClose)
                 v.fallback.Visible = not v.sprite.gui.Visible
                 v.fallback.Position = UDim2.fromOffset(item.x - 219 - 21, item.y - 29 - 16)
             end
-            gear(string.format("%04d",sim.gears))
+            gear(string.format("%04d", sim.gears))
             left:setCell(
                 resources:cell(sheet, sim.direction == -1 and "diving_arrow_over" or "diving_arrow")
             )
             right:setCell(
                 resources:cell(sheet, sim.direction == 1 and "diving_arrow_over" or "diving_arrow")
             )
-            left:pose(253,282,-1,1,0,1,240)
-            right:pose(387,282,1,1,0,1,240)
-            local seconds=math.max(0,math.ceil(sim.remaining))
-            time(string.format("%02d:%02d:%02d",math.floor(seconds/3600),math.floor(seconds/60)%60,seconds%60))
+            left:pose(253, 282, -1, 1, 0, 1, 240)
+            right:pose(387, 282, 1, 1, 0, 1, 240)
+            local seconds = math.max(0, math.ceil(sim.remaining))
+            time(
+                string.format(
+                    "%02d:%02d:%02d",
+                    math.floor(seconds / 3600),
+                    math.floor(seconds / 60) % 60,
+                    seconds % 60
+                )
+            )
             if sim.finished then
                 left.gui.Visible = false
                 right.gui.Visible = false

@@ -450,32 +450,70 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
                 end
             end
 
-            image(details,resources,MENU_SHEET,"btn_battlepoints",327,6,82,64,238)
-            bodyText(details,resources,"BP","+"..tostring(definition and definition.bp or 0).."BP",327,27,82,24,245,.85,false)
-            local affordable=true
-            local totalMissing=0
-            for index,requirement in requirements do
-                local material=catalogue.materials[requirement.id]
-                local x=219+(index-1)*48
+            image(details, resources, MENU_SHEET, "btn_battlepoints", 327, 6, 82, 64, 238)
+            bodyText(
+                details,
+                resources,
+                "BP",
+                "+" .. tostring(definition and definition.bp or 0) .. "BP",
+                327,
+                27,
+                82,
+                24,
+                245,
+                0.85,
+                false
+            )
+            local affordable = true
+            local totalMissing = 0
+            for index, requirement in requirements do
+                local material = catalogue.materials[requirement.id]
+                local x = 219 + (index - 1) * 48
                 if material then
-                    image(details,resources,material.sheet_id,material.image_id,x,97,44,42,240)
-                    local missing=math.max(0,requirement.amount-requirement.balance)
-                    totalMissing+=missing*(material.gold_cost or 1)
-                    affordable=affordable and missing==0
+                    image(
+                        details,
+                        resources,
+                        material.sheet_id,
+                        material.image_id,
+                        x,
+                        97,
+                        44,
+                        42,
+                        240
+                    )
+                    local missing = math.max(0, requirement.amount - requirement.balance)
+                    totalMissing += missing * (material.gold_cost or 1)
+                    affordable = affordable and missing == 0
                 end
-                local count=Widgets.text(details,"Requirement"..index,tostring(requirement.amount),x,77,44,20,245)
-                count.TextColor3=requirement.balance>=requirement.amount and Color3.new(1,1,1) or Color3.fromRGB(245,61,47)
+                local count = Widgets.text(
+                    details,
+                    "Requirement" .. index,
+                    tostring(requirement.amount),
+                    x,
+                    77,
+                    44,
+                    20,
+                    245
+                )
+                count.TextColor3 = requirement.balance >= requirement.amount and Color3.new(1, 1, 1)
+                    or Color3.fromRGB(245, 61, 47)
             end
-            local seconds=blueprint.build_seconds or 0
-            local duration=seconds>=60 and (tostring(math.floor(seconds/60)).."m"..(seconds%60>0 and tostring(seconds%60).."s" or "")) or tostring(seconds).."s"
+            local seconds = blueprint.build_seconds or 0
+            local duration = seconds >= 60
+                    and (tostring(math.floor(seconds / 60)) .. "m" .. (seconds % 60 > 0 and tostring(
+                        seconds % 60
+                    ) .. "s" or ""))
+                or tostring(seconds) .. "s"
             if entry.owned then
-                actionLabel=affordable and ("Build It - "..duration) or "Not enough materials"
-                action=affordable and function()
-                    if definition then
-                        onSelect(definition)
-                        close()
-                    end
-                end or nil
+                actionLabel = affordable and ("Build It - " .. duration) or "Not enough materials"
+                action = affordable
+                        and function()
+                            if definition then
+                                onSelect(definition)
+                                close()
+                            end
+                        end
+                    or nil
             elseif entry.locked then
                 actionLabel = "Unlocks in zone " .. blueprint.purchasable_at_zone
             elseif entry.storeItem then

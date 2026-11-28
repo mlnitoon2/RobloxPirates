@@ -98,10 +98,16 @@ function ClientController.start(ownerScript: LocalScript)
         if not fleet or not playerProfile.data then
             return
         end
-        local placing=buildMode=="Build" or (buildMode=="Move" and selectedComponent~=nil)
-        local battlePoints=fleet:draw(ocean,showGrid or placing,placing)
-        if placing and updatePlacement then updatePlacement() elseif placementPreview then placementPreview:hide() end
-        if confirmBuild then confirmBuild.Visible=placing end
+        local placing = buildMode == "Build" or (buildMode == "Move" and selectedComponent ~= nil)
+        local battlePoints = fleet:draw(ocean, showGrid or placing, placing)
+        if placing and updatePlacement then
+            updatePlacement()
+        elseif placementPreview then
+            placementPreview:hide()
+        end
+        if confirmBuild then
+            confirmBuild.Visible = placing
+        end
         if cancelBuild then
             cancelBuild.Visible = buildMode ~= "Select"
         end
@@ -217,41 +223,74 @@ function ClientController.start(ownerScript: LocalScript)
         audio:playMP3("audio/music/ambient.mp3")
         board = Widgets.frame(scene, "Ocean", 0, 0, 640, 400, nil, 2)
         fleet = FleetView.new(board, resources, catalogue)
-        placementPreview = PlacementPreview.new(board,resources)
-        placementWorld=nil
+        placementPreview = PlacementPreview.new(board, resources)
+        placementWorld = nil
         local function placementDefinition()
-            if buildMode=="Build" then return selectedDefinition,nil end
-            if buildMode=="Move" and selectedComponent then
-                local raft=fleet.rafts[selectedComponent.parent]
-                local part=raft and raft.components[selectedComponent.id]
+            if buildMode == "Build" then
+                return selectedDefinition, nil
+            end
+            if buildMode == "Move" and selectedComponent then
+                local raft = fleet.rafts[selectedComponent.parent]
+                local part = raft and raft.components[selectedComponent.id]
                 if part then
-                    local def=table.clone(part.definition);def.flipped=part.flipped
-                    return def,part.id
+                    local def = table.clone(part.definition)
+                    def.flipped = part.flipped
+                    return def, part.id
                 end
             end
         end
-        updatePlacement=function(point)
-            local def,ignore=placementDefinition()
-            if not def then return false end
-            if point then placementWorld=ocean:ScreenToWorld(point) end
+        updatePlacement = function(point)
+            local def, ignore = placementDefinition()
+            if not def then
+                return false
+            end
+            if point then
+                placementWorld = ocean:ScreenToWorld(point)
+            end
             if not placementWorld then
-                local r=selectedComponent and fleet.rafts[selectedComponent.parent]
-                local part=r and r.components[selectedComponent.id]
-                placementWorld=part and r.position+part.position or fleet:center()
+                local r = selectedComponent and fleet.rafts[selectedComponent.parent]
+                local part = r and r.components[selectedComponent.id]
+                placementWorld = part and r.position + part.position or fleet:center()
             end
-            return placementPreview:show(fleet,ocean,def,placementWorld,ignore)
+            return placementPreview:show(fleet, ocean, def, placementWorld, ignore)
         end
-        commitPlacement=function()
-            if playerProfile.busy then return end
-            local valid,raft,pos=updatePlacement()
-            if not valid then return end
-            local ok
-            if buildMode=="Build" then
-                ok=request("gs_build_add",{parent_id=raft and raft.id or 0,object_id=selectedDefinition.id,pos_x=pos.X,pos_y=pos.Y})
-            elseif selectedComponent and raft then
-                ok=request("gs_build_update",{parent_id=selectedComponent.parent,object_id=selectedComponent.id,new_parent_id=raft.id,pos_x=pos.X,pos_y=pos.Y})
+        commitPlacement = function()
+            if playerProfile.busy then
+                return
             end
-            if ok then buildMode="Select";selectedComponent=nil;placementWorld=nil;needsRedraw=true end
+            local valid, raft, pos = updatePlacement()
+            if not valid then
+                return
+            end
+            local ok
+            if buildMode == "Build" then
+                ok = request(
+                    "gs_build_add",
+                    {
+                        parent_id = raft and raft.id or 0,
+                        object_id = selectedDefinition.id,
+                        pos_x = pos.X,
+                        pos_y = pos.Y,
+                    }
+                )
+            elseif selectedComponent and raft then
+                ok = request(
+                    "gs_build_update",
+                    {
+                        parent_id = selectedComponent.parent,
+                        object_id = selectedComponent.id,
+                        new_parent_id = raft.id,
+                        pos_x = pos.X,
+                        pos_y = pos.Y,
+                    }
+                )
+            end
+            if ok then
+                buildMode = "Select"
+                selectedComponent = nil
+                placementWorld = nil
+                needsRedraw = true
+            end
         end
         fleet:load(playerProfile.data)
         ocean.offset = fleet:center()
@@ -288,7 +327,7 @@ function ClientController.start(ownerScript: LocalScript)
                 restore()
             end, function(def)
                 selectedDefinition = def
-                placementWorld=nil
+                placementWorld = nil
                 buildMode = "Build"
                 modeButton.Text = buildMode
                 needsRedraw = true
@@ -402,9 +441,9 @@ function ClientController.start(ownerScript: LocalScript)
             needsRedraw = true
         end)
         cancelBuild.Visible = false
-        confirmBuild=Widgets.frame(scene,"NativeBuildConfirm",450,345,64,49,nil,245)
-        Hud.button(confirmBuild,resources,"Confirm","btn_yes","",0,0,64,49,commitPlacement)
-        confirmBuild.Visible=false
+        confirmBuild = Widgets.frame(scene, "NativeBuildConfirm", 450, 345, 64, 49, nil, 245)
+        Hud.button(confirmBuild, resources, "Confirm", "btn_yes", "", 0, 0, 64, 49, commitPlacement)
+        confirmBuild.Visible = false
         hud = Hud.mount(scene, resources, {
             MainMenu = function()
                 panel("Shop")
@@ -579,15 +618,18 @@ function ClientController.start(ownerScript: LocalScript)
         if p.X < 0 or p.X > 640 or p.Y < 0 or p.Y > 400 then
             return
         end
-        local placing=(buildMode=="Build" and selectedDefinition~=nil) or (buildMode=="Move" and selectedComponent~=nil)
-        if placing and t~=Enum.UserInputType.MouseButton2 then updatePlacement(p) end
+        local placing = (buildMode == "Build" and selectedDefinition ~= nil)
+            or (buildMode == "Move" and selectedComponent ~= nil)
+        if placing and t ~= Enum.UserInputType.MouseButton2 then
+            updatePlacement(p)
+        end
         dragGesture = {
             input = input,
             last = p,
             start = p,
             moved = false,
             panOnly = t == Enum.UserInputType.MouseButton2,
-            placing=placing and t~=Enum.UserInputType.MouseButton2,
+            placing = placing and t ~= Enum.UserInputType.MouseButton2,
         }
     end)
     connect(UserInputService.InputChanged, function(input)
@@ -617,8 +659,8 @@ function ClientController.start(ownerScript: LocalScript)
             if dragGesture.placing then
                 updatePlacement(p)
             elseif dragGesture.moved then
-                ocean:Pan(p-dragGesture.last)
-                needsRedraw=true
+                ocean:Pan(p - dragGesture.last)
+                needsRedraw = true
             end
             dragGesture.last = p
         end
@@ -630,7 +672,9 @@ function ClientController.start(ownerScript: LocalScript)
         local d = dragGesture
         dragGesture = nil
         if d.placing then
-            if not fleet or overlay or dive or battleOverlay then return end
+            if not fleet or overlay or dive or battleOverlay then
+                return
+            end
             updatePlacement(canvas:point(input.Position))
             return
         end
@@ -647,7 +691,7 @@ function ClientController.start(ownerScript: LocalScript)
         end
         local r, p, id = fleet:hit(ocean:ScreenToWorld(d.start))
         if buildMode == "Select" then
-            local screen = Vector2.new(input.Position.X,input.Position.Y)
+            local screen = Vector2.new(input.Position.X, input.Position.Y)
             local visualRaft, visualId = fleet:pickComponent(screen)
             if visualRaft then
                 r, id = visualRaft, visualId
@@ -675,9 +719,9 @@ function ClientController.start(ownerScript: LocalScript)
                 function(command, raftId, componentId, component)
                     if command == "move" then
                         selectedComponent = { parent = raftId, id = componentId }
-                        placementWorld=nil
+                        placementWorld = nil
                         buildMode = "Move"
-                        needsRedraw=true
+                        needsRedraw = true
                         modeButton.Text = buildMode
                         statusLabel.Text = "Select destination"
                     elseif command == "flip" then
@@ -709,8 +753,10 @@ function ClientController.start(ownerScript: LocalScript)
             if not overlay then
                 restore()
             end
-        elseif buildMode=="Move" and r and id~=0 then
-            selectedComponent={parent=r.id,id=id};placementWorld=nil;needsRedraw=true
+        elseif buildMode == "Move" and r and id ~= 0 then
+            selectedComponent = { parent = r.id, id = id }
+            placementWorld = nil
+            needsRedraw = true
         elseif
             r
             and (

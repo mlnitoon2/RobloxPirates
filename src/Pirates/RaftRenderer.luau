@@ -90,7 +90,9 @@ function RaftRenderer:draw(raft, ocean)
     end
     local covered = {}
     for id, c in pairs(raft.components) do
-        if self.hideComponents then continue end
+        if self.hideComponents then
+            continue
+        end
         -- Center multi-cell art on its occupied footprint rather than its first cell.
         local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
         for _, cell in c.definition.cells do
@@ -333,10 +335,12 @@ function RaftRenderer:pickComponent(screenPoint)
     for id, anim in self.animations do
         -- The native animation pick API only considers pick-enabled layers.
         -- Ordinary weapons often have no pick ID. Test their visible art too.
-        for _,sprite in anim.sprites do
+        for _, sprite in anim.sprites do
             if sprite:hitTest(screenPoint) then
-                local z=sprite.gui.ZIndex
-                if not priority or z>priority then selected,priority=id,z end
+                local z = sprite.gui.ZIndex
+                if not priority or z > priority then
+                    selected, priority = id, z
+                end
             end
         end
     end

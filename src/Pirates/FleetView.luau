@@ -85,7 +85,7 @@ function FleetView:draw(ocean, grid, placing)
         end
         renderer.basePriority = 5 + math.floor(24 * (index - 1) / math.max(1, #ordered - 1))
         renderer.showGrid = grid
-        renderer.hideComponents=placing==true
+        renderer.hideComponents = placing == true
         local artwork, covered = renderer:draw(r, ocean)
         points += r:GetBattlePoints()
         local size = ocean.unit * ocean.zoom
