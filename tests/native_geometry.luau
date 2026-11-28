@@ -108,7 +108,12 @@ assert(#anchors == 8)
 for _, p in anchors do
     assert(math.abs(p[1]) == 0.5 or math.abs(p[2]) == 0.5)
 end
-assert(#Geometry.balloonAnchors(filled, 24) == 8)
-assert(#Geometry.balloonAnchors(ring, 24) == 16)
-assert(#Geometry.balloonAnchors(ring, 6) == 6)
+local function balloonCells(points)
+    local cells={}
+    for _,p in points do table.insert(cells,{X=p[1],Y=p[2]}) end
+    return cells
+end
+assert(#Geometry.balloonAnchors(balloonCells(filled), 24) == 8)
+assert(#Geometry.balloonAnchors(balloonCells(hollow), 24) == 16)
+assert(#Geometry.balloonAnchors(balloonCells(hollow), 6) == 6)
 print("Perimeter balloon anchors passed")
