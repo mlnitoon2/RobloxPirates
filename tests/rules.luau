@@ -1,4 +1,16 @@
 local Rules = require("../src/Server/Rules")
+local DivingGame=require("../src/Pirates/DivingGame")
+local function playDive(seed,duration)
+    local sim=DivingGame.new(seed,duration)
+    local trace={}
+    while not sim.finished do
+        local target
+        for _,item in sim.items do if item.kind=="Gear" and item.y>=sim.y-20 then target=item.x;break end end
+        if target then sim.targetX=target end
+        table.insert(trace,sim:recordStep())
+    end
+    return table.concat(trace),sim.gears
+end
 local data = {
     revision = 0,
     display_name = "",
@@ -99,11 +111,16 @@ assert(
         100
     )
 )
-assert(Rules.apply(data, c, "dive_start", { parent_id = 1, object_id = 2 }, 100))
+local started,diveStart=Rules.apply(data,c,"dive_start",{parent_id=1,object_id=2},100)
+assert(started)
+local trace,gears=playDive(diveStart.seed,diveStart.duration)
+assert(gears>0 and DivingGame.replay(diveStart.seed,diveStart.duration,trace)==gears)
 assert(not Rules.apply(data, c, "dive_collect", { parent_id = 1, object_id = 2 }, 107))
-assert(Rules.apply(data, c, "dive_collect", { parent_id = 1, object_id = 2 }, 120))
+assert(not Rules.apply(data,c,"dive_collect",{parent_id=1,object_id=2,trace="!"..string.char(0)},120))
+local collected,salvage=Rules.apply(data,c,"dive_collect",{parent_id=1,object_id=2,trace=trace},120)
+assert(collected and salvage.gears==gears and next(salvage.materials)~=nil)
 assert(not Rules.apply(data, c, "dive_collect", { parent_id = 1, object_id = 2 }, 121))
-assert(data.materials["2"] == 505)
+assert(data.materials["2"] == 500+(salvage.materials["2"] or 0))
 assert(not Rules.apply(data, c, "gs_build_remove", { parent_id = 0, object_id = 1 }, 100))
 assert(Rules.apply(data, c, "gs_build_remove", { parent_id = 1, object_id = 1000 }, 100))
 print("Authoritative rules tests passed")
@@ -436,7 +453,19 @@ data.active_dives = {}
 local okDive, start = Rules.apply(data, c, "dive_start", { parent_id = 1, object_id = 2 }, 200000)
 assert(okDive and start.duration == 40 and start.finish_at == 200040)
 assert(not Rules.apply(data, c, "dive_collect", { parent_id = 1, object_id = 2 }, 200039))
-local okCollect, reward =
-    Rules.apply(data, c, "dive_collect", { parent_id = 1, object_id = 2 }, 200040)
-assert(okCollect and reward.materials["2"] == 10 and reward.materials["4"] == 12)
+local trace2,gears2=playDive(start.seed,start.duration)
+assert(gears2>0)
+local seed=data.dive_sessions["2"].lootSeed
+local expected=DivingGame.rewards(gears2,seed,2,true)
+local okCollect,reward=Rules.apply(data,c,"dive_collect",{parent_id=1,object_id=2,trace=trace2},200040)
+assert(okCollect and reward.gears==gears2)
+for id,amount in expected do assert(reward.materials[id]==amount) end
+assert(not Rules.apply(data,c,"dive_collect",{parent_id=1,object_id=2,trace=trace2},200040))
+local all=DivingGame.rewards(5000,17,1,false)
+for id=1,12 do assert(all[tostring(id)] and all[tostring(id)]>0) end
+local doubled=DivingGame.rewards(50,91,2,false)
+local regular=DivingGame.rewards(50,91,1,false)
+for id,amount in regular do assert(doubled[id]==amount*2) end
+assert(next(DivingGame.rewards(0,1,1,false))==nil)
+assert(DivingGame.replay(1,20,string.rep("!",601))==nil)
 print("VIP and double dive perks passed")

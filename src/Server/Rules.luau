@@ -710,10 +710,14 @@ function Rules.apply(data, c, cmd, p, now)
                 table.remove(data.rafts, i)
                 for _, part in ipairs(obj.components) do
                     data.active_dives[diveKey(id, part.user_raft_component_id)] = nil
+                if data.dive_sessions then data.dive_sessions[tostring(part.user_raft_component_id)]=nil end
+                if data.dive_multipliers then data.dive_multipliers[tostring(part.user_raft_component_id)]=nil end
                 end
             else
                 table.remove(raft.components, i)
                 data.active_dives[diveKey(parent, id)] = nil
+                if data.dive_sessions then data.dive_sessions[tostring(id)]=nil end
+                if data.dive_multipliers then data.dive_multipliers[tostring(id)]=nil end
             end
         elseif cmd == "gs_build_update" then
             if parent == 0 or not integer(p.new_parent_id, 1, MAX_BALANCE) then
