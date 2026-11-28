@@ -365,8 +365,8 @@ function Rules.apply(data, c, cmd, p, now)
         if not integer(parent, 1, MAX_BALANCE) or not integer(id, 1, MAX_BALANCE) then
             return fail("Invalid diving unit")
         end
-        local unit = findObject(data, parent, id)
-        if not unit or unit.component_id ~= 3 or unit.state ~= 0 then
+        local unit, _, parentRaft = findObject(data, parent, id)
+        if not unit or not parentRaft or parentRaft.state ~= 0 or unit.component_id ~= 3 or unit.state ~= 0 then
             return fail("Diving unit not found")
         end
         local key = diveKey(parent, id)

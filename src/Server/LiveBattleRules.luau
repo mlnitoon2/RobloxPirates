@@ -5,10 +5,12 @@ local LiveBattleRules = {}
 
 local function copyFleet(profile, nextId)
     local fleet = { display_name = profile.display_name, rafts = {} }
+    local originalIds = {}
 
     for _, raft in profile.rafts do
         nextId += 1
         local copy = table.clone(raft)
+        originalIds[nextId] = raft.user_raft_id
         copy.user_raft_id = nextId
         copy.components = {}
 
@@ -19,7 +21,7 @@ local function copyFleet(profile, nextId)
         table.insert(fleet.rafts, copy)
     end
 
-    return fleet, nextId
+    return fleet, nextId, originalIds
 end
 
 local function findRaft(fleet, id)
@@ -31,11 +33,12 @@ local function findRaft(fleet, id)
 end
 
 function LiveBattleRules.new(attackerProfile, defenderProfile)
-    local attackFleet, nextId = copyFleet(attackerProfile, 0)
-    local defenseFleet = copyFleet(defenderProfile, nextId)
+    local attackFleet, nextId, attackIds = copyFleet(attackerProfile, 0)
+    local defenseFleet, _, defenseIds = copyFleet(defenderProfile, nextId)
 
     return {
         fleets = { attackFleet, defenseFleet },
+        originalIds = { attackIds, defenseIds },
         phase = "position",
         sync = 0,
         ready = {},
@@ -146,6 +149,14 @@ function LiveBattleRules.submit(match, side, count, roll)
     match.submissions = {}
     match.sync += 1
     return true, results
+end
+
+function LiveBattleRules.damageForSide(match, side)
+    local target = match.targets[side]
+    return {{
+        id = match.originalIds[side][target.user_raft_id],
+        bp = target.current_bp,
+    }}
 end
 
 return LiveBattleRules

@@ -1,3 +1,3 @@
-# Estimated client port progress: 59%
+# Estimated client port progress: 62%
 
-Engineering estimate, not verified 1:1 behavior. Pass 9 restores the Raft Pirates title, original normal HUD elements, footprint and placement previews, and introduces an opt-in live battle session using synchronized paired dice. Permanent live-combat outcomes, original full event bindings and Studio verification remain incomplete.
+Implementation estimate, not verified runtime parity. Pass 10 adds live battle round settlement through PlayerState, persistent damage and idempotent victory rewards. Two-profile crash recovery and actual Studio persistence are not verified.

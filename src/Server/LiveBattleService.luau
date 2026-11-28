@@ -1,3 +1,4 @@
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -10,6 +11,8 @@ local LiveBattleService = {}
 local INVITE_SECONDS = 30
 local MATCH_SECONDS = 300
 local PLAYBACK_SECONDS = 2.5
+local WIN_REWARD = 25
+local REWARD_COOLDOWN = 60
 
 local invitations = {}
 local sessions = {}
@@ -101,6 +104,7 @@ local function startMatch(invitation)
         PlayerDataService.getProfile(defender)
     )
     local session = {
+        id = HttpService:GenerateGUID(false),
         players = { attacker, defender },
         match = match,
         expiresAt = os.clock() + MATCH_SECONDS,
@@ -126,6 +130,43 @@ end
 
 local function success()
     return { success = true }
+end
+
+local function settleRound(session)
+    local pending = session.pendingRound
+    if not pending then return true end
+
+    local match = session.match
+    for side, player in session.players do
+        if not pending.committed[side] then
+            local ok, gold = PlayerDataService.commitBattleRound(
+                player, session.id, pending.round, pending.changes[side], pending.rewards[side]
+            )
+            if ok then
+                pending.committed[side] = true
+                pending.gold[side] = gold
+            end
+        end
+    end
+
+    if not pending.committed[1] or not pending.committed[2] then return false end
+
+    session.pendingRound = nil
+    session.nextRollAt = os.clock() + PLAYBACK_SECONDS
+    session.expiresAt = os.clock() + MATCH_SECONDS
+    send(session.players[1], "gs_battle_attack", { sync_counter = pending.sync, results = pending.results })
+    send(session.players[2], "gs_battle_defend", { sync_counter = pending.sync, results = pending.results })
+
+    if match.phase == "over" then
+        for side, player in session.players do
+            send(player, "gs_battle_over", {
+                winner = match.winner == side,
+                draw = match.winner == 0,
+                gold_reward = pending.gold[side] or 0,
+            })
+        end
+    end
+    return true
 end
 
 local function process(player, command, parameters)
@@ -175,6 +216,10 @@ local function process(player, command, parameters)
     if not session then
         return fail("No active battle")
     end
+    if session.pendingRound then
+        if not settleRound(session) then return fail("Battle result is being saved") end
+        return fail("Battle result synchronized; try again")
+    end
     if os.clock() > session.expiresAt then
         closeSession(session, "gs_battle_retreat")
         return success()
@@ -191,8 +236,8 @@ local function process(player, command, parameters)
         if match.phase ~= "over" or os.clock() < session.nextRollAt then
             return fail("Battle still in progress")
         end
-        -- Live outcomes stay in the session until original persistence and
-        -- plunder rules are recovered. Do not invent permanent profile writes.
+        -- The final round already granted plunder through PlayerState. This
+        -- acknowledgement only closes the results screen.
         sessions[player] = nil
         PlayerDataService.setBattleLocked(player, false)
         send(player, command)
@@ -250,18 +295,27 @@ local function process(player, command, parameters)
         end
 
         if results then
-            session.nextRollAt = os.clock() + PLAYBACK_SECONDS
-            send(session.players[1], "gs_battle_attack", { sync_counter = sync, results = results })
-            send(session.players[2], "gs_battle_defend", { sync_counter = sync, results = results })
-
-            if match.phase == "over" then
-                for playerSide, participant in session.players do
-                    send(
-                        participant,
-                        "gs_battle_over",
-                        { winner = match.winner == playerSide, draw = match.winner == 0 }
-                    )
+            local rewards = {0, 0}
+            if match.phase == "over" and match.winner ~= 0 then
+                local winnerProfile = PlayerDataService.getProfile(session.players[match.winner])
+                if winnerProfile and os.time() - (winnerProfile.last_live_reward_at or 0) >= REWARD_COOLDOWN then
+                    rewards[match.winner] = WIN_REWARD
                 end
+            end
+
+            session.pendingRound = {
+                round = match.sync,
+                sync = sync,
+                results = results,
+                changes = { LiveBattleRules.damageForSide(match, 1), LiveBattleRules.damageForSide(match, 2) },
+                rewards = rewards,
+                committed = {},
+                gold = {},
+            }
+
+            if not settleRound(session) then
+                -- Retain the exact server-generated result and retry, never reroll.
+                return fail("Battle result is being saved")
             end
         end
     else
@@ -326,7 +380,9 @@ function LiveBattleService.start()
                 end
             end
             for player, session in table.clone(sessions) do
-                if sessions[player] and now > session.expiresAt then
+                if sessions[player] == session and player == session.players[1] and session.pendingRound then
+                    settleRound(session)
+                elseif sessions[player] == session and not session.pendingRound and now > session.expiresAt then
                     closeSession(session, "gs_battle_retreat")
                 end
             end
@@ -341,6 +397,9 @@ function LiveBattleService.removePlayer(player)
     end
     local session = sessions[player]
     if session then
+        if session.pendingRound and not settleRound(session) then
+            warn("Live battle round partially committed during disconnect", session.id)
+        end
         closeSession(session, "gs_battle_retreat")
     end
     busy[player] = nil

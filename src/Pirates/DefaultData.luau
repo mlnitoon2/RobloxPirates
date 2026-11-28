@@ -8,6 +8,8 @@ end
 return {
     Pirates = {
         revision = 0,
+        battle_receipt = { match_id = "", round = 0, gold = 0 },
+        last_live_reward_at = 0,
         display_name = "",
         rafts = {
             {

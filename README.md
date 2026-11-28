@@ -1,8 +1,8 @@
 # Raft Pirates — Roblox port
 
-![Estimated client progress](https://img.shields.io/badge/Client_port-59%25-orange)
+![Estimated client progress](https://img.shields.io/badge/Client_port-62%25-orange)
 
-**Estimated client port progress: 59%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
+**Estimated client port progress: 62%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
 
 Raft Pirates, reconstructed for Roblox using HydraLuau. The repository remains named RobloxPirates. In-game branding retains the original Raft Pirates title. This is an in-development Roblox client and server, not a finished game.
 
@@ -39,9 +39,13 @@ Connect the plugin and press Play. HydraLuau is vendored at a recorded commit so
 
 Pass 5 replaces preview build objects and prices with the imported private-server catalogue. Server-backed construction, purchases, world state and tutorial progression are partially implemented. Snapshot battles are now available; live two-player combat, full progression and dynamic menus remain incomplete. Shop and inventory use PlayerState-backed data when the static pack is installed. Static menu data is included but not a verified recreation. PlayerState is required for persistence; the original combat backend and complete SmartBlox responses remain unfinished.
 
+## Pass 10
+
+Live combat damage now updates each participant's original persistent raft IDs after every resolved round. The server retries the same round using a profile receipt to prevent duplicate rewards. A victory grants 25 gold (matching the existing snapshot reward) with a 60-second persistent reward cooldown. Plunder acknowledges the already-granted reward. Two independent PlayerState profiles cannot be committed atomically; a crash or profile unload during a partially committed round can leave asymmetric results. Studio persistence tests remain necessary.
+
 ## Pass 9
 
-Restored original Raft Pirates title and branding. Normal HUD elements are mounted from the original XML when the full generated data and asset IDs are installed; safety, quest indicators, tutorial arrow and native menu actions are wired to PlayerState. Added blueprint footprint artwork and collision-aware construction placement preview. Menu dispatch is now cached and indexed through Hydra. Opt-in same-server live challenges now use synchronized two-player sessions, server-generated paired dice and original command names. This is a provisional adaptation of the snapshot damage rules, not recovered original live-combat logic; live damage and rewards are not persisted. Exact original HUD modes still require reconstruction and testing.
+Restored original Raft Pirates title and branding. Normal HUD elements are mounted from the original XML when the full generated data and asset IDs are installed; safety, quest indicators, tutorial arrow and native menu actions are wired to PlayerState. Added blueprint footprint artwork and collision-aware construction placement preview. Menu dispatch is now cached and indexed through Hydra. Opt-in same-server live challenges now use synchronized two-player sessions, server-generated paired dice and original command names. This is a provisional adaptation of the snapshot damage rules, not recovered original live-combat logic; live damage and rewards are persisted through PlayerState as of Pass 10. Exact original HUD modes still require reconstruction and testing.
 
 ## Pass 8
 
