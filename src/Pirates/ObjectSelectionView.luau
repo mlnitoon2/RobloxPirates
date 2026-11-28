@@ -37,12 +37,14 @@ function ObjectSelectionView.open(parent, resources, raft, componentId, onAction
     title.TextSize = 18
     Widgets.text(panel, "BP", string.format("BP: %d / %d", points, maximum), 0, 32, 370, 24, 290)
 
+    local context
     local closed = false
     local function close()
         if closed then
             return
         end
         closed = true
+        if context then context:destroy() end
         frame:Destroy()
         onClose()
     end
@@ -64,6 +66,85 @@ function ObjectSelectionView.open(parent, resources, raft, componentId, onAction
         table.insert(entries, { name = "Remove", command = "gs_build_remove" })
     end
     local confirming = false
+    local function perform(entry)
+        if closed then return end
+        if entry.command=="gs_build_remove" and not confirming then
+            confirming=true
+            return false
+        end
+        close()
+        onAction(entry.command,raft.id,componentId,component)
+        return true
+    end
+
+    local templates=resources.data.templates or {}
+    local originalActions={
+        ["gs_build_remove"]="destroy",["gs_build_repair"]="repair",
+        ["move"]="move",["gs_use_clock"]="fast_clock",["gs_build_complete"]="build",
+    }
+    -- Only mount the original template when every selected action has a native
+    -- equivalent. Flip still uses the existing fallback until its UI is recovered.
+    local nativeEntries={}
+    for _,entry in entries do
+        if originalActions[entry.command] then table.insert(nativeEntries,entry) end
+    end
+    if #nativeEntries>0 and templates.ObjectSelectPopup and templates.ObjectActionButton
+        and resources:image("gfx/menu/rp_menu.png")~="" then
+        local bus=Hydra.MessageBus.new()
+        local bindings={zOffset=280,bus=bus,environment={game={
+            engineReceiver=function() return bus end,
+            MsgSpecificMaterialAvailAmountRequest=function() return {name="rp::MsgSpecificMaterialAvailAmountRequest"} end,
+        }}}
+        for index,entry in nativeEntries do
+            bindings["Selection/Button"..index.."/Button"]=function()
+                if perform(entry)==false then title.Text="Tap remove again to confirm" end
+            end
+        end
+        local definition={children={{tag="template",attrs={type="ObjectSelectPopup",name="Selection"},children={}}}}
+        local ok,mounted=pcall(Hydra.MenuRedux.mount,frame,resources,definition,bindings,640,400)
+        if ok then
+            context=mounted
+            local usable=true
+            for index=1,6 do
+                local path="Selection/Button"..index
+                local button=context:GetElement(path)
+                local touch=context:GetComponent(path.."/Button","Touch")
+                local sprite=context:GetComponent(path.."/Button","UpSprite")
+                if not button or not touch or not sprite then usable=false;break end
+                if nativeEntries[index] then
+                    button("action"):SetString(originalActions[nativeEntries[index].command])
+                    context:dispatch(path,"enableMe")
+                    touch("enabled"):SetInt(1)
+                    if sprite("width"):GetInt()<=0 then usable=false;break end
+                else
+                    context:dispatch(path,"disableMe")
+                    touch("enabled"):SetInt(0)
+                end
+            end
+            if usable then
+                context:dispatch("Selection/Bg","enableMe")
+                context:dispatch("Selection/Gears","disableMe")
+                context:solve()
+                -- Keep the actual BP visible in a compact caption outside the
+                -- native action bar and retain a separate flip control.
+                panel.Visible=false
+                local caption=Widgets.text(frame,"SelectedObject",string.format("%s • %d/%d BP",definition and definition.name or "Raft",points,maximum),80,205,480,35,590)
+                title=caption
+                for _,entry in entries do
+                    if entry.command=="flip" then
+                        local flip=Widgets.button(frame,"Flip","Flip",10,348,100,42,function() perform(entry) end)
+                        flip.ZIndex=590
+                    end
+                end
+                local dismiss=Widgets.button(frame,"Close","Back",530,348,100,42,close)
+                dismiss.ZIndex=590
+                return {close=close}
+            end
+            context:destroy()
+            context=nil
+        end
+    end
+
     for index, entry in entries do
         local x = 8 + (index - 1) % 3 * 118
         local y = 61 + math.floor((index - 1) / 3) * 39

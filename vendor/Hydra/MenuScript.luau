@@ -179,12 +179,38 @@ local function parse(lines)
     return nodes
 end
 
-function MenuScript.run(source, environment)
+function MenuScript.run(source, environment, globals)
+    local locals = {}
+    local declared = {}
+    local scope = setmetatable({}, {
+        __index = function(_, name)
+            if declared[name] then
+                return locals[name]
+            end
+            local value = environment[name]
+            if value ~= nil then
+                return value
+            end
+            return globals and globals[name]
+        end,
+    })
+    local function assign(name, value, isLocal)
+        if isLocal then
+            declared[name] = true
+        end
+        if declared[name] then
+            locals[name] = value
+        elseif globals and environment[name] == nil then
+            globals[name] = value
+        else
+            environment[name] = value
+        end
+    end
     local unsupported = {}
     local steps = 0
 
     local function evaluate(expression)
-        local value, err = Expression.evaluate(expression, environment)
+        local value, err = Expression.evaluate(expression, scope)
         if err then
             table.insert(unsupported, expression)
         end
@@ -223,19 +249,20 @@ function MenuScript.run(source, environment)
                 end
                 local iterations = math.max(0, math.floor((last - first) / step) + 1)
                 assert(iterations <= MAX_LOOP_ITERATIONS, "Menu loop limit")
-                local previous = environment[node.variable]
+                local wasDeclared, previous = declared[node.variable], locals[node.variable]
+                declared[node.variable] = true
                 for value = first, last, step do
-                    environment[node.variable] = value
+                    locals[node.variable] = value
                     local control = execute(node.body)
                     if control == "return" then
-                        environment[node.variable] = previous
+                        declared[node.variable], locals[node.variable] = wasDeclared, previous
                         return control
                     end
                     if control == "break" then
                         break
                     end
                 end
-                environment[node.variable] = previous
+                declared[node.variable], locals[node.variable] = wasDeclared, previous
             elseif node.kind == "unsupported" then
                 table.insert(unsupported, node.line)
             else
@@ -248,6 +275,14 @@ function MenuScript.run(source, environment)
                 end
 
                 local name, expression = line:match("^local%s+([%a_][%w_]*)%s*=%s*(.+)$")
+                local isLocal = name ~= nil
+                if not name then
+                    local declaration = line:match("^local%s+([%a_][%w_]*)%s*$")
+                    if declaration then
+                        assign(declaration, nil, true)
+                        continue
+                    end
+                end
                 if not name then
                     name, expression = line:match("^([%a_][%w_]*)%s*=%s*([^=].*)$")
                 end
@@ -255,7 +290,7 @@ function MenuScript.run(source, environment)
                 if name then
                     local value, err = evaluate(expression)
                     if not err then
-                        environment[name] = value
+                        assign(name, value, isLocal)
                     end
                 else
                     evaluate(line)

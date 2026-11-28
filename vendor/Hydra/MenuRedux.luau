@@ -157,6 +157,7 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
         subscriptions = {},
     }
     local pending = {}
+    local scriptGlobals = {}
     context.bus = actions.bus or MessageBus.new()
     local localization = Localization.new((resources.data.localization or {}).en)
     local soundEngine = require(script.Parent.SoundEngine).new(resources)
@@ -1026,7 +1027,7 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
         if not entry.source then
             entry.source = substitute(e.text or "", entry.variables or {})
         end
-        local unsupported = MenuScript.run(entry.source, env)
+        local unsupported = MenuScript.run(entry.source, env, scriptGlobals)
         if #unsupported > 0 then
             context.unsupported = context.unsupported or {}
             context.unsupported[entry.key .. ":" .. e.attrs.name] = unsupported

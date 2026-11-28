@@ -27,4 +27,24 @@ function Picking.intersect(a, b)
     return { x, y, right, bottom }
 end
 
+-- Rows are packed into hexadecimal bytes, least significant bit first.
+-- A missing mask retains the rectangle-only behavior for unconverted art.
+
+function Picking.alphaAt(mask, x, y)
+    if not mask then
+        return true
+    end
+    x, y = math.floor(x), math.floor(y)
+    if x < 0 or y < 0 or x >= mask.width or y >= mask.height then
+        return false
+    end
+    local row = mask.rows[y + 1]
+    if not row then
+        return false
+    end
+    local index = math.floor(x / 8) * 2 + 1
+    local byte = tonumber(row:sub(index, index + 1), 16)
+    return byte ~= nil and bit32.band(byte, bit32.lshift(1, x % 8)) ~= 0
+end
+
 return Picking

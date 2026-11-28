@@ -184,3 +184,7 @@ stylua --syntax Luau src/Pirates src/client.client.luau src/server.server.luau t
 ```
 
 GitHub Actions compiles Luau, runs pure logic tests and attempts a Rojo build. The workflow is not a substitute for real Studio integration testing.
+
+## Pass 13 resource pack
+
+Extract `RobloxPirates-pass13-generated.zip` into the repository root, replacing `src/Generated` files. It includes the original converted menus/templates and 154 alpha masks covering 203 image paths. To regenerate masks from your staged media: `py -m pip install Pillow` then `py tools/alpha_masks.py src/upload-files.json staging src/Generated`. The media asset ID upload step remains required; no developer products were added.

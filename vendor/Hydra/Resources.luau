@@ -107,6 +107,19 @@ function Resources:raw(path, crop)
     return result
 end
 
+function Resources:alphaMask(path)
+    if type(path) ~= "string" then
+        return nil
+    end
+    local masks = self.data.alphaMasks
+    if not masks then
+        return nil
+    end
+    path = normalize(path)
+    return masks[path]
+        or masks[path:match("%.pvr$") and path:gsub("%.pvr$", ".png") or path:gsub("%.png$", ".pvr")]
+end
+
 function Resources:menu(path)
     if type(path) ~= "string" then
         return nil

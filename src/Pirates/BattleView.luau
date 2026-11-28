@@ -46,6 +46,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
     local frame = Widgets.frame(parent, "Battle", 0, 0, 640, 400, Color3.fromRGB(36, 133, 168), 200)
     local battleMenus = BattleMenus.new(frame, resources, b)
     local triedResult = false
+    local triedSwapSync
     local triedPositioning = false
     local lastPlacementState
     local title = Widgets.text(frame, "Heading", "", 0, 5, 640, 34, 240)
@@ -306,6 +307,17 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             battleMenus:hidePositioning()
             triedPositioning = false
             lastPlacementState = nil
+        end
+        if b.phase == "Fighting" and b.swap and b.needReady and b.animationRemaining <= 0 and not b.pendingSwap then
+            if triedSwapSync~=b.sync then
+                triedSwapSync=b.sync
+                if battleMenus:showSwap() then controls.Visible=false end
+            end
+        elseif battleMenus.swap then
+            battleMenus:hideSwap()
+            controls.Visible=true
+        elseif b.phase=="Fighting" then
+            controls.Visible=true
         end
         if b.phase == "Over" and b.animationRemaining <= 0 and not triedResult then
             triedResult = true

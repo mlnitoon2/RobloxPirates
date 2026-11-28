@@ -14,6 +14,7 @@ end
 
 function Sprite:setCell(cell)
     self.cell = cell
+    self.alphaMask = cell and self.resources:alphaMask(cell.image)
     local gui = self.gui
     if not cell or cell.w <= 0 or cell.h <= 0 then
         gui.Visible = false
@@ -34,6 +35,7 @@ end
 
 function Sprite:pose(x, y, sx, sy, rotation, opacity, z, color)
     local c = self.cell
+    self.flipX, self.flipY = sx < 0, sy < 0
     if not c or c.w <= 0 or c.h <= 0 then
         return
     end
@@ -71,15 +73,15 @@ function Sprite:containsPoint(point)
     if not cell or not self.matrix or not self.gui.Visible or self.gui.ImageTransparency >= 1 then
         return false
     end
-    return Picking.contains(
-        self.matrix,
-        point.X,
-        point.Y,
-        cell.ox or 0,
-        cell.oy or 0,
-        cell.w,
-        cell.h
-    )
+    local u, v = Picking.localPoint(self.matrix, point.X, point.Y)
+    if u == nil then
+        return false
+    end
+    u, v = u - (cell.ox or 0), v - (cell.oy or 0)
+    if u < 0 or v < 0 or u >= cell.w or v >= cell.h then
+        return false
+    end
+    return Picking.alphaAt(self.alphaMask, (cell.x or 0) + u, (cell.y or 0) + v)
 end
 
 -- Screen-space picking respects ancestor visibility and axis-aligned clips.
@@ -121,7 +123,23 @@ function Sprite:hitTest(screenPoint)
     local angle = math.rad(gui.AbsoluteRotation)
     local x = delta.X * math.cos(angle) + delta.Y * math.sin(angle)
     local y = -delta.X * math.sin(angle) + delta.Y * math.cos(angle)
-    return math.abs(x) < half.X and math.abs(y) < half.Y
+    if math.abs(x) >= half.X or math.abs(y) >= half.Y then
+        return false
+    end
+    local cell = self.cell
+    if not cell then
+        return false
+    end
+    local u, v =
+        math.floor((x + half.X) / gui.AbsoluteSize.X * cell.w),
+        math.floor((y + half.Y) / gui.AbsoluteSize.Y * cell.h)
+    if self.flipX then
+        u = cell.w - 1 - u
+    end
+    if self.flipY then
+        v = cell.h - 1 - v
+    end
+    return Picking.alphaAt(self.alphaMask, (cell.x or 0) + u, (cell.y or 0) + v)
 end
 
 function Sprite:destroy()
