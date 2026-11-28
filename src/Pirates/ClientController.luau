@@ -264,26 +264,20 @@ function ClientController.start(ownerScript: LocalScript)
             end
             local ok
             if buildMode == "Build" then
-                ok = request(
-                    "gs_build_add",
-                    {
-                        parent_id = raft and raft.id or 0,
-                        object_id = selectedDefinition.id,
-                        pos_x = pos.X,
-                        pos_y = pos.Y,
-                    }
-                )
+                ok = request("gs_build_add", {
+                    parent_id = raft and raft.id or 0,
+                    object_id = selectedDefinition.id,
+                    pos_x = pos.X,
+                    pos_y = pos.Y,
+                })
             elseif selectedComponent and raft then
-                ok = request(
-                    "gs_build_update",
-                    {
-                        parent_id = selectedComponent.parent,
-                        object_id = selectedComponent.id,
-                        new_parent_id = raft.id,
-                        pos_x = pos.X,
-                        pos_y = pos.Y,
-                    }
-                )
+                ok = request("gs_build_update", {
+                    parent_id = selectedComponent.parent,
+                    object_id = selectedComponent.id,
+                    new_parent_id = raft.id,
+                    pos_x = pos.X,
+                    pos_y = pos.Y,
+                })
             end
             if ok then
                 buildMode = "Select"
