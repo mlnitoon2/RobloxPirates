@@ -81,6 +81,7 @@ function AEAnim:seek(t, dt)
     local textSeen = {}
     self.pickLayers = {}
     for i, source in ipairs(frame) do
+        local priority = self.z + (self.zSpan and math.floor((i-1)*math.max(1,self.zSpan)/math.max(1,#frame)) or i)
         local d = table.clone(source)
         local m = Pose.multiply(outer, { d.a, d.b, d.c, d.d, d.tx, d.ty })
         d.a, d.b, d.c, d.d, d.tx, d.ty = table.unpack(m)
@@ -114,7 +115,7 @@ function AEAnim:seek(t, dt)
             label.TextScaled = true
             label.TextColor3 = override.color or Color3.new(1, 1, 1)
             label.TextTransparency = 1 - math.clamp(d.opacity / 100 * self.alpha, 0, 1)
-            label.ZIndex = self.z + i
+            label.ZIndex = priority
             label.Visible = self.visible
             textSeen[i] = true
             continue
@@ -145,7 +146,7 @@ function AEAnim:seek(t, dt)
                 sy,
                 angle,
                 self.visible and d.opacity / 100 * self.alpha or 0,
-                self.z + i,
+                priority,
                 Color3.new(
                     (d.r or 255) / 255 * self.tint.R,
                     (d.g or 255) / 255 * self.tint.G,

@@ -96,8 +96,9 @@ function FleetView:draw(ocean, grid, placing)
         end
         return a.depth < b.depth
     end)
+    local span = math.max(1, math.floor(116 / math.max(1, #depths)))
     for index, p in depths do
-        componentDepths[p.raft][p.id] = math.floor(4 * (index - 1) / math.max(1, #depths - 1))
+        componentDepths[p.raft][p.id] = math.min(115, (index-1)*span)
     end
     for index, r in ordered do
         local id = r.id
@@ -108,6 +109,7 @@ function FleetView:draw(ocean, grid, placing)
         end
         renderer.basePriority = 5 + math.floor(24 * (index - 1) / math.max(1, #ordered - 1))
         renderer.componentDepth = componentDepths[r.id]
+        renderer.componentSpan = span
         renderer.showGrid = grid
         renderer.hideComponents = placing == true
         local artwork, covered = renderer:draw(r, ocean)

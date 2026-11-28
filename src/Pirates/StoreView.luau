@@ -2,7 +2,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Hydra = require(ReplicatedStorage.Hydra)
 local Widgets = require(script.Parent.Widgets)
-local SettingsView = require(script.Parent.SettingsView)
 
 local StoreView = {}
 
@@ -280,7 +279,6 @@ function StoreView.open(
     local audio = Hydra.SoundEngine.new(resources)
     local profileConnection
     local show
-    local options
     local refreshDetails
 
     local function close()
@@ -289,10 +287,6 @@ function StoreView.open(
         end
 
         closed = true
-        if options then
-            options.close()
-            options = nil
-        end
         if profileConnection then
             profileConnection:Disconnect()
         end
@@ -881,7 +875,7 @@ function StoreView.open(
             end
         end
         local tabButton = Widgets.button(tabFrame, tab.name, "", 0, 0, w, 60, function()
-            if busy or options then
+            if busy then
                 return
             end
             show(tab.name, false)

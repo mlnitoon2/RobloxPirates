@@ -11,6 +11,7 @@ local weaponSounds = {
     [6] = "robot_slash.wav",
     [7] = "explosion_02.wav",
     [8] = "buckshot_billy_musket_fire_01.wav",
+    [9] = "gunwall_cannon_03.wav",
     [10] = "mcdagger_knife_motion_01.wav",
     [11] = "Sound174_chainshot.wav",
     [17] = "Sound412_holly.wav",

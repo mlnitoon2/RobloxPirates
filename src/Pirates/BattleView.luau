@@ -101,6 +101,9 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
     local b = gameClient.battle
     local sfx = Hydra.SoundEngine.new(resources)
     local lastAudioPhase, lastAudioSequence = nil, 0
+    local ROLL_SECONDS = 5 / 3
+    local PLAYBACK_SECONDS = 2.5
+    local revealRemaining = PLAYBACK_SECONDS - ROLL_SECONDS
     local function diceLimit()
         local cap = b.attacker and NativeTuning.BATTLE_MAX_ATTACK_DICE
             or NativeTuning.BATTLE_MAX_DEFEND_DICE
@@ -590,7 +593,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             lastAudioSequence = b.resultSequence
             sfx:play("audio/sfx/dice_roll.wav", false, 1)
             local sequence = b.resultSequence
-            task.delay(1.1, function()
+            task.delay(ROLL_SECONDS, function()
                 if not closed and b.resultSequence == sequence then
                     sfx:play("audio/sfx/dice_bell_temp.wav")
                 end
@@ -751,7 +754,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             .. ":"
             .. b.phase
             .. tostring(selecting)
-        if sceneKey ~= lastSceneKey then
+        if sceneKey ~= lastSceneKey and b.animationRemaining <= 0 then
             lastSceneKey = sceneKey
             if b.phase == "Positioning" and b.animationRemaining <= 0 then
                 ownScene.root.Visible = false
@@ -761,25 +764,21 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                 enemyScene:show(enemy, enemyId)
             end
         end
-        if b.resultSequence > lastResultSequence and b.animationRemaining <= 1.25 then
+        if b.resultSequence > lastResultSequence and b.animationRemaining <= revealRemaining then
             lastResultSequence = b.resultSequence
             ownScene:showDamage(b.ownDamage)
             enemyScene:showDamage(b.enemyDamage)
             local row = b.rolls[1] or {}
-            if gameClient.liveBattle then
-                ownScene:fire(
-                    b.resultAttacker and row.attack_component_id or row.defend_component_id
-                )
-                enemyScene:fire(
-                    b.resultAttacker and row.defend_component_id or row.attack_component_id
-                )
-            else
-                ownScene:fire()
-                enemyScene:fire()
+            local attackerHit, defenderHit = false, false
+            for _, die in b.rolls do
+                attackerHit = attackerHit or die.attack_roll > die.defense_roll
+                defenderHit = defenderHit or die.defense_roll > die.attack_roll
             end
-            if #b.rolls > 0 then
-                sfx:play("audio/sfx/explosion_02.wav", false, 0.7)
-            end
+            local ownHit = (b.resultAttacker and attackerHit) or (not b.resultAttacker and defenderHit)
+            local enemyHit = (b.resultAttacker and defenderHit) or (not b.resultAttacker and attackerHit)
+            if ownHit then ownScene:fire(b.resultAttacker and row.attack_component_id or row.defend_component_id) end
+            if enemyHit then enemyScene:fire(b.resultAttacker and row.defend_component_id or row.attack_component_id) end
+            if ownHit or enemyHit then sfx:play("audio/sfx/explosion_02.wav", false, 0.7) end
         end
         if not autoTask and not intro then
             local maximum = diceLimit()
@@ -811,13 +810,13 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             end
             return
         end
-        local elapsed = 2.5 - b.animationRemaining
+        local elapsed = PLAYBACK_SECONDS - b.animationRemaining
         for i, row in ipairs(b.rolls) do
             for side = 0, 1 do
                 local attack = side == 0
                 local own = attack == b.resultAttacker
                 local value = attack and row.attack_roll or row.defense_roll
-                local win = elapsed >= 1.25
+                local win = elapsed >= ROLL_SECONDS
                     and (
                         attack and row.attack_roll > row.defense_roll
                         or (not attack and row.defense_roll > row.attack_roll)
@@ -864,12 +863,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                 local visible = false
                 if a.anim then
                     a.anim:seek(
-                        math.clamp(
-                            (win and (elapsed - 1.25) / 1.25 or math.min(1, elapsed / 1.25))
-                                * a.anim.comp.duration,
-                            0,
-                            a.anim.comp.duration
-                        )
+                        math.clamp(win and elapsed - ROLL_SECONDS or elapsed, 0, math.max(0,a.anim.comp.duration-0.0001))
                     )
                     for _, sprite in ipairs(a.anim.sprites) do
                         if sprite.gui.Visible then
@@ -879,7 +873,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                     end
                 end
                 a.label.Text = tostring(
-                    elapsed < 1.25 and (math.floor(elapsed * 16 + i + side) % 6 + 1) or value
+                    elapsed < ROLL_SECONDS and (math.floor(elapsed * 16 + i + side) % 6 + 1) or value
                 )
                 a.label.Visible = not visible
             end

@@ -144,8 +144,8 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
             if comp then
                 self.ghost = Hydra.AEAnim.new(self.parent, self.resources, comp, group)
                 self.ghost.hflip = definition.flipped == 1
-                local backAsset = asset:gsub("_front%.bin$", "_back.bin")
-                if backAsset ~= asset then
+                local backAsset = NativeGeometry.backAnimationPath(asset)
+                if backAsset then
                     local bg = self.resources.data.animations[backAsset]
                     if bg and bg.idle then
                         self.backGhost = Hydra.AEAnim.new(self.parent, self.resources, bg.idle, bg)

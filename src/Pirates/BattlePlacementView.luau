@@ -75,10 +75,7 @@ function BattlePlacementView.new(parent, resources, onMove, onPick)
                     local d = pos - c.point
                     if
                         math.abs(d.X) / (self.step / 2) + math.abs(d.Y) / (self.step / 4) <= 1
-                        and c.state == 0
-                        and c.bp > 0
-                        and c.type ~= 1
-                        and c.type ~= 41
+                        and c.fighter
                     then
                         self.onPick(c.side, c.id)
                         break
@@ -112,9 +109,12 @@ function BattlePlacementView:show(own, enemy, x, y, selectedOwn, selectedEnemy)
             local cx, cy =
                 (raft.x or 0) + (side == 1 and x or 0), (raft.y or 0) + (side == 1 and y or 0)
             local bp = raft.bp
+            local armed = false
             for _, p in raft.components do
                 if p.state == 0 then
                     bp += p.bp
+                    local id = p.type
+                    if p.bp > 0 and (id == 2 or id == 4 or (id >= 6 and id <= 38 and id ~= 13 and id ~= 14)) then armed = true end
                 end
             end
             table.insert(cells, {
@@ -125,6 +125,7 @@ function BattlePlacementView:show(own, enemy, x, y, selectedOwn, selectedEnemy)
                 state = raft.state,
                 bp = bp,
                 type = raft.type,
+                fighter = armed and raft.state == 0 and raft.bp > 0 and raft.type ~= 1 and raft.type ~= 41,
             })
             local u, v = (cx - cy) / 2, (cx + cy) / 4
             minU = math.min(minU, u)
@@ -188,14 +189,14 @@ function BattlePlacementView:show(own, enemy, x, y, selectedOwn, selectedEnemy)
         local label = Widgets.text(
             self.art,
             "BP" .. c.id,
-            tostring(c.bp),
+            c.fighter and tostring(c.bp) or ((c.type == 1 or c.type == 41) and "Core" or "No fighters"),
             x0 - step / 2,
             y0 - 10,
             step,
             20,
             286
         )
-        label.TextColor3 = Color3.new(1, 1, 1)
+        label.TextColor3 = c.fighter and Color3.new(1,1,1) or Color3.fromRGB(255,175,110)
         label.TextStrokeTransparency = 0.05
         label.TextSize = math.clamp(step * 0.17, 9, 16)
         if
