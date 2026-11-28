@@ -350,44 +350,71 @@ function Rules.apply(data, c, cmd, p, now)
             data.loaded_dice = p.type == "loaded_dice"
             return success()
         elseif p.type == "fill_fighters" then
-            local large,small={},{}
-            for id=2,38 do
-                local def,f=c.objects[id],c.footprints[id]
-                if id~=3 and id~=5 and id~=13 and id~=14 and def and f and f.kind==1 then
-                    if #f.cells>1 then table.insert(large,id)
-                    elseif #f.cells==1 and f.cells[1][1]==0 and f.cells[1][2]==0 then table.insert(small,id) end
+            local large, small = {}, {}
+            for id = 2, 38 do
+                local def, f = c.objects[id], c.footprints[id]
+                if id ~= 3 and id ~= 5 and id ~= 13 and id ~= 14 and def and f and f.kind == 1 then
+                    if #f.cells > 1 then
+                        table.insert(large, id)
+                    elseif #f.cells == 1 and f.cells[1][1] == 0 and f.cells[1][2] == 0 then
+                        table.insert(small, id)
+                    end
                 end
             end
-            if #small==0 then return fail("No fighters available") end
-            local added=0
-            local function place(raft,id,x,y,flip)
-                if data.next_object_id>=MAX_BALANCE or not canPlace(c,raft,id,x,y,flip) then return false end
-                table.insert(raft.components,{user_raft_component_id=data.next_object_id,component_id=id,pos_x=x,pos_y=y,current_bp=c.objects[id].battle_points,state=0,flipped=flip and 1 or 0,finish_at=0,time_remaining_secs=0})
-                data.next_object_id+=1
-                added+=1
+            if #small == 0 then
+                return fail("No fighters available")
+            end
+            local added = 0
+            local function place(raft, id, x, y, flip)
+                if data.next_object_id >= MAX_BALANCE or not canPlace(c, raft, id, x, y, flip) then
+                    return false
+                end
+                table.insert(
+                    raft.components,
+                    {
+                        user_raft_component_id = data.next_object_id,
+                        component_id = id,
+                        pos_x = x,
+                        pos_y = y,
+                        current_bp = c.objects[id].battle_points,
+                        state = 0,
+                        flipped = flip and 1 or 0,
+                        finish_at = 0,
+                        time_remaining_secs = 0,
+                    }
+                )
+                data.next_object_id += 1
+                added += 1
                 return true
             end
-            for _,raft in data.rafts do
-                if raft.state==0 and raft.raft_id~=1 and raft.raft_id~=41 then
+            for _, raft in data.rafts do
+                if raft.state == 0 and raft.raft_id ~= 1 and raft.raft_id ~= 41 then
                     -- Reserve some cells for large weapons, then fill all remaining
                     -- holes with single-cell fighters. Rotate variety per deck.
-                    local start=added
-                    for j=1,math.min(5,#large) do
-                        local id=large[(start+j-1)%#large+1]
-                        local placed=false
-                        for y=0,5 do
-                            for x=0,5 do
-                                if place(raft,id,x,y,false) or place(raft,id,x,y,true) then placed=true; break end
+                    local start = added
+                    for j = 1, math.min(5, #large) do
+                        local id = large[(start + j - 1) % #large + 1]
+                        local placed = false
+                        for y = 0, 5 do
+                            for x = 0, 5 do
+                                if place(raft, id, x, y, false) or place(raft, id, x, y, true) then
+                                    placed = true
+                                    break
+                                end
                             end
-                            if placed then break end
+                            if placed then
+                                break
+                            end
                         end
                     end
-                    for y=0,5 do for x=0,5 do
-                        place(raft,small[added%#small+1],x,y,false)
-                    end end
+                    for y = 0, 5 do
+                        for x = 0, 5 do
+                            place(raft, small[added % #small + 1], x, y, false)
+                        end
+                    end
                 end
             end
-            return success({added=added})
+            return success({ added = added })
         elseif p.type == "attack_me" then
             -- Local development damage test, never modifies another player's data.
             for _, raft in data.rafts do
@@ -858,19 +885,32 @@ function Rules.apply(data, c, cmd, p, now)
         end
         return success()
     elseif cmd == "gs_quest_claim" then
-        if not integer(p.quest_id,1,MAX_BALANCE) or data.quest_index<10 then return fail("Quest unavailable") end
-        data.quest_completed=data.quest_completed or {}
-        for _,q in c.quests do
-            if q.id==p.quest_id and q.quest_type_id and q.quest_type_id~=1 and q.visible~=false then
-                local key=tostring(q.id)
-                if data.quest_completed[key] then return fail("Already claimed") end
-                if ((data.quest_progress or {})[key] or 0)<(q.target or 1) then return fail("Quest not complete") end
-                for id,amount in q.rewards or {} do
-                    if balance(data,tonumber(id))>MAX_BALANCE-amount then return fail("Inventory full") end
+        if not integer(p.quest_id, 1, MAX_BALANCE) or data.quest_index < 10 then
+            return fail("Quest unavailable")
+        end
+        data.quest_completed = data.quest_completed or {}
+        for _, q in c.quests do
+            if
+                q.id == p.quest_id
+                and q.quest_type_id
+                and q.quest_type_id ~= 1
+                and q.visible ~= false
+            then
+                local key = tostring(q.id)
+                if data.quest_completed[key] then
+                    return fail("Already claimed")
                 end
-                rewardQuest(data,q)
-                data.quest_completed[key]=true
-                return success({materials=q.rewards or {}})
+                if ((data.quest_progress or {})[key] or 0) < (q.target or 1) then
+                    return fail("Quest not complete")
+                end
+                for id, amount in q.rewards or {} do
+                    if balance(data, tonumber(id)) > MAX_BALANCE - amount then
+                        return fail("Inventory full")
+                    end
+                end
+                rewardQuest(data, q)
+                data.quest_completed[key] = true
+                return success({ materials = q.rewards or {} })
             end
         end
         return fail("Unknown quest")

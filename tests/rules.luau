@@ -227,15 +227,19 @@ c.quests = {
 }
 local oldGold = data.materials["4"]
 Rules.advanceQuest(data, c, "move_component")
-assert(data.quest_progress["1102"]==1 and not data.quest_completed["1102"])
-assert(data.materials["4"]==oldGold)
-assert(Rules.apply(data,c,"gs_quest_claim",{quest_id=1102},100))
+assert(data.quest_progress["1102"] == 1 and not data.quest_completed["1102"])
+assert(data.materials["4"] == oldGold)
+assert(Rules.apply(data, c, "gs_quest_claim", { quest_id = 1102 }, 100))
 Rules.advanceQuest(data, c, "move_component")
 Rules.advanceQuest(data, c, "move_component")
-assert(data.quest_progress["1101"]==2 and not data.quest_completed["1101"] and data.materials["4"]==oldGold+5)
-assert(Rules.apply(data,c,"gs_quest_claim",{quest_id=1101},100))
-assert(not Rules.apply(data,c,"gs_quest_claim",{quest_id=1101},100))
-assert(data.quest_completed["1101"] and data.materials["4"]==oldGold+25)
+assert(
+    data.quest_progress["1101"] == 2
+        and not data.quest_completed["1101"]
+        and data.materials["4"] == oldGold + 5
+)
+assert(Rules.apply(data, c, "gs_quest_claim", { quest_id = 1101 }, 100))
+assert(not Rules.apply(data, c, "gs_quest_claim", { quest_id = 1101 }, 100))
+assert(data.quest_completed["1101"] and data.materials["4"] == oldGold + 25)
 print("Concurrent quests and one-shot rewards passed")
 
 -- Purchase only the blueprint's actual missing materials with gold.
@@ -350,23 +354,30 @@ local ok, fill =
     Rules.apply(fillData, fillCatalogue, "admin_cheat", { type = "fill_fighters" }, 100)
 assert(
     ok
-        and fill.added < 36 and fill.added > 0
+        and fill.added < 36
+        and fill.added > 0
         and #fillData.rafts[1].components == fill.added
         and #fillData.rafts[2].components == 0
 )
-local cells,largeCount={},0
-for _,part in fillData.rafts[1].components do
-    local shape=fillCatalogue.footprints[part.component_id].cells
-    if #shape>1 then largeCount+=1 end
-    for _,p in shape do
-        local x=part.pos_x+(part.flipped==1 and p[2] or p[1]); local y=part.pos_y+(part.flipped==1 and p[1] or p[2])
-        local key=x..":"..y
-        assert(x>=0 and x<=5 and y>=0 and y<=5 and not cells[key]);cells[key]=true
+local cells, largeCount = {}, 0
+for _, part in fillData.rafts[1].components do
+    local shape = fillCatalogue.footprints[part.component_id].cells
+    if #shape > 1 then
+        largeCount += 1
+    end
+    for _, p in shape do
+        local x = part.pos_x + (part.flipped == 1 and p[2] or p[1])
+        local y = part.pos_y + (part.flipped == 1 and p[1] or p[2])
+        local key = x .. ":" .. y
+        assert(x >= 0 and x <= 5 and y >= 0 and y <= 5 and not cells[key])
+        cells[key] = true
     end
 end
-local occupied=0
-for _ in cells do occupied+=1 end
-assert(occupied==36 and largeCount>0)
+local occupied = 0
+for _ in cells do
+    occupied += 1
+end
+assert(occupied == 36 and largeCount > 0)
 local ok2, fill2 =
     Rules.apply(fillData, fillCatalogue, "admin_cheat", { type = "fill_fighters" }, 100)
 assert(ok2 and fill2.added == 0)

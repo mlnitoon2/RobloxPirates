@@ -110,14 +110,27 @@ local function openLog(parent, resources, profile, catalogue, onClose)
                 "+" .. amount .. " " .. (material and material.name or "material")
             )
         end
-        label(card, "Reward", table.concat(rewards, ", "), 75, 64, (q.quest_type_id~=1 and n >= (q.target or 1)) and 98 or 170, 20, 0.7)
-        if q.quest_type_id~=1 and q.quest_type_id~=nil and n >= (q.target or 1) then
-            local claim=Widgets.button(card,"Claim","Claim",176,58,72,30,function()
-                local ok,message=profile:request("gs_quest_claim",{quest_id=q.id})
-                if ok then card:Destroy() else warn("Quest claim:",message) end
+        label(
+            card,
+            "Reward",
+            table.concat(rewards, ", "),
+            75,
+            64,
+            (q.quest_type_id ~= 1 and n >= (q.target or 1)) and 98 or 170,
+            20,
+            0.7
+        )
+        if q.quest_type_id ~= 1 and q.quest_type_id ~= nil and n >= (q.target or 1) then
+            local claim = Widgets.button(card, "Claim", "Claim", 176, 58, 72, 30, function()
+                local ok, message = profile:request("gs_quest_claim", { quest_id = q.id })
+                if ok then
+                    card:Destroy()
+                else
+                    warn("Quest claim:", message)
+                end
             end)
-            claim.BackgroundColor3=Color3.fromRGB(67,133,44)
-            claim.ZIndex=340
+            claim.BackgroundColor3 = Color3.fromRGB(67, 133, 44)
+            claim.ZIndex = 340
         elseif q.quest_type_id == 1 and q.event == "read" then
             local read = Widgets.button(card, "Read", "Read", 180, 58, 68, 28, function()
                 local ok = profile:request("gs_quest_read", { quest_id = q.id })
