@@ -6,12 +6,12 @@ local Widgets = require(script.Parent.Widgets)
 
 -- Original APK sound paths. Explicit combat cues cover incomplete animation events.
 local weaponSounds = {
-    [2] = "Sound152_robot_grunt.wav",
+    [2] = "gunwall_cannon_04.wav",
     [4] = "pain_sprinkler_hiss_01.wav",
     [6] = "robot_slash.wav",
     [7] = "explosion_02.wav",
     [8] = "buckshot_billy_musket_fire_01.wav",
-    [9] = "gunwall_cannon_03.wav",
+    [9] = "blimeybb_back_firing_01.wav",
     [10] = "mcdagger_knife_motion_01.wav",
     [11] = "Sound174_chainshot.wav",
     [17] = "Sound412_holly.wav",

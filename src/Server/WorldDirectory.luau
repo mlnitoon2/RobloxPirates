@@ -6,6 +6,8 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Static = require(ReplicatedStorage.StaticData)
+local Rules = require(script.Parent.Rules)
+local catalogue = Rules.catalogue(Static)
 local World = {}
 local TTL = 50
 local localRows = {}
@@ -307,10 +309,7 @@ for _, d in Static.grid_objects do
 end
 
 local function botFleet(zone, tier, rng)
-    local count = tier == 1 and 1
-        or tier == 2 and math.min(3, zone + 1)
-        or tier == 3 and zone + 3
-        or zone * 2 + 5
+    local count = tier <= 2 and 1 or tier == 3 and math.min(3, zone + 1) or math.min(5, zone + 2)
     local fleet, used = {}, {}
     local nextId = 100
     for i = 1, count do
@@ -340,28 +339,15 @@ local function botFleet(zone, tier, rng)
             state = 0,
             components = {},
         }
-        local occupied = {}
-        local number = tier == 1 and 1 or tier == 2 and 2 or tier == 3 and 4 or 6
+        local number = tier == 1 and 1 or tier == 2 and 2 or tier == 3 and 3 or 4
         for j = 1, number do
-            local maxWeapon = math.min(38, 8 + zone * 6 + tier * 2)
+            local maxWeapon = math.min(38, 8 + (zone-1) * 4 + (tier-1)*3)
             local weapon = tier == 1 and rng:NextInteger(6, 8) or rng:NextInteger(6, maxWeapon)
             local def = definitions[weapon]
-            local placed = false
             if def then
                 for attempt = 1, 28 do
                     local px, py = rng:NextInteger(0, 5), rng:NextInteger(0, 5)
-                    local valid = true
-                    for _, cell in def.cells do
-                        local a, b = px + cell[1], py + cell[2]
-                        if a < 0 or a > 5 or b < 0 or b > 5 or occupied[a .. ":" .. b] then
-                            valid = false
-                            break
-                        end
-                    end
-                    if valid then
-                        for _, cell in def.cells do
-                            occupied[(px + cell[1]) .. ":" .. (py + cell[2])] = true
-                        end
+                    if Rules.canPlace(catalogue, raft, weapon, px, py, false) then
                         nextId += 1
                         table.insert(raft.components, {
                             user_raft_component_id = nextId,
@@ -372,11 +358,14 @@ local function botFleet(zone, tier, rng)
                             state = 0,
                             flipped = 0,
                         })
-                        placed = true
                         break
                     end
                 end
             end
+        end
+        if #raft.components == 0 then
+            nextId += 1
+            table.insert(raft.components, {user_raft_component_id=nextId, component_id=6,pos_x=2,pos_y=2,current_bp=definitions[6].bp,state=0,flipped=0})
         end
         table.insert(fleet, raft)
     end

@@ -168,6 +168,8 @@ local function canPlace(c, raft, id, x, y, flip, ignore)
     return true
 end
 
+Rules.canPlace = canPlace
+
 local function regen(world, now)
     if world.regen_at <= 0 or world.actions >= 100 then
         world.regen_at = now

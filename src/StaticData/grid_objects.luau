@@ -9,7 +9,7 @@ return {
     {
         object_id = 2,
         name = "boom_buddha",
-        data_string = "1;xml_bin/anim_boom_buddha_robot.bin 0 0 0,0;",
+        data_string = "1;xml_bin/anim_boom_buddha_robot.bin 0 0 0,0 0,1 0,2;",
         battle_points = 1000,
     },
     {
@@ -51,7 +51,7 @@ return {
     {
         object_id = 9,
         name = "bilge_rat_tat_tat",
-        data_string = "1;xml_bin/anim_bilge_rat_tat_tat.bin 0 0 0,0 0,1;",
+        data_string = "1;xml_bin/anim_bilge_rat_tat_tat.bin 0 0 0,0 1,0 0,1 1,1;",
         battle_points = 250,
     },
     {
@@ -135,7 +135,7 @@ return {
     {
         object_id = 23,
         name = "mow_the_man_down",
-        data_string = "1;xml_bin/anim_mow_the_man_down.bin 0 0 0,0 1,0 0,1 1,1;",
+        data_string = "1;xml_bin/anim_mow_the_man_down.bin 0 0 0,0 1,0 2,0 0,1 2,1 0,2 1,2 2,2;",
         battle_points = 650,
     },
     {

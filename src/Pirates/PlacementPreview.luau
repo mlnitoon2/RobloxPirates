@@ -1,5 +1,6 @@
 local Hydra = require(game:GetService("ReplicatedStorage").Hydra)
 local NativeGeometry = require(script.Parent.NativeGeometry)
+local WeaponArt = require(script.Parent.WeaponArt)
 local PlacementPreview = {}
 PlacementPreview.__index = PlacementPreview
 local GREEN = Color3.fromRGB(112, 239, 99)
@@ -29,6 +30,8 @@ function PlacementPreview:hide()
         self.backGhost:destroy()
         self.backGhost = nil
     end
+    WeaponArt.destroy(self.attachments)
+    self.attachments = nil
     self.ghostKey = nil
 end
 
@@ -131,6 +134,8 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
             self.backGhost:destroy()
             self.backGhost = nil
         end
+        WeaponArt.destroy(self.attachments)
+        self.attachments = nil
         self.ghostKey = key
         if asset:match("%.bin$") then
             local group = self.resources.data.animations[asset]
@@ -144,6 +149,7 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
             if comp then
                 self.ghost = Hydra.AEAnim.new(self.parent, self.resources, comp, group)
                 self.ghost.hflip = definition.flipped == 1
+                self.attachments = WeaponArt.create(self.parent,self.resources,definition.id)
                 local backAsset = NativeGeometry.backAnimationPath(asset)
                 if backAsset then
                     local bg = self.resources.data.animations[backAsset]
@@ -174,6 +180,7 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
                 )
             ghost.z = 130
             ghost:seek(0)
+            if self.attachments then WeaponArt.pose(self.attachments,ghost,ocean,center,definition.flipped == 1,true) end
             if self.backGhost then
                 local back = self.backGhost
                 back.scale = ghost.scale
