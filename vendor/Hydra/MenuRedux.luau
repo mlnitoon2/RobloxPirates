@@ -758,6 +758,8 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 label.ZIndex = (actions.zOffset or 0) + 160
                 label.Parent = frame
                 local bitmap
+                local textPosition = attr(child(c, "position"))
+                local textOrientation = attr(child(c, "orientation"))
                 local function redraw()
                     local font = (resources.data.fonts or {})[p.font or ""]
                     label.Text = localization:getText(tostring(p.text or ""))
@@ -765,8 +767,18 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                         tonumber(p.width) or textWidth,
                         tonumber(p.height) or textHeight
                     )
-                    label.TextWrapped = p.multiline == 1
-                    label.TextScaled = p.autoScale == 1
+                    local textW, textH = tonumber(p.width) or textWidth, tonumber(p.height) or textHeight
+                    local pa = anchor(textPosition.hAnchor, textPosition.vAnchor)
+                    local oa = anchor(textOrientation.hAnchor, textOrientation.vAnchor)
+                    local x = (w or textW) * pa.X - textW * oa.X + (tonumber(p.xOffset) or val(textOrientation.xOffset, width, height, 0))
+                    local y = (h or textH) * pa.Y - textH * oa.Y + (tonumber(p.yOffset) or val(textOrientation.yOffset, width, height, 0))
+                    label.Position = UDim2.fromOffset(x, y)
+                    local alpha = math.clamp(tonumber(p.alpha) or 1, 0, 1)
+                    label.TextTransparency = 1 - alpha
+                    label.TextSize = math.max(1, math.floor(20 * (tonumber(p.size) or 1)))
+                    label.TextWrapped = p.multiline == 1 or p.multiline == true
+                    label.TextScaled = p.autoScale == 1 or p.autoScale == true
+                    label.TextYAlignment = (p.verticalCenter == 1 or p.verticalCenter == true) and Enum.TextYAlignment.Center or Enum.TextYAlignment.Top
                     label.TextXAlignment = p.alignment == 0 and Enum.TextXAlignment.Left
                         or p.alignment == 2 and Enum.TextXAlignment.Right
                         or Enum.TextXAlignment.Center
@@ -783,19 +795,24 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                             tonumber(p.width) and p.width > 0 and p.width or w or 180,
                             tonumber(p.height) and p.height > 0 and p.height or h or 30,
                             tonumber(p.size) or 1,
-                            p.multiline == 1,
-                            p.autoScale == 1,
+                            label.TextWrapped,
+                            label.TextScaled,
                             p.alignment == 0 and "LEFT" or p.alignment == 2 and "RIGHT" or "CENTER",
                             label.TextColor3,
-                            label.ZIndex
+                            label.ZIndex,
+                            alpha,
+                            p.verticalCenter == 1 or p.verticalCenter == true
                         )
-                        bitmap.root.Visible = p.visible ~= 0
+                        bitmap.root.Position = label.Position
+                        bitmap.root.Size = label.Size
+                        bitmap.root.ClipsDescendants = p.clipText == 1 or p.clipText == true
+                        bitmap.root.Visible = p.visible ~= 0 and p.visible ~= false
                         label.Visible = false
                     else
                         if bitmap then
                             bitmap.root.Visible = false
                         end
-                        label.Visible = p.visible ~= 0
+                        label.Visible = p.visible ~= 0 and p.visible ~= false
                     end
                 end
                 local textComponent = register(c, p, function(name, value)
@@ -806,6 +823,13 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                         or name == "alignment"
                         or name == "width"
                         or name == "height"
+                        or name == "xOffset"
+                        or name == "yOffset"
+                        or name == "alpha"
+                        or name == "multiline"
+                        or name == "autoScale"
+                        or name == "verticalCenter"
+                        or name == "clipText"
                     then
                         redraw()
                     elseif name == "visible" then

@@ -273,6 +273,11 @@ function Hud.mount(parent, resources, actions)
     return {
         root = root,
         update = update,
+        tick = function(profile)
+            if fallbackDaring and profile then
+                fallbackDaring.Interactable = (profile.daring_finish or 0) <= os.time()
+            end
+        end,
         destroy = function()
             if context then
                 context:destroy()

@@ -493,6 +493,9 @@ function ClientController.start(ownerScript: LocalScript)
         local now = os.time()
         if now ~= lastConstructionTick then
             lastConstructionTick = now
+            if hud then
+                hud.tick(playerProfile.data)
+            end
             if fleet then
                 for _, raft in fleet.rafts do
                     for _, component in raft.components do

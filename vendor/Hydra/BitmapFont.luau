@@ -12,7 +12,7 @@ function BitmapFont.new(parent, resources, font)
     )
 end
 
-function BitmapFont:draw(text, width, height, scale, multiline, autoScale, alignment, color, z)
+function BitmapFont:draw(text, width, height, scale, multiline, autoScale, alignment, color, z, alpha, verticalCenter)
     local font = self.font
     scale = math.max(0.001, scale or 1)
     local chars = {}
@@ -103,6 +103,7 @@ function BitmapFont:draw(text, width, height, scale, multiline, autoScale, align
             scale = math.min(scale, height / totalHeight)
         end
     end
+    local yOffset = verticalCenter and math.max(0, (height - totalHeight * scale) / 2) or 0
     local index = 0
     local image = self.resources:image(font.image)
     for y, line in ipairs(lines) do
@@ -123,10 +124,11 @@ function BitmapFont:draw(text, width, height, scale, multiline, autoScale, align
             label.ImageRectOffset = Vector2.new(g.x, g.y)
             label.ImageRectSize = Vector2.new(g.w, font.height)
             label.Position =
-                UDim2.fromOffset(offset + entry.x * scale, (y - 1) * font.height * scale)
+                UDim2.fromOffset(offset + entry.x * scale, yOffset + (y - 1) * font.height * scale)
             label.Size = UDim2.fromOffset(g.w * scale, font.height * scale)
             label.ZIndex = z or 1
             label.ImageColor3 = color or Color3.new(1, 1, 1)
+            label.ImageTransparency = 1 - math.clamp(alpha or 1, 0, 1)
             label.Visible = image ~= ""
         end
     end

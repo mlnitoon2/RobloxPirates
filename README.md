@@ -41,7 +41,7 @@ Pass 5 replaces preview build objects and prices with the imported private-serve
 
 ## Pass 22
 
-Persistent snapshot reward receipts and cooldowns now share the live battle settlement path. A delayed failed remote response cannot clear a newer acknowledged action. Immediate tutorial flags, tutorial atlas images, auto-safe setting control and a fallback daring control are connected to the client. Auto-safe movement behavior itself still depends on recovered server rules. Vendored native script syntax, component size methods and WAV decoding. No developer product changes.
+Persistent snapshot reward receipts and cooldowns now share the live battle settlement path. A delayed failed remote response cannot clear a newer acknowledged action. Immediate tutorial flags, tutorial atlas images, auto-safe setting control and a fallback daring control are connected to the client. Auto-safe movement behavior itself still depends on recovered server rules. Vendored native script syntax, component size methods, WAV decoding, and native text opacity/position/clipping. No developer product changes.
 
 ## Pass 21
 
