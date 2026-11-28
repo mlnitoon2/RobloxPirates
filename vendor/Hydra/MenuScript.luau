@@ -64,7 +64,9 @@ local function statements(source)
     -- The original scripts often put then/do on the next line.
     local merged = {}
     for _, line in result do
-        if (line == "then" or line == "do") and #merged > 0 then
+        local previous = merged[#merged]
+        if previous and ((line == "then" and (previous:match("^if%s") or previous:match("^elseif%s")))
+            or (line == "do" and (previous:match("^for%s") or previous:match("^while%s")))) then
             merged[#merged] ..= " " .. line
         else
             table.insert(merged, line)
