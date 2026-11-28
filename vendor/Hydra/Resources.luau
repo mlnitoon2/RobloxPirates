@@ -39,9 +39,11 @@ function Resources:image(path)
     end
     if id == nil and path:match("^audio/") then
         local stem = string.lower(path):gsub("%.[%w]+$", "")
-        for _, ext in {".wav", ".mp3", ".ogg"} do
+        for _, ext in { ".wav", ".mp3", ".ogg" } do
             id = self.lowerIds[stem .. ext]
-            if id ~= nil then break end
+            if id ~= nil then
+                break
+            end
         end
     end
     if id == nil and not path:match("%.[%w]+$") then

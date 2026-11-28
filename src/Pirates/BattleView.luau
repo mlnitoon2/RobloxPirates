@@ -70,10 +70,18 @@ local function makeMeter(parent, resources, x, color)
 end
 
 local function combatRaft(r)
-    if r.state ~= 0 or r.bp <= 0 or r.type == 1 or r.type == 41 then return false end
+    if r.state ~= 0 or r.bp <= 0 or r.type == 1 or r.type == 41 then
+        return false
+    end
     for _, p in r.components or {} do
         local id = p.type
-        if p.state == 0 and p.bp > 0 and (id == 2 or id == 4 or (id >= 6 and id <= 38 and id ~= 13 and id ~= 14)) then return true end
+        if
+            p.state == 0
+            and p.bp > 0
+            and (id == 2 or id == 4 or (id >= 6 and id <= 38 and id ~= 13 and id ~= 14))
+        then
+            return true
+        end
     end
     return false
 end
@@ -769,7 +777,9 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                 ownScene:fire()
                 enemyScene:fire()
             end
-            if #b.rolls > 0 then sfx:play("audio/sfx/explosion_02.wav", false, 0.7) end
+            if #b.rolls > 0 then
+                sfx:play("audio/sfx/explosion_02.wav", false, 0.7)
+            end
         end
         if not autoTask and not intro then
             local maximum = diceLimit()
@@ -817,8 +827,8 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                     .. (win and "_win00" or "_roll00")
                     .. value
                 local columns = math.min(4, #b.rolls)
-                local rowCount = math.min(columns, #b.rolls - math.floor((i-1)/4)*4)
-                local px = (own and 160 or 480) + ((i-1)%4 - (rowCount-1)/2)*50
+                local rowCount = math.min(columns, #b.rolls - math.floor((i - 1) / 4) * 4)
+                local px = (own and 160 or 480) + ((i - 1) % 4 - (rowCount - 1) / 2) * 50
                 local py = 94 + math.floor((i - 1) / 4) * 48
                 local k = i .. ":" .. side
                 local a = animations[k]
@@ -854,7 +864,12 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                 local visible = false
                 if a.anim then
                     a.anim:seek(
-                        math.clamp((win and (elapsed - 1.25)/1.25 or math.min(1, elapsed/1.25)) * a.anim.comp.duration, 0, a.anim.comp.duration)
+                        math.clamp(
+                            (win and (elapsed - 1.25) / 1.25 or math.min(1, elapsed / 1.25))
+                                * a.anim.comp.duration,
+                            0,
+                            a.anim.comp.duration
+                        )
                     )
                     for _, sprite in ipairs(a.anim.sprites) do
                         if sprite.gui.Visible then
@@ -863,7 +878,9 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                         end
                     end
                 end
-                a.label.Text = tostring(elapsed < 1.25 and (math.floor(elapsed * 16 + i + side) % 6 + 1) or value)
+                a.label.Text = tostring(
+                    elapsed < 1.25 and (math.floor(elapsed * 16 + i + side) % 6 + 1) or value
+                )
                 a.label.Visible = not visible
             end
         end

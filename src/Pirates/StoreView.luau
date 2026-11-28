@@ -174,7 +174,12 @@ local function makeEntries(catalogue, profile, tabName)
                 sprite = (data.settings and data.settings.sfx == 0) and "rp_sound_off"
                     or "rp_sound_on",
             },
-            { name = "Logout", setting = "logout", sheet = "rp_menu.xml", sprite = "rp_store_logout" },
+            {
+                name = "Logout",
+                setting = "logout",
+                sheet = "rp_menu.xml",
+                sprite = "rp_store_logout",
+            },
         }
     elseif tabName == "Inventory" then
         for _, material in catalogue.static.materials do

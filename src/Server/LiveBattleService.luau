@@ -67,9 +67,7 @@ local function eligible(first, second)
 
     local function hasRaft(profile)
         for _, raft in profile.rafts do
-            if
-                LiveBattleRules.combatRaft(raft)
-            then
+            if LiveBattleRules.combatRaft(raft) then
                 return true
             end
         end

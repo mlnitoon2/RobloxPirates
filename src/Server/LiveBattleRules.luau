@@ -25,12 +25,22 @@ local function copyFleet(profile, nextId)
 end
 
 local function combatRaft(raft)
-    if raft.state ~= 0 or raft.current_bp <= 0 or raft.raft_id == 1 or raft.raft_id == 41 then return false end
+    if raft.state ~= 0 or raft.current_bp <= 0 or raft.raft_id == 1 or raft.raft_id == 41 then
+        return false
+    end
     -- Old protocol/test fixtures can omit the base type.
-    if raft.raft_id == nil then return true end
+    if raft.raft_id == nil then
+        return true
+    end
     for _, p in raft.components or {} do
         local id = p.component_id
-        if p.state == 0 and p.current_bp > 0 and (id == 2 or id == 4 or (id >= 6 and id <= 38 and id ~= 13 and id ~= 14)) then return true end
+        if
+            p.state == 0
+            and p.current_bp > 0
+            and (id == 2 or id == 4 or (id >= 6 and id <= 38 and id ~= 13 and id ~= 14))
+        then
+            return true
+        end
     end
     return false
 end
@@ -39,9 +49,7 @@ LiveBattleRules.combatRaft = combatRaft
 
 local function findRaft(fleet, id)
     for _, raft in fleet.rafts do
-        if
-            raft.user_raft_id == id and combatRaft(raft)
-        then
+        if raft.user_raft_id == id and combatRaft(raft) then
             return raft
         end
     end
@@ -341,9 +349,7 @@ function LiveBattleRules.submit(match, side, count, roll, weaponId, targetId)
         local alive = { false, false }
         for sideIndex, fleet in match.fleets do
             for _, raft in fleet.rafts do
-                if
-                    combatRaft(raft)
-                then
+                if combatRaft(raft) then
                     alive[sideIndex] = true
                     break
                 end

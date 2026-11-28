@@ -96,7 +96,10 @@ function BattleRafts:fire(componentId)
     self.renderer:playAttack(componentId)
     local selected
     for _, part in (self.row and self.row.components or {}) do
-        if (part.state == 0 or part.id == componentId) and (not componentId or part.id == componentId) then
+        if
+            (part.state == 0 or part.id == componentId)
+            and (not componentId or part.id == componentId)
+        then
             if not selected or part.id < selected.id then
                 selected = part
             end

@@ -102,11 +102,17 @@ assert(Rules.position(protected, 1, 0))
 assert(not Rules.selectOwn(protected, 1, 1))
 print("Private raft selection and protected core tests passed")
 
-local armed = {raft_id=5,user_raft_id=10,state=0,current_bp=1000,components={{component_id=6,state=0,current_bp=100}}}
+local armed = {
+    raft_id = 5,
+    user_raft_id = 10,
+    state = 0,
+    current_bp = 1000,
+    components = { { component_id = 6, state = 0, current_bp = 100 } },
+}
 assert(Rules.combatRaft(armed))
-armed.components[1].state=2
-armed.components[1].current_bp=0
+armed.components[1].state = 2
+armed.components[1].current_bp = 0
 assert(not Rules.combatRaft(armed))
-armed.components[1]={component_id=3,state=0,current_bp=100}
+armed.components[1] = { component_id = 3, state = 0, current_bp = 100 }
 assert(not Rules.combatRaft(armed))
 print("Weapon exhaustion checks passed")
