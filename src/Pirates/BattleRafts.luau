@@ -68,19 +68,16 @@ function BattleRafts:show(player, id, whole)
                 components = {},
             }
             for _, p in r.components do
-                table.insert(
-                    row.components,
-                    {
-                        user_raft_component_id = p.id,
-                        component_id = p.type,
-                        pos_x = p.x or 0,
-                        pos_y = p.y or 0,
-                        current_bp = p.bp,
-                        state = p.state,
-                        flipped = p.flipped or 0,
-                        finish_at = p.finish_at,
-                    }
-                )
+                table.insert(row.components, {
+                    user_raft_component_id = p.id,
+                    component_id = p.type,
+                    pos_x = p.x or 0,
+                    pos_y = p.y or 0,
+                    current_bp = p.bp,
+                    state = p.state,
+                    flipped = p.flipped or 0,
+                    finish_at = p.finish_at,
+                })
             end
             table.insert(data.rafts, row)
         end

@@ -320,10 +320,19 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
                 or Color3.fromRGB(44, 91, 67)
         end
         if modeArt then
-            local cell=resources:cell(SHEET,world.fleet_battle and "btn_long_red" or "btn_long_green")
-            if cell and resources:image(cell.image)~="" and modeArt:setCell(cell) then
-                modeArt:pose(204,10,232/(cell.ow or cell.w),32/(cell.oh or cell.h),0,1,354)
-                modeButton.BackgroundTransparency=1
+            local cell =
+                resources:cell(SHEET, world.fleet_battle and "btn_long_red" or "btn_long_green")
+            if cell and resources:image(cell.image) ~= "" and modeArt:setCell(cell) then
+                modeArt:pose(
+                    204,
+                    10,
+                    232 / (cell.ow or cell.w),
+                    32 / (cell.oh or cell.h),
+                    0,
+                    1,
+                    354
+                )
+                modeButton.BackgroundTransparency = 1
             end
         end
         local zone = catalogue.zones[world.zone]
@@ -631,8 +640,8 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
         end)
         modeButton.ZIndex = 355
         modeButton.TextSize = 12
-        modeButton.TextStrokeTransparency=0.25
-        modeArt=Hydra.Sprite.new(root,resources)
+        modeButton.TextStrokeTransparency = 0.25
+        modeArt = Hydra.Sprite.new(root, resources)
         local hint = Widgets.text(
             root,
             "BattleModeHint",

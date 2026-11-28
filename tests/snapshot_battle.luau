@@ -165,22 +165,54 @@ assert(packets[1].data.results[1].target_components[1].current_bp == 0)
 print("Fair snapshot component damage passed")
 
 local Combat = require("../src/Server/BattleCombat")
-local function armedProfile(tier,hp)
-    return {bot_tier=tier,rafts={{user_raft_id=1,raft_id=5,pos_x=0,pos_y=0,state=0,current_bp=1000,components={{user_raft_component_id=7,component_id=6,state=0,current_bp=hp}}}}}
+local function armedProfile(tier, hp)
+    return {
+        bot_tier = tier,
+        rafts = {
+            {
+                user_raft_id = 1,
+                raft_id = 5,
+                pos_x = 0,
+                pos_y = 0,
+                state = 0,
+                current_bp = 1000,
+                components = { { user_raft_component_id = 7, component_id = 6, state = 0, current_bp = hp } },
+            },
+        },
+    }
 end
 local function botPool(count)
-    local b=BattleRules.new(armedProfile(2,1000),armedProfile(1,100),true,{BATTLE_DAMAGE_PER_PIP=30})
-    b.bot=true
-    b.fairFight=true
-    local function fixed() return 3 end
-    assert(BattleRules.apply(b,"gs_battle_position",{sync_counter=0,attack_x=1,attack_y=0},fixed))
-    assert(BattleRules.apply(b,"gs_battle_select_raft",{sync_counter=1,own_raft=1},fixed))
-    assert(BattleRules.apply(b,"gs_battle_client_ready",{sync_counter=2},fixed))
-    local ok,packets=BattleRules.apply(b,"gs_battle_attack",{sync_counter=2,attack_dice=count},fixed)
+    local b = BattleRules.new(
+        armedProfile(2, 1000),
+        armedProfile(1, 100),
+        true,
+        { BATTLE_DAMAGE_PER_PIP = 30 }
+    )
+    b.bot = true
+    b.fairFight = true
+    local function fixed()
+        return 3
+    end
+    assert(
+        BattleRules.apply(
+            b,
+            "gs_battle_position",
+            { sync_counter = 0, attack_x = 1, attack_y = 0 },
+            fixed
+        )
+    )
+    assert(BattleRules.apply(b, "gs_battle_select_raft", { sync_counter = 1, own_raft = 1 }, fixed))
+    assert(BattleRules.apply(b, "gs_battle_client_ready", { sync_counter = 2 }, fixed))
+    local ok, packets =
+        BattleRules.apply(b, "gs_battle_attack", { sync_counter = 2, attack_dice = count }, fixed)
     assert(ok)
     return packets[1].data.results[1].defend_count
 end
-assert(botPool(1)==botPool(8) and botPool(1)>1)
-local weak,strong=armedProfile(1,100),armedProfile(4,1000)
-assert(Combat.botDice(weak.rafts,strong.rafts,8,1,function() return 3 end)<Combat.botDice(strong.rafts,weak.rafts,8,4,function() return 3 end))
+assert(botPool(1) == botPool(8) and botPool(1) > 1)
+local weak, strong = armedProfile(1, 100), armedProfile(4, 1000)
+assert(Combat.botDice(weak.rafts, strong.rafts, 8, 1, function()
+    return 3
+end) < Combat.botDice(strong.rafts, weak.rafts, 8, 4, function()
+    return 3
+end))
 print("Independent bot decision and difficulty checks passed")
