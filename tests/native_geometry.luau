@@ -70,14 +70,35 @@ assert(Geometry.idleComposition({ attack = { name = "attack" } }) == nil)
 assert(Geometry.idleComposition({ idle = idle, ["idle front"] = {} }) == idle)
 print("Fighter classification and idle-only animation selection passed")
 
-local Salvage=require("../src/Server/BattleSalvage")
-local wreck={{user_raft_id=1,raft_id=5,state=0,current_bp=100,components={{user_raft_component_id=2,component_id=6,state=0,current_bp=100},{user_raft_component_id=3,component_id=6,state=2,current_bp=0}}}}
-local initial=Salvage.capture(wreck)
-local recipes={{object_id=6,depricated=0,material_1=2,material_1_amount=100,material_2=11,material_2_amount=100}}
-assert(next(Salvage.calculate(initial,wreck,recipes,{}))==nil)
-wreck[1].components[1].state=2;wreck[1].components[1].current_bp=0
-local loot=Salvage.calculate(initial,wreck,recipes,{})
-assert(loot["2"]==15 and loot["11"]==nil)
-assert(Salvage.calculate(initial,wreck,recipes,{["2"]=2147483640})["2"]==7)
-assert(Salvage.retreatFee({["4"]=3})==3 and Salvage.retreatFee({["4"]=100})==10)
+local Salvage = require("../src/Server/BattleSalvage")
+local wreck = {
+    {
+        user_raft_id = 1,
+        raft_id = 5,
+        state = 0,
+        current_bp = 100,
+        components = {
+            { user_raft_component_id = 2, component_id = 6, state = 0, current_bp = 100 },
+            { user_raft_component_id = 3, component_id = 6, state = 2, current_bp = 0 },
+        },
+    },
+}
+local initial = Salvage.capture(wreck)
+local recipes = {
+    {
+        object_id = 6,
+        depricated = 0,
+        material_1 = 2,
+        material_1_amount = 100,
+        material_2 = 11,
+        material_2_amount = 100,
+    },
+}
+assert(next(Salvage.calculate(initial, wreck, recipes, {})) == nil)
+wreck[1].components[1].state = 2
+wreck[1].components[1].current_bp = 0
+local loot = Salvage.calculate(initial, wreck, recipes, {})
+assert(loot["2"] == 15 and loot["11"] == nil)
+assert(Salvage.calculate(initial, wreck, recipes, { ["2"] = 2147483640 })["2"] == 7)
+assert(Salvage.retreatFee({ ["4"] = 3 }) == 3 and Salvage.retreatFee({ ["4"] = 100 }) == 10)
 print("Newly destroyed equipment salvage and retreat fee passed")

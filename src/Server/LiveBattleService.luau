@@ -128,7 +128,10 @@ local function startMatch(invitation)
         id = HttpService:GenerateGUID(false),
         players = { attacker, defender },
         match = match,
-        initialFleets = {Salvage.capture(match.fleets[1].rafts),Salvage.capture(match.fleets[2].rafts)},
+        initialFleets = {
+            Salvage.capture(match.fleets[1].rafts),
+            Salvage.capture(match.fleets[2].rafts),
+        },
         expiresAt = os.clock() + MATCH_SECONDS,
         nextRollAt = 0,
     }
@@ -423,11 +426,25 @@ local function process(player, command, parameters)
             end
             return success()
         end
-        if match.phase=="fight" or session.hasFought then
-            local profile=PlayerDataService.getProfile(player)
-            if not profile then return fail("Player data unavailable") end
-            local fee=Salvage.retreatFee(profile.materials)
-            if not PlayerDataService.commitBattleRound(player,session.id,match.sync+1,{},0,{["4"]=-fee},"loss") then return fail("Unable to save retreat; retry") end
+        if match.phase == "fight" or session.hasFought then
+            local profile = PlayerDataService.getProfile(player)
+            if not profile then
+                return fail("Player data unavailable")
+            end
+            local fee = Salvage.retreatFee(profile.materials)
+            if
+                not PlayerDataService.commitBattleRound(
+                    player,
+                    session.id,
+                    match.sync + 1,
+                    {},
+                    0,
+                    { ["4"] = -fee },
+                    "loss"
+                )
+            then
+                return fail("Unable to save retreat; retry")
+            end
         end
         closeSession(session, command)
         return success()
@@ -519,7 +536,7 @@ local function process(player, command, parameters)
         end
 
         if results then
-            session.hasFought=true
+            session.hasFought = true
             local rewards = { 0, 0 }
             local materials = { {}, {} }
             if match.phase == "over" and match.winner ~= 0 then
@@ -531,7 +548,12 @@ local function process(player, command, parameters)
                     local loser = 3 - match.winner
                     local loserProfile = PlayerDataService.getProfile(session.players[loser])
                     if loserProfile then
-                        materials[match.winner] = Salvage.calculate(session.initialFleets[loser],match.fleets[loser].rafts,Blueprints,winnerProfile.materials)
+                        materials[match.winner] = Salvage.calculate(
+                            session.initialFleets[loser],
+                            match.fleets[loser].rafts,
+                            Blueprints,
+                            winnerProfile.materials
+                        )
                         rewards[match.winner] = math.floor(
                             WIN_REWARD
                                 * (winnerProfile.perks and winnerProfile.perks.vip and 1.25 or 1)

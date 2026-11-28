@@ -292,7 +292,14 @@ local function process(player, command, parameters)
                     )
                 or 0
             staged.reward = reward
-            staged.salvage = reward > 0 and Salvage.calculate(staged.initialEnemy, staged.opponentRafts, Blueprints, profile.materials) or {}
+            staged.salvage = reward > 0
+                    and Salvage.calculate(
+                        staged.initialEnemy,
+                        staged.opponentRafts,
+                        Blueprints,
+                        profile.materials
+                    )
+                or {}
             for _, packet in packets do
                 if packet.command == "gs_battle_over" then
                     packet.data.gold_reward = reward
@@ -330,12 +337,24 @@ local function process(player, command, parameters)
         end
         clearBattle(player)
     elseif completion == "end" then
-        if not battle.debug and (battle.hasFought or battle.phase=="fight") then
-            local profile=PlayerDataService.getProfile(player)
-            if not profile then return {success=false,message="Player data unavailable"} end
-            local fee=Salvage.retreatFee(profile.materials)
-            if not PlayerDataService.commitBattleRound(player,battle.id,battle.sync+1,{},0,{["4"]=-fee},"loss") then
-                return {success=false,message="Unable to save retreat; retry"}
+        if not battle.debug and (battle.hasFought or battle.phase == "fight") then
+            local profile = PlayerDataService.getProfile(player)
+            if not profile then
+                return { success = false, message = "Player data unavailable" }
+            end
+            local fee = Salvage.retreatFee(profile.materials)
+            if
+                not PlayerDataService.commitBattleRound(
+                    player,
+                    battle.id,
+                    battle.sync + 1,
+                    {},
+                    0,
+                    { ["4"] = -fee },
+                    "loss"
+                )
+            then
+                return { success = false, message = "Unable to save retreat; retry" }
             end
         end
         clearBattle(player)
