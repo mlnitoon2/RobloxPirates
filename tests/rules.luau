@@ -324,10 +324,32 @@ assert(Rules.apply(data, c, "set_fleet_battle", { enabled = false }, 100))
 assert(data.world.fleet_battle == false)
 print("Battle mode opt-in validation passed")
 
-local fillData={rafts={{user_raft_id=1,raft_id=5,state=0,current_bp=1000,components={}},{user_raft_id=2,raft_id=41,state=0,current_bp=1000,components={}}},next_object_id=1000}
-local fillCatalogue=Rules.catalogue({grid_objects=require("../src/StaticData/grid_objects"),blueprints={},store_items={},zones={},materials={},discoveries={},quests={},map_collision={}})
-local ok,fill=Rules.apply(fillData,fillCatalogue,"admin_cheat",{type="fill_fighters"},100)
-assert(ok and fill.added==36 and #fillData.rafts[1].components==36 and #fillData.rafts[2].components==0)
-local ok2,fill2=Rules.apply(fillData,fillCatalogue,"admin_cheat",{type="fill_fighters"},100)
-assert(ok2 and fill2.added==0)
+local fillData = {
+    rafts = {
+        { user_raft_id = 1, raft_id = 5, state = 0, current_bp = 1000, components = {} },
+        { user_raft_id = 2, raft_id = 41, state = 0, current_bp = 1000, components = {} },
+    },
+    next_object_id = 1000,
+}
+local fillCatalogue = Rules.catalogue({
+    grid_objects = require("../src/StaticData/grid_objects"),
+    blueprints = {},
+    store_items = {},
+    zones = {},
+    materials = {},
+    discoveries = {},
+    quests = {},
+    map_collision = {},
+})
+local ok, fill =
+    Rules.apply(fillData, fillCatalogue, "admin_cheat", { type = "fill_fighters" }, 100)
+assert(
+    ok
+        and fill.added == 36
+        and #fillData.rafts[1].components == 36
+        and #fillData.rafts[2].components == 0
+)
+local ok2, fill2 =
+    Rules.apply(fillData, fillCatalogue, "admin_cheat", { type = "fill_fighters" }, 100)
+assert(ok2 and fill2.added == 0)
 print("Admin fighter fill and overlap checks passed")

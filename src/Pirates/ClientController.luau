@@ -439,13 +439,19 @@ function ClientController.start(ownerScript: LocalScript)
             local finish = playerProfile.data.active_dives[tostring(parent) .. ":" .. tostring(id)]
             if finish then
                 if finish <= os.time() then
-                    local ok,result=request("dive_collect",params)
+                    local ok, result = request("dive_collect", params)
                     if ok and result and result.materials then
-                        local restore=hideScene(true)
-                        overlay=RewardsView.open(scene,resources,catalogue,result.materials,function()
-                            overlay=nil
-                            restore()
-                        end)
+                        local restore = hideScene(true)
+                        overlay = RewardsView.open(
+                            scene,
+                            resources,
+                            catalogue,
+                            result.materials,
+                            function()
+                                overlay = nil
+                                restore()
+                            end
+                        )
                     end
                 end
                 return
@@ -467,8 +473,11 @@ function ClientController.start(ownerScript: LocalScript)
                 restore()
                 -- Auto-collect completed dives. Early exit leaves salvage available later.
                 needsRedraw = true
-                local ready=playerProfile.data.active_dives[tostring(parent)..":"..tostring(id)]
-                if ready and ready<=os.time() then task.defer(startDive,parent,id) end
+                local ready =
+                    playerProfile.data.active_dives[tostring(parent) .. ":" .. tostring(id)]
+                if ready and ready <= os.time() then
+                    task.defer(startDive, parent, id)
+                end
             end)
         end
         local diveButton = Widgets.button(scene, "Dive", "Dive", 392, 346, 65, 42, function()

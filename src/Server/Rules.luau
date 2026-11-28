@@ -352,29 +352,55 @@ function Rules.apply(data, c, cmd, p, now)
             data.loaded_dice = p.type == "loaded_dice"
             return success()
         elseif p.type == "fill_fighters" then
-            local fighters={}
-            for _,id in {6,7,8,12,17} do
-                local def=c.objects[id]
-                local f=c.footprints[id]
-                if def and f and #f.cells==1 and f.cells[1][1]==0 and f.cells[1][2]==0 then table.insert(fighters,id) end
+            local fighters = {}
+            for _, id in { 6, 7, 8, 12, 17 } do
+                local def = c.objects[id]
+                local f = c.footprints[id]
+                if def and f and #f.cells == 1 and f.cells[1][1] == 0 and f.cells[1][2] == 0 then
+                    table.insert(fighters, id)
+                end
             end
-            if #fighters==0 then return fail("No single-cell fighters available") end
-            local added=0
-            for _,raft in data.rafts do
-                if raft.state==0 and raft.raft_id~=1 and raft.raft_id~=41 then
-                    for y=0,5 do
-                        for x=0,5 do
-                            local id=fighters[(added%#fighters)+1]
-                            if data.next_object_id<MAX_BALANCE and canPlace(c,raft,id,x,y,false) then
-                                table.insert(raft.components,{user_raft_component_id=data.next_object_id,component_id=id,pos_x=x,pos_y=y,current_bp=c.objects[id].battle_points,state=0,flipped=0,finish_at=0,time_remaining_secs=0})
-                                data.next_object_id+=1
-                                added+=1
+            if #fighters == 0 then
+                return fail("No single-cell fighters available")
+            end
+            local added = 0
+            for _, raft in data.rafts do
+                if raft.state == 0 and raft.raft_id ~= 1 and raft.raft_id ~= 41 then
+                    for y = 0, 5 do
+                        for x = 0, 5 do
+                            local id = fighters[(added % #fighters) + 1]
+                            if
+                                data.next_object_id < MAX_BALANCE and canPlace(
+                                    c,
+                                    raft,
+                                    id,
+                                    x,
+                                    y,
+                                    false
+                                )
+                            then
+                                table.insert(
+                                    raft.components,
+                                    {
+                                        user_raft_component_id = data.next_object_id,
+                                        component_id = id,
+                                        pos_x = x,
+                                        pos_y = y,
+                                        current_bp = c.objects[id].battle_points,
+                                        state = 0,
+                                        flipped = 0,
+                                        finish_at = 0,
+                                        time_remaining_secs = 0,
+                                    }
+                                )
+                                data.next_object_id += 1
+                                added += 1
                             end
                         end
                     end
                 end
             end
-            return success({added=added})
+            return success({ added = added })
         elseif p.type == "attack_me" then
             -- Local development damage test, never modifies another player's data.
             for _, raft in data.rafts do
@@ -743,7 +769,7 @@ function Rules.apply(data, c, cmd, p, now)
             change(data, k, 5)
         end
         advanceQuest(data, c, "dive_collect")
-        return success({materials={["2"]=5,["3"]=5,["4"]=5}})
+        return success({ materials = { ["2"] = 5, ["3"] = 5, ["4"] = 5 } })
     elseif cmd == "purchase_item" then
         if type(p.itemname) ~= "string" or #p.itemname > 100 then
             return fail("Invalid item")

@@ -131,36 +131,111 @@ end
 
 -- Concise pages, including the actual revival dice formula.
 local topics = {
-    {"Start","shop_tab_blueprints",{
-        {"First steps","Build a wooden raft, add fighters and follow the quest book. Drag to pan; scroll or pinch to zoom."},
-        {"Building","Buy blueprints once, then spend materials per build. Green outline means the position is free."},
-        {"Repairs","Tap damaged equipment to repair it. Use Time Pieces to finish construction early."},
-    }},
-    {"Salvage","shop_tab_inventory",{
-        {"Diving","Steer left and right, collect gears and dodge mines. Collect the returned salvage from your diving unit."},
-        {"Materials","Keep spare wood, metal and raft parts for repairs. More supplies are available in the shop."},
-        {"Gold and diamonds","Gold buys blueprints and supplies. Exchange diamonds for gold in the Gold tab."},
-    }},
-    {"Map","shop_tab_misc",{
-        {"Sailing","Tap water to move. Safe waters prevent encounters. Sonar reveals matching captains for four seconds."},
-        {"Daring","Keep your fleet repaired and travel in pirate waters to fill the Daring Meter."},
-        {"Fleet war","Opt in on the map to risk every exposed raft section. Only other opted-in captains can engage."},
-    }},
-    {"Dice","rp_help",{
-        {"How dice work","Both captains choose their dice count. Each die rolls 1–6. Higher rolls deal damage; equal rolls tie."},
-        {"Damage example","Your 6 versus their 2 = 4 pips × 30 = 120 BP to their side. Losing by 4 pips can cost you 120 BP."},
-        {"Unequal pools","Unpaired dice face a neutral 3. A 5 deals 60 BP; a 1 can backfire for 60 BP. Auto uses the maximum."},
-    }},
-    {"Combat","rp_help",{
-        {"Engage","Choose your own armed raft. Your opponent picks theirs. Win by disabling enemy fighters."},
-        {"Strategy","Spread fighters between sections. Compare enemy BP. More dice can increase both damage and exposure."},
-        {"Retreat","Stop auto attacks or retreat before repairs become too costly. Whole-fleet battles risk all exposed sections."},
-    }},
-    {"Options","rp_sound_on",{
-        {"Audio","The right-side Options button controls sound and music independently."},
-        {"Preferences","Change battle mode outside an encounter. Normal battles use one section at a time."},
-        {"Logout","Return to the title screen from the options tab; progress is stored by the server."},
-    }},
+    {
+        "Start",
+        "shop_tab_blueprints",
+        {
+            {
+                "First steps",
+                "Build a wooden raft, add fighters and follow the quest book. Drag to pan; scroll or pinch to zoom.",
+            },
+            {
+                "Building",
+                "Buy blueprints once, then spend materials per build. Green outline means the position is free.",
+            },
+            {
+                "Repairs",
+                "Tap damaged equipment to repair it. Use Time Pieces to finish construction early.",
+            },
+        },
+    },
+    {
+        "Salvage",
+        "shop_tab_inventory",
+        {
+            {
+                "Diving",
+                "Steer left and right, collect gears and dodge mines. Collect the returned salvage from your diving unit.",
+            },
+            {
+                "Materials",
+                "Keep spare wood, metal and raft parts for repairs. More supplies are available in the shop.",
+            },
+            {
+                "Gold and diamonds",
+                "Gold buys blueprints and supplies. Exchange diamonds for gold in the Gold tab.",
+            },
+        },
+    },
+    {
+        "Map",
+        "shop_tab_misc",
+        {
+            {
+                "Sailing",
+                "Tap water to move. Safe waters prevent encounters. Sonar reveals matching captains for four seconds.",
+            },
+            {
+                "Daring",
+                "Keep your fleet repaired and travel in pirate waters to fill the Daring Meter.",
+            },
+            {
+                "Fleet war",
+                "Opt in on the map to risk every exposed raft section. Only other opted-in captains can engage.",
+            },
+        },
+    },
+    {
+        "Dice",
+        "rp_help",
+        {
+            {
+                "How dice work",
+                "Both captains choose their dice count. Each die rolls 1–6. Higher rolls deal damage; equal rolls tie.",
+            },
+            {
+                "Damage example",
+                "Your 6 versus their 2 = 4 pips × 30 = 120 BP to their side. Losing by 4 pips can cost you 120 BP.",
+            },
+            {
+                "Unequal pools",
+                "Unpaired dice face a neutral 3. A 5 deals 60 BP; a 1 can backfire for 60 BP. Auto uses the maximum.",
+            },
+        },
+    },
+    {
+        "Combat",
+        "rp_help",
+        {
+            {
+                "Engage",
+                "Choose your own armed raft. Your opponent picks theirs. Win by disabling enemy fighters.",
+            },
+            {
+                "Strategy",
+                "Spread fighters between sections. Compare enemy BP. More dice can increase both damage and exposure.",
+            },
+            {
+                "Retreat",
+                "Stop auto attacks or retreat before repairs become too costly. Whole-fleet battles risk all exposed sections.",
+            },
+        },
+    },
+    {
+        "Options",
+        "rp_sound_on",
+        {
+            { "Audio", "The right-side Options button controls sound and music independently." },
+            {
+                "Preferences",
+                "Change battle mode outside an encounter. Normal battles use one section at a time.",
+            },
+            {
+                "Logout",
+                "Return to the title screen from the options tab; progress is stored by the server.",
+            },
+        },
+    },
 }
 
 local function openHelp(parent, resources, onClose)
@@ -328,16 +403,13 @@ local function makeEntries(catalogue, profile, tabName)
 
     for _, product in Products do
         if (product.Tab or "Diamonds") == tabName then
-            table.insert(
-                entries,
-                {
-                    name = product.Name,
-                    product = product,
-                    sheet = "rp_menu.xml",
-                    sprite = product.Sprite or "shop_tab_diamond",
-                    locked = product.DevProductID == 0,
-                }
-            )
+            table.insert(entries, {
+                name = product.Name,
+                product = product,
+                sheet = "rp_menu.xml",
+                sprite = product.Sprite or "shop_tab_diamond",
+                locked = product.DevProductID == 0,
+            })
         end
     end
     return entries
