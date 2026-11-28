@@ -57,7 +57,7 @@ function BattleRafts:show(player, id, whole)
     if self.whole and player then
         self.renderer:destroy()
         self.fleet = self.fleet or FleetView.new(self.root, self.resources, self.catalogue, 200)
-        self.fleet.enemy=self.enemy
+        self.fleet.enemy = self.enemy
         local data = { rafts = {} }
         for _, r in player.rafts do
             local row = {
@@ -153,7 +153,7 @@ function BattleRafts:show(player, id, whole)
         self.renderer:destroy()
         self.lastId = id
     end
-    self.renderer.enemy=self.enemy
+    self.renderer.enemy = self.enemy
     self.renderer:draw(raft, self.ocean)
 end
 

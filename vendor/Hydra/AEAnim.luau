@@ -7,22 +7,31 @@ local Sprite = require(script.Parent.Sprite)
 local Scheduler = require(script.Parent.FrameScheduler)
 -- Dense fleets share immutable sampled idle poses. Attack and UI
 -- animations retain their full temporal resolution.
-local idleCache = setmetatable({}, {__mode="k"})
-local function sampledPose(comp,group,time)
-    local sample=math.floor(time*15+0.00001)
-    if sample>450 or time>=comp.duration then return Pose.draws(comp,group,time) end
-    local cache=idleCache[comp]
-    if not cache then cache={}; idleCache[comp]=cache end
-    local frame=cache[sample]
-    if not frame then
-        local draws,effects=Pose.draws(comp,group,sample/15)
-        frame={draws,effects}
-        cache[sample]=frame
+local idleCache = setmetatable({}, { __mode = "k" })
+
+local function sampledPose(comp, group, time)
+    local sample = math.floor(time * 15 + 0.00001)
+    if sample > 450 or time >= comp.duration then
+        return Pose.draws(comp, group, time)
     end
-    return frame[1],frame[2]
+    local cache = idleCache[comp]
+    if not cache then
+        cache = {}
+        idleCache[comp] = cache
+    end
+    local frame = cache[sample]
+    if not frame then
+        local draws, effects = Pose.draws(comp, group, sample / 15)
+        frame = { draws, effects }
+        cache[sample] = frame
+    end
+    return frame[1], frame[2]
 end
+
 local function isIdle(anim)
-    return anim.dense and anim.loop and string.find(string.lower(anim.comp.name or ""),"idle",1,true)~=nil
+    return anim.dense
+        and anim.loop
+        and string.find(string.lower(anim.comp.name or ""), "idle", 1, true) ~= nil
 end
 local AEAnim = {}
 AEAnim.__index = AEAnim
@@ -105,8 +114,11 @@ function AEAnim:seek(t, dt)
     self.time = math.clamp(t, 0, c.duration)
     local frame, effects
     if c.layers then
-        if isIdle(self) then frame,effects=sampledPose(c,self.group,self.time)
-        else frame,effects=Pose.draws(c,self.group,self.time) end
+        if isIdle(self) then
+            frame, effects = sampledPose(c, self.group, self.time)
+        else
+            frame, effects = Pose.draws(c, self.group, self.time)
+        end
     else
         local index = self.time >= c.duration and #c.frames
             or math.clamp(math.floor(self.time * c.fps + 1e-5) + 1, 1, #c.frames)
@@ -128,7 +140,7 @@ function AEAnim:seek(t, dt)
         local sprite = self.sprites[i]
         if not sprite then
             sprite = Sprite.new(self.parent, self.resources)
-            sprite.animationSprite=true
+            sprite.animationSprite = true
             self.sprites[i] = sprite
         end
         local override = self.text[d.name]
@@ -331,16 +343,18 @@ function AEAnim:play(loop)
         self.connection:Disconnect()
     end
     self.playing = true
-    local accumulated=0
+    local accumulated = 0
     self.connection = Scheduler.connect(function(dt)
-        if isIdle(self) and self.comp.duration>0.2 then
-            accumulated+=dt
-            if accumulated<1/15 then return end
-            dt=accumulated
-            accumulated=0
-        elseif accumulated>0 then
-            dt+=accumulated
-            accumulated=0
+        if isIdle(self) and self.comp.duration > 0.2 then
+            accumulated += dt
+            if accumulated < 1 / 15 then
+                return
+            end
+            dt = accumulated
+            accumulated = 0
+        elseif accumulated > 0 then
+            dt += accumulated
+            accumulated = 0
         end
         local t = self.time + dt * self.speed
         local duration = self.comp.duration

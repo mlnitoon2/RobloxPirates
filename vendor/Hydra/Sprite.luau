@@ -16,7 +16,7 @@ function Sprite:setCell(cell)
     if self.cell ~= cell then
         self.cell = cell
         self.alphaMask = cell and self.resources:alphaMask(cell.image)
-        self.poseCell=nil
+        self.poseCell = nil
     end
     local gui = self.gui
     if not cell or cell.w <= 0 or cell.h <= 0 then
@@ -42,21 +42,30 @@ function Sprite:pose(x, y, sx, sy, rotation, opacity, z, color)
     if not c or c.w <= 0 or c.h <= 0 then
         return
     end
-    if self.animationSprite and self.poseCell==c and self.px==x and self.py==y and self.psx==sx and self.psy==sy and self.pr==rotation and self.pa==opacity and self.pz==z and self.pc==color then
-        self.gui.Visible=self.gui.Image~="" and (opacity or 1)>0 and sx~=0 and sy~=0
+    if
+        self.animationSprite
+        and self.poseCell == c
+        and self.px == x
+        and self.py == y
+        and self.psx == sx
+        and self.psy == sy
+        and self.pr == rotation
+        and self.pa == opacity
+        and self.pz == z
+        and self.pc == color
+    then
+        self.gui.Visible = self.gui.Image ~= "" and (opacity or 1) > 0 and sx ~= 0 and sy ~= 0
         return
     end
-    self.poseCell,self.px,self.py,self.psx,self.psy,self.pr,self.pa,self.pz,self.pc=c,x,y,sx,sy,rotation,opacity,z,color
+    self.poseCell, self.px, self.py, self.psx, self.psy, self.pr, self.pa, self.pz, self.pc =
+        c, x, y, sx, sy, rotation, opacity, z, color
     local angle = math.rad(rotation or 0)
     local dx = ((c.ox or 0) + c.w / 2) * sx
     local dy = ((c.oy or 0) + c.h / 2) * sy
     local g = self.gui
     local cosine, sine = math.cos(angle), math.sin(angle)
     self.matrix = { cosine * sx, sine * sx, -sine * sy, cosine * sy, x, y }
-    g.Position = UDim2.fromOffset(
-        x + dx * cosine - dy * sine,
-        y + dx * sine + dy * cosine
-    )
+    g.Position = UDim2.fromOffset(x + dx * cosine - dy * sine, y + dx * sine + dy * cosine)
     g.Size = UDim2.fromOffset(c.w * math.abs(sx), c.h * math.abs(sy))
     g.Rotation = rotation or 0
     g.ImageRectOffset =

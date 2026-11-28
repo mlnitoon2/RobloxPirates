@@ -55,18 +55,28 @@ function RaftRenderer:draw(raft, ocean)
     local scale = ocean.unit * 6 * ocean.zoom / 192
     local base =
         self.resources:raw(raft.definition and raft.definition.asset or "gfx/rafts/raft_core.png")
-    if self.enemy and raft.definition and raft.definition.id==5 and base then
+    if self.enemy and raft.definition and raft.definition.id == 5 and base then
         -- The original enemy wood is separately mapped by asset upload.
-        local enemyPath="gfx/rafts/enemyraft_wood.png"
-        if self.resources:image(enemyPath)=="" then
+        local enemyPath = "gfx/rafts/enemyraft_wood.png"
+        if self.resources:image(enemyPath) == "" then
             for path in self.resources.lowerIds do
-                if path:match("enemyraft_wood%.") or path:match("enemy_raft_wood%.") or path:match("raft_wood_enemy%.") then enemyPath=path; break end
+                if
+                    path:match("enemyraft_wood%.")
+                    or path:match("enemy_raft_wood%.")
+                    or path:match("raft_wood_enemy%.")
+                then
+                    enemyPath = path
+                    break
+                end
             end
         end
-        if self.resources:image(enemyPath)~="" then
-            local enemyCell=self.resources:raw(enemyPath)
-            if not enemyCell then enemyCell=table.clone(base); enemyCell.image=enemyPath end
-            base=enemyCell
+        if self.resources:image(enemyPath) ~= "" then
+            local enemyCell = self.resources:raw(enemyPath)
+            if not enemyCell then
+                enemyCell = table.clone(base)
+                enemyCell.image = enemyPath
+            end
+            base = enemyCell
         end
     end
     local originX, originY = NativeGeometry.raftOrigin(center.X, center.Y, scale)
@@ -84,8 +94,11 @@ function RaftRenderer:draw(raft, ocean)
         )
     end
     if raft.state == 2 then
-        local damaged =
-            self.resources:cell(self.enemy and "xml_resources/texture_busted_raft_enemy.xml" or "xml_resources/texture_busted_raft.xml", self.enemy and "enemy_busted_raft_01" or "busted_raft_01")
+        local damaged = self.resources:cell(
+            self.enemy and "xml_resources/texture_busted_raft_enemy.xml"
+                or "xml_resources/texture_busted_raft.xml",
+            self.enemy and "enemy_busted_raft_01" or "busted_raft_01"
+        )
         if drawCell("damagedRaft", damaged, center, scale, baseZ + 1) then
             if self.sprites.core then
                 self.sprites.core.gui.Visible = false

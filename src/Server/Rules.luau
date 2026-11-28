@@ -369,20 +369,17 @@ function Rules.apply(data, c, cmd, p, now)
                 if data.next_object_id >= MAX_BALANCE or not canPlace(c, raft, id, x, y, flip) then
                     return false
                 end
-                table.insert(
-                    raft.components,
-                    {
-                        user_raft_component_id = data.next_object_id,
-                        component_id = id,
-                        pos_x = x,
-                        pos_y = y,
-                        current_bp = c.objects[id].battle_points,
-                        state = 0,
-                        flipped = flip and 1 or 0,
-                        finish_at = 0,
-                        time_remaining_secs = 0,
-                    }
-                )
+                table.insert(raft.components, {
+                    user_raft_component_id = data.next_object_id,
+                    component_id = id,
+                    pos_x = x,
+                    pos_y = y,
+                    current_bp = c.objects[id].battle_points,
+                    state = 0,
+                    flipped = flip and 1 or 0,
+                    finish_at = 0,
+                    time_remaining_secs = 0,
+                })
                 data.next_object_id += 1
                 added += 1
                 return true
