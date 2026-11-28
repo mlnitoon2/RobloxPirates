@@ -59,7 +59,7 @@ local function substitute(source, variables)
     end
 
     local function replace(text, quoted)
-        return text:gsub("%$[%w_]+", function(key)
+        return (text:gsub("%$[%w_]+", function(key)
             local value = variables[key]
             if value == nil then
                 return key
@@ -69,7 +69,7 @@ local function substitute(source, variables)
                 value = value:match("^'(.*)'$") or value:match('^"(.*)"$') or value
             end
             return value
-        end)
+        end))
     end
 
     -- Substitute template expressions outside quotes, and string values inside them.
