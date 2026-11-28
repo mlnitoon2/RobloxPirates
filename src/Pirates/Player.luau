@@ -144,7 +144,7 @@ end
 function Player:HandleBattleOutcome(results)
     local damage = {}
     for _, row in ipairs(results or {}) do
-        for _, target in { row.target_raft, row.other_target_raft } do
+        for _, target in row.target_rafts or { row.target_raft, row.other_target_raft } do
             local raft = target and self.rafts[target.user_raft_id]
             if raft then
                 if target.current_bp ~= nil then

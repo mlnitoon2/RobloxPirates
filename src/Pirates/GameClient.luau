@@ -179,7 +179,7 @@ function GameClient:handleBattleData(command, packet)
         end
         self.battle.ownDamage = self.player:HandleBattleOutcome(packet.results)
         self.battle.enemyDamage = self.opponent:HandleBattleOutcome(packet.results)
-        if packet.reselect == true or own.state == 2 or enemy.state == 2 then
+        if not self.battle.whole and (packet.reselect == true or own.state == 2 or enemy.state == 2) then
             self.battle.phase = "Positioning"
             self.battle.positioned = true
             self.battle.needReady = false

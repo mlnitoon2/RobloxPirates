@@ -86,9 +86,19 @@ local function combatRaft(r)
     return false
 end
 
-local function selectedBP(player, id)
+local function selectedBP(player, id, whole)
     if not player then
         return 0
+    end
+    if whole then
+        local sum=0
+        for _,r in player.rafts do
+            if r.state==0 and r.type~=1 and r.type~=41 then
+                sum+=r.bp
+                for _,p in r.components do if p.state==0 then sum+=p.bp end end
+            end
+        end
+        return sum
     end
     local raft = id and player.rafts[id]
     if not raft then
@@ -416,14 +426,14 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             end
             local function refresh()
                 placementView:show(gameClient.player, gameClient.opponent, x, y, ownId, enemyId)
-                stageHint.Text = ownId and "Select your raft, then confirm."
+                stageHint.Text = ownId and (b.whole and "Whole fleet at risk. Confirm to engage." or "Select your raft, then confirm.")
                     or "Build or repair a combat raft first."
                 if battleMenus.positioning then
                     battleMenus:setPlacementState(ownId and 2 or 1)
                 end
             end
             placementView = BattlePlacementView.new(frame, resources, nil, function(side, id)
-                if side == 1 and table.find(own, id) and not b.pending then
+                if not b.whole and side == 1 and table.find(own, id) and not b.pending then
                     ownId = id
                     ownIndex = table.find(own, id) or 1
                     refresh()
@@ -494,7 +504,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                         end)
                     end
                 end
-                if gameClient.liveBattle then
+                if gameClient.liveBattle and not b.whole then
                     local function choices(player, raftId, weaponsOnly)
                         local list = { { id = 0, name = "Auto" } }
                         local raft = player and player.rafts[raftId]
@@ -686,11 +696,11 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                 title.Text ..= "  +" .. totalPlunder .. " materials"
             end
         else
-            title.Text = b.phase .. "  |  " .. (b.attacker and "Attacker" or "Defender")
+            title.Text = (b.whole and "Fleet Battle" or b.phase) .. "  |  " .. (b.attacker and "Attacker" or "Defender")
         end
         local enemy = gameClient.opponent
-        ownMeter(selectedBP(gameClient.player, b.ownRaft), gameClient.player.playerName)
-        enemyMeter(selectedBP(enemy, b.enemyRaft), enemy and enemy.playerName)
+        ownMeter(selectedBP(gameClient.player, b.ownRaft, b.whole), gameClient.player.playerName)
+        enemyMeter(selectedBP(enemy, b.enemyRaft, b.whole), enemy and enemy.playerName)
         title.Visible = (b.phase == "Over" and b.animationRemaining <= 0) or b.phase == "Desynced"
         local waiting = gameClient.liveBattle
             and (b.pending == "gs_battle_attack" or b.pending == "gs_battle_defend")
@@ -783,8 +793,8 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                 ownScene.root.Visible = false
                 enemyScene.root.Visible = false
             else
-                ownScene:show(gameClient.player, ownId)
-                enemyScene:show(enemy, enemyId)
+                ownScene:show(gameClient.player, ownId, b.whole)
+                enemyScene:show(enemy, enemyId, b.whole)
             end
         end
         if b.resultSequence > lastResultSequence and b.animationRemaining <= revealRemaining then
@@ -849,6 +859,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
         for i, row in ipairs(b.rolls) do
             for side = 0, 1 do
                 local attack = side == 0
+                if (attack and row.attack_active == false) or (not attack and row.defense_active == false) then continue end
                 local own = attack == b.resultAttacker
                 local value = attack and row.attack_roll or row.defense_roll
                 local win = elapsed >= ROLL_SECONDS

@@ -1,4 +1,5 @@
 local LiveBattleRules = {}
+local Combat = if script then require(script.Parent.BattleCombat) else require("./BattleCombat")
 
 -- Combat sessions contain only public raft data. IDs are unique within a
 -- match even when both persistent profiles use the same local object IDs.
@@ -62,6 +63,7 @@ function LiveBattleRules.new(attackerProfile, defenderProfile, tuning)
     return {
         fleets = { attackFleet, defenseFleet },
         originalIds = { attackIds, defenseIds },
+        whole = attackerProfile.world and defenderProfile.world and attackerProfile.world.fleet_battle == true and defenderProfile.world.fleet_battle == true or false,
         phase = "position",
         sync = 0,
         attackSide = 1,
@@ -152,6 +154,9 @@ function LiveBattleRules.selectOwn(match, side, id)
     then
         return false
     end
+    if match.whole then
+        for _, r in match.fleets[side].rafts do if combatRaft(r) then id=r.user_raft_id; break end end
+    end
     match.raftPicks = match.raftPicks or {}
     if match.raftPicks[side] then
         return false
@@ -241,6 +246,7 @@ function LiveBattleRules.submit(match, side, count, roll, weaponId, targetId)
     end
 
     local own, enemy = match.targets[side], match.targets[3 - side]
+    if match.whole then weaponId,targetId=nil,nil end
     local weapon
     if weaponId and weaponId ~= 0 then
         weapon = findOperational(own, weaponId)
@@ -271,27 +277,22 @@ function LiveBattleRules.submit(match, side, count, roll, weaponId, targetId)
         return true
     end
 
-    -- Provisional simultaneous-combat adaptation. The supplied private
-    -- server only establishes paired d6 rolls and 10 BP per winning pip,
-    -- not how to resolve different dice counts in a true live encounter.
-    local diceCount = math.min(match.submissions[1], match.submissions[2])
     local damagePerPip = match.tuning.BATTLE_DAMAGE_PER_PIP or 10
-    local results = {}
-    local damage = { 0, 0 }
     local attackingSide = match.attackSide
     local defendingSide = 3 - attackingSide
-
-    for index = 1, diceCount do
-        local attackRoll, defenseRoll = roll(), roll()
-        damage[attackingSide] += math.max(0, defenseRoll - attackRoll) * damagePerPip
-        damage[defendingSide] += math.max(0, attackRoll - defenseRoll) * damagePerPip
-        results[index] = { attack_roll = attackRoll, defense_roll = defenseRoll }
-    end
+    local results, attackDamage, defenseDamage = Combat.rollPools(match.submissions[attackingSide],match.submissions[defendingSide],roll,roll)
+    local damage = {}
+    damage[attackingSide] = defenseDamage * damagePerPip
+    damage[defendingSide] = attackDamage * damagePerPip
 
     local targets = {}
     local componentTargets = {}
 
-    for sideIndex, raft in match.targets do
+    local fleetUpdates = {}
+    for sideIndex, selected in match.targets do
+        local affected = match.whole and match.fleets[sideIndex].rafts or {selected}
+        for _, raft in affected do
+            if match.whole and not Combat.isExposed(raft) then continue end
         -- Provisional allocation: operational components absorb damage first.
         -- Stable original component IDs determine the order, never client input.
         local remaining = damage[sideIndex]
@@ -333,21 +334,21 @@ function LiveBattleRules.submit(match, side, count, roll, weaponId, targetId)
         if raft.current_bp == 0 then
             raft.state = 2
         end
-        targets[sideIndex] = {
-            user_raft_id = raft.user_raft_id,
-            current_bp = raft.current_bp,
-            state = raft.state,
-        }
+        local update = {user_raft_id=raft.user_raft_id,current_bp=raft.current_bp,state=raft.state}
+        if match.whole then table.insert(fleetUpdates,update) end
+        if selected == raft then targets[sideIndex]=update end
+        end
     end
 
     results[1].attack_component_id = match.selections[attackingSide].weapon
     results[1].defend_component_id = match.selections[defendingSide].weapon
+    if match.whole then results[1].target_rafts = fleetUpdates end
     results[1].target_raft = targets[defendingSide]
     results[1].other_target_raft = targets[attackingSide]
     results[1].target_components = componentTargets
     results[1].target_component = componentTargets[1]
 
-    if not combatRaft(match.targets[1]) or not combatRaft(match.targets[2]) then
+    if match.whole or not combatRaft(match.targets[1]) or not combatRaft(match.targets[2]) then
         -- The original client returns to positioning after a selected raft
         -- is destroyed. Fleet exhaustion is a provisional live-server rule.
         local alive = { false, false }
@@ -360,7 +361,7 @@ function LiveBattleRules.submit(match, side, count, roll, weaponId, targetId)
             end
         end
         if alive[1] and alive[2] then
-            match.phase = "select"
+            if not match.whole then match.phase = "select" end
         else
             match.phase = "over"
             match.winner = alive[1] == alive[2] and 0 or (alive[1] and 1 or 2)
@@ -405,21 +406,16 @@ function LiveBattleRules.offerRetaliation(match, side)
 end
 
 function LiveBattleRules.damageForSide(match, side)
-    local target = match.targets[side]
-    local components = {}
-    for _, component in target.components do
-        table.insert(
-            components,
-            { id = component.user_raft_component_id, bp = component.current_bp }
-        )
+    local output = {}
+    local rafts = match.whole and match.fleets[side].rafts or {match.targets[side]}
+    for _, target in rafts do
+        local components = {}
+        for _, component in target.components do
+            table.insert(components,{id=component.user_raft_component_id,bp=component.current_bp})
+        end
+        table.insert(output,{id=match.originalIds[side][target.user_raft_id],bp=target.current_bp,components=components})
     end
-    return {
-        {
-            id = match.originalIds[side][target.user_raft_id],
-            bp = target.current_bp,
-            components = components,
-        },
-    }
+    return output
 end
 
 return LiveBattleRules
