@@ -147,7 +147,10 @@ function AEAnim:updateEffects(effects, dt)
             and (l.endTime <= l.start or e.time < l.endTime)
         if state.lastTime and e.time < state.lastTime then
             state.active = false
-            if state.voice then self.sound:stop(state.voice); state.voice = nil end
+            if state.voice then
+                self.sound:stop(state.voice)
+                state.voice = nil
+            end
             if state.particle then
                 state.particle:stop(true)
             end
@@ -206,7 +209,9 @@ function AEAnim:clearEffects()
         self.tail = nil
     end
     for _, state in pairs(self.effects) do
-        if state.voice then self.sound:stop(state.voice) end
+        if state.voice then
+            self.sound:stop(state.voice)
+        end
         if state.particle then
             state.particle:destroy()
         end
@@ -319,7 +324,9 @@ end
 function AEAnim:SetVisible(value)
     self.visible = value == true
     for _, state in self.effects do
-        if state.particle then state.particle:setVisible(self.visible) end
+        if state.particle then
+            state.particle:setVisible(self.visible)
+        end
     end
     self:seek(self.time)
 end

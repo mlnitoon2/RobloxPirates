@@ -228,7 +228,13 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
         local ownIds, enemyIds = ids(gameClient.player), ids(enemy)
         local ownId = b.ownRaft or ownIds[ownIndex]
         local enemyId = b.enemyRaft or enemyIds[enemyIndex]
-        local sceneKey = tostring(ownId) .. ':' .. tostring(enemyId) .. ':' .. tostring(b.resultSequence) .. ':' .. b.phase
+        local sceneKey = tostring(ownId)
+            .. ":"
+            .. tostring(enemyId)
+            .. ":"
+            .. tostring(b.resultSequence)
+            .. ":"
+            .. b.phase
         if sceneKey ~= lastSceneKey then
             lastSceneKey = sceneKey
             ownScene:show(gameClient.player, ownId)

@@ -52,10 +52,15 @@ function RaftRenderer:draw(raft, ocean)
         visible = drawCell("wood", self.resources:raw("gfx/rafts/raft_wood.png"), center, scale, 5)
     end
     if raft.state == 2 then
-        local damaged = self.resources:cell("xml_resources/texture_busted_raft.xml", "busted_raft_01")
+        local damaged =
+            self.resources:cell("xml_resources/texture_busted_raft.xml", "busted_raft_01")
         if drawCell("damagedRaft", damaged, center, scale, 8) then
-            if self.sprites.core then self.sprites.core.gui.Visible = false end
-            if self.sprites.wood then self.sprites.wood.gui.Visible = false end
+            if self.sprites.core then
+                self.sprites.core.gui.Visible = false
+            end
+            if self.sprites.wood then
+                self.sprites.wood.gui.Visible = false
+            end
         end
     end
     if self.showGrid then
@@ -179,7 +184,13 @@ function RaftRenderer:playAttack()
         local names = {}
         for name in group or {} do
             local normalized = string.lower(name)
-            if normalized == "attack" or normalized == "fire" or normalized == "shoot" or normalized == "attack_front" or normalized == "fire_front" then
+            if
+                normalized == "attack"
+                or normalized == "fire"
+                or normalized == "shoot"
+                or normalized == "attack_front"
+                or normalized == "fire_front"
+            then
                 table.insert(names, name)
             end
         end

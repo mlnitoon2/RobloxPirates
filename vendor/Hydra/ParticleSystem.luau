@@ -112,14 +112,16 @@ function ParticleSystem:spawn()
 end
 
 function ParticleSystem:setLifetimeScale(scale)
-    assert(scale > 0 and scale < math.huge, 'Invalid lifetime scale')
+    assert(scale > 0 and scale < math.huge, "Invalid lifetime scale")
     self.lifetimeScale = scale
 end
 
 function ParticleSystem:setVisible(visible)
     self.visible = visible
     if not visible then
-        for _, particle in self.particles do particle.sprite.gui.Visible = false end
+        for _, particle in self.particles do
+            particle.sprite.gui.Visible = false
+        end
     end
 end
 
@@ -161,7 +163,11 @@ function ParticleSystem:step(dt)
                 math.deg(spin),
                 self.visible and color[4] * self.alpha or 0,
                 self.z,
-                Color3.new(color[1] * self.color.R, color[2] * self.color.G, color[3] * self.color.B)
+                Color3.new(
+                    color[1] * self.color.R,
+                    color[2] * self.color.G,
+                    color[3] * self.color.B
+                )
             )
         end
     end
@@ -178,6 +184,7 @@ end
 
 -- Roblox frame rates vary; use fixed native-style updates rather than
 -- applying the native per-tick movement once per arbitrary render frame.
+
 function ParticleSystem:tick(dt)
     self.accumulator += math.clamp(dt, 0, 0.25)
     while self.accumulator >= 1 / 60 do

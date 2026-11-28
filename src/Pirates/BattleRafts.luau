@@ -15,7 +15,10 @@ function BattleRafts.new(parent, resources, catalogue, centerX)
     ocean.zoom = 0.82
 
     return setmetatable({
-        root = root, resources = resources, catalogue = catalogue, ocean = ocean,
+        root = root,
+        resources = resources,
+        catalogue = catalogue,
+        ocean = ocean,
         renderer = RaftRenderer.new(root, resources, 200),
     }, BattleRafts)
 end
@@ -23,7 +26,9 @@ end
 function BattleRafts:show(player, id)
     local row = player and player.rafts[id]
     self.root.Visible = row ~= nil
-    if not row then return end
+    if not row then
+        return
+    end
 
     local raft = Raft.new(row.id, Vector2.zero, row.bp)
     raft.definition = self.catalogue.objects[row.type]
@@ -31,7 +36,9 @@ function BattleRafts:show(player, id)
 
     for _, part in row.components do
         local definition = self.catalogue.objects[part.type]
-        if not definition then continue end
+        if not definition then
+            continue
+        end
         if part.flipped == 1 then
             definition = table.clone(definition)
             definition.cells = {}
@@ -40,7 +47,14 @@ function BattleRafts:show(player, id)
             end
         end
         local position = Vector2.new(part.x or 0, part.y or 0)
-        raft.components[part.id] = { id = part.id, definition = definition, position = position, bp = part.bp, state = part.state, finish_at = part.finish_at }
+        raft.components[part.id] = {
+            id = part.id,
+            definition = definition,
+            position = position,
+            bp = part.bp,
+            state = part.state,
+            finish_at = part.finish_at,
+        }
     end
 
     -- IDs may repeat across players; each side owns a separate renderer.

@@ -138,11 +138,13 @@ local function settleRound(session)
         return true
     end
 
-    if session.settling then return false end
+    if session.settling then
+        return false
+    end
     session.settling = true
     local match = session.match
     -- Apply non-rewarded participants first. The rewarded participant is last.
-    local order = match.winner == 1 and {2, 1} or {1, 2}
+    local order = match.winner == 1 and { 2, 1 } or { 1, 2 }
     for _, side in order do
         local player = session.players[side]
         if not pending.committed[side] then
