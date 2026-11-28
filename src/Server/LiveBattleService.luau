@@ -7,6 +7,12 @@ local PlayerDataService = require(script.Parent.PlayerDataService)
 local RequestService = require(script.Parent.RequestService)
 local LiveBattleRules = require(script.Parent.LiveBattleRules)
 local PlunderRules = require(script.Parent.PlunderRules)
+local World=require(script.Parent.WorldDirectory)
+local TeleportService=game:GetService("TeleportService")
+local MemoryStoreService=game:GetService("MemoryStoreService")
+local RunService=game:GetService("RunService")
+local transferTickets=MemoryStoreService:GetHashMap("RaftPiratesLiveTransferV1")
+local transferring={}
 
 local LiveBattleService = {}
 
@@ -157,7 +163,8 @@ local function settleRound(session)
                 pending.round,
                 pending.changes[side],
                 pending.rewards[side],
-                pending.materials[side]
+                pending.materials[side],
+                match.phase=="over" and (match.winner==side and "win" or "loss") or nil
             )
             if ok then
                 pending.committed[side] = true
@@ -199,13 +206,55 @@ local function settleRound(session)
 end
 
 local function process(player, command, parameters)
-    if command == "invite_battle" then
+    if command=="arrive_battle" then
+        local join=player:GetJoinData()
+        local data=join.TeleportData
+        if type(data)~="table" or type(data.raftBattleTicket)~="string" then return success() end
+        local ticket=data.raftBattleTicket
+        if #ticket>64 then return fail("Invalid battle transfer") end
+        local ok,row=pcall(function() return transferTickets:GetAsync(ticket) end)
+        if not ok or not row or row.userId~=player.UserId or row.jobId~=game.JobId or row.expires<os.time() then return fail("Battle transfer expired") end
+        local removed=pcall(function() transferTickets:RemoveAsync(ticket) end)
+        if not removed then return fail("Battle transfer could not be claimed") end
+        local target=Players:GetPlayerByUserId(row.targetId)
+        local own,other=PlayerDataService.getProfile(player),target and PlayerDataService.getProfile(target)
+        if not target or not own or not other or own.world.zone~=other.world.zone or not World.sameTile(own.world.zone,own.world.x,own.world.y,other.world.x,other.world.y) then return fail("Opponent moved") end
+        return process(player,"invite_battle",{opponentUserId=row.targetId})
+    elseif command == "invite_battle" then
         local targetId = parameters.opponentUserId
         if type(targetId) ~= "number" or targetId % 1 ~= 0 or targetId <= 0 then
             return fail("Invalid opponent")
         end
 
         local opponent = Players:GetPlayerByUserId(targetId)
+        if not opponent then
+            if RunService:IsStudio() then return fail("Cross-server transfers require a published experience") end
+            if invitations[player] or sessions[player] or transferring[player] then return fail("Battle already pending") end
+            local own=PlayerDataService.getProfile(player)
+            local target=own and World.lookup(player,own.world.zone,targetId)
+            if not target or target.bot or not target.available or target.safe==1 or own.world.safe or not target.job_id or target.job_id==game.JobId or not World.sameTile(own.world.zone,own.world.x,own.world.y,target.map_x,target.map_y) then return fail("Sail to an available pirate first") end
+            if not PlayerDataService.tryLockBattle(player) then return fail("Player data busy") end
+            local ticket=HttpService:GenerateGUID(false)
+            transferring[player]=ticket
+            local ok,err=pcall(function()
+                transferTickets:SetAsync(ticket,{userId=player.UserId,targetId=targetId,jobId=target.job_id,expires=os.time()+90},90)
+                local options=Instance.new("TeleportOptions")
+                options.ServerInstanceId=target.job_id
+                options:SetTeleportData({raftBattleTicket=ticket})
+                TeleportService:TeleportAsync(game.PlaceId,{player},options)
+            end)
+            if not ok then
+                transferring[player]=nil
+                PlayerDataService.setBattleLocked(player,false)
+                pcall(function() transferTickets:RemoveAsync(ticket) end)
+                warn("Pirate battle transfer:",err)
+                return fail("Could not join the pirate's server")
+            end
+            task.delay(90,function()
+                if transferring[player]==ticket then transferring[player]=nil;PlayerDataService.setBattleLocked(player,false) end
+            end)
+            return success()
+        end
         if
             not opponent
             or invitations[player]
@@ -412,6 +461,15 @@ local function process(player, command, parameters)
 end
 
 function LiveBattleService.start()
+    TeleportService.TeleportInitFailed:Connect(function(player)
+        local ticket=transferring[player]
+        if ticket then
+            transferring[player]=nil
+            PlayerDataService.setBattleLocked(player,false)
+            pcall(function() transferTickets:RemoveAsync(ticket) end)
+            warn("Pirate battle transfer failed")
+        end
+    end)
     packets = Instance.new("RemoteEvent")
     packets.Name = "LiveBattlePackets"
     packets.Parent = ReplicatedStorage
@@ -484,6 +542,7 @@ function LiveBattleService.start()
 end
 
 function LiveBattleService.removePlayer(player)
+    transferring[player]=nil
     local invitation = invitations[player]
     if invitation then
         cancelInvite(invitation)

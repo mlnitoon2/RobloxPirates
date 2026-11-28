@@ -54,6 +54,7 @@ local function getOpponents(player)
                     userId = row.user_id,
                     displayName = row.display_name,
                     battlePoints = row.battle_points,
+                    mapX=row.map_x,mapY=row.map_y,
                     bot = row.bot,
                     localServer = row.local_server,
                 }

@@ -250,7 +250,12 @@ function ClientController.start(ownerScript: LocalScript)
                 buildMode = "Build"
                 modeButton.Text = buildMode
                 needsRedraw = true
-            end, function(opponent)
+            end, function(opponent,live)
+                if live then
+                    local ok,message=gameClient:requestLiveBattle("invite_battle",{opponentUserId=opponent.user_id})
+                    if not ok then warn("Raft Pirates live challenge:",message) end
+                    return ok
+                end
                 local success, message = gameClient:startSnapshotBattle(
                     opponent.user_id,
                     playerProfile.data,
@@ -462,6 +467,10 @@ function ClientController.start(ownerScript: LocalScript)
 
             if success then
                 showOcean()
+                task.defer(function()
+                    local ok,err=gameClient:requestLiveBattle("arrive_battle",{})
+                    if not ok then warn("Raft Pirates live battle arrival:",err) end
+                end)
             end
 
             return success, message
@@ -597,7 +606,7 @@ function ClientController.start(ownerScript: LocalScript)
             return
         end
         local r, p, id = fleet:hit(ocean:ScreenToWorld(d.start))
-        if buildMode == "Select" then
+        if buildMode == "Select" and not showGrid then
             local screen = canvas.root.AbsolutePosition + d.start * canvas.scale.Scale
             local visualRaft, visualId = fleet:pickComponent(screen)
             if visualRaft then

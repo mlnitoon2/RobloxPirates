@@ -58,16 +58,15 @@ function BattleLobby.open(parent, gameClient, playerProfile, onClose)
                 44,
                 240
             )
-            if opponent.localServer and not opponent.bot then
+            if not opponent.bot then
                 Widgets.button(list, "Challenge", "Challenge", 350, y + 4, 115, 36, function()
                     if closed or busy then
                         return
                     end
                     busy = true
-                    local accepted, message = gameClient:requestLiveBattle(
-                        "invite_battle",
-                        { opponentUserId = opponent.userId }
-                    )
+                    local moved,message=playerProfile:request("gs_map_move",{map_x=opponent.mapX,map_y=opponent.mapY})
+                local accepted=false
+                if moved then accepted,message=gameClient:requestLiveBattle("invite_battle",{opponentUserId=opponent.userId}) end
                     busy = false
                     if closed then
                         return
@@ -84,8 +83,9 @@ function BattleLobby.open(parent, gameClient, playerProfile, onClose)
                     return
                 end
                 busy = true
-                local accepted, message =
-                    gameClient:startSnapshotBattle(opponent.userId, playerProfile.data)
+                local moved,message=playerProfile:request("gs_map_move",{map_x=opponent.mapX,map_y=opponent.mapY})
+                local accepted=false
+                if moved then accepted,message=gameClient:startSnapshotBattle(opponent.userId,playerProfile.data) end
                 busy = false
                 if closed then
                     return
