@@ -67,7 +67,7 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
             self.tiles[index] = tile
         end
         -- Integer world coordinates are tile centers, not their corners.
-        local p = origin + offset - Vector2.new(0.5,0.5)
+        local p = origin + offset - Vector2.new(0.5, 0.5)
         local corners = {
             ocean:WorldToScreen(p),
             ocean:WorldToScreen(p + Vector2.new(1, 0)),

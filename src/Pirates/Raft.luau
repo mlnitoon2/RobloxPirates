@@ -28,7 +28,12 @@ function Raft:Destroyed()
 end
 
 function Raft:CanAddObject(def, pos, ignore)
-    if self.state ~= 0 or (self.definition and self.definition.asset=="gfx/rafts/raft_core_water.png") or def.type ~= 1 or #def.cells == 0 then
+    if
+        self.state ~= 0
+        or (self.definition and self.definition.asset == "gfx/rafts/raft_core_water.png")
+        or def.type ~= 1
+        or #def.cells == 0
+    then
         return false
     end
     for _, p in ipairs(def.cells) do

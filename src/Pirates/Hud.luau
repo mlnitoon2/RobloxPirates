@@ -94,7 +94,11 @@ function Hud.mount(parent, resources, actions)
                             c.children = {
                                 {
                                     tag = "position",
-                                    attrs = { relativeTo = "PARENT", hAnchor = "LEFT", vAnchor = "TOP" },
+                                    attrs = {
+                                        relativeTo = "PARENT",
+                                        hAnchor = "LEFT",
+                                        vAnchor = "TOP",
+                                    },
                                 },
                                 {
                                     tag = "orientation",
