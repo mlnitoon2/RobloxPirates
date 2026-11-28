@@ -95,10 +95,19 @@ function RaftRenderer:draw(raft, ocean)
     local span = self.componentSpan
     if not span then
         local ordered = {}
-        for id, c in raft.components do table.insert(ordered, {id=id, depth=c.position.X+c.position.Y}) end
-        table.sort(ordered, function(a,b) if a.depth == b.depth then return a.id < b.id end return a.depth < b.depth end)
-        span = math.max(1, math.floor(65 / math.max(1,#ordered)))
-        for i, item in ordered do depths[item.id] = math.min(64,(i-1)*span) end
+        for id, c in raft.components do
+            table.insert(ordered, { id = id, depth = c.position.X + c.position.Y })
+        end
+        table.sort(ordered, function(a, b)
+            if a.depth == b.depth then
+                return a.id < b.id
+            end
+            return a.depth < b.depth
+        end)
+        span = math.max(1, math.floor(65 / math.max(1, #ordered)))
+        for i, item in ordered do
+            depths[item.id] = math.min(64, (i - 1) * span)
+        end
     end
     for id, c in pairs(raft.components) do
         local depthZ = 42 + (depths[id] or 0)
@@ -160,9 +169,10 @@ function RaftRenderer:draw(raft, ocean)
                 badge.Parent = self.parent
                 self.timers[key] = badge
             end
-            badge.Position = UDim2.fromOffset(p.X-39,p.Y+5)
-            badge.Size = UDim2.fromOffset(78,15)
-            badge.Text = c.state == 2 and "DESTROYED" or tostring(c.bp) .. "/" .. tostring(c.definition.bp) .. " BP"
+            badge.Position = UDim2.fromOffset(p.X - 39, p.Y + 5)
+            badge.Size = UDim2.fromOffset(78, 15)
+            badge.Text = c.state == 2 and "DESTROYED"
+                or tostring(c.bp) .. "/" .. tostring(c.definition.bp) .. " BP"
         end
         local asset = c.definition.asset
         if asset and asset:match("%.pvr$") then
@@ -268,9 +278,9 @@ function RaftRenderer:draw(raft, ocean)
                 -- Absolute world depth, not the raft-local grid or creation order.
                 local backAsset = NativeGeometry.backAnimationPath(asset)
                 local backGroup = backAsset and self.resources.data.animations[backAsset]
-                local split = backGroup and backGroup.idle and math.floor(span/2) or 0
+                local split = backGroup and backGroup.idle and math.floor(span / 2) or 0
                 a.z = self.zOffset + depthZ + split
-                a.zSpan = math.max(1, span-split)
+                a.zSpan = math.max(1, span - split)
                 a:seek(a.time)
                 if backGroup then
                     local backComp = backGroup and backGroup.idle
@@ -313,17 +323,7 @@ function RaftRenderer:draw(raft, ocean)
             end
         elseif asset then
             cell = self.resources:raw(asset)
-            if
-                cell
-                and cell.w > 0
-                and drawCell(
-                    "part" .. id,
-                    cell,
-                    p,
-                    scale,
-                    depthZ
-                )
-            then
+            if cell and cell.w > 0 and drawCell("part" .. id, cell, p, scale, depthZ) then
                 local sprite = self.sprites["part" .. id]
                 if c.flipped == 1 and sprite then
                     sprite:pose(
@@ -348,17 +348,18 @@ function RaftRenderer:draw(raft, ocean)
             badge = Instance.new("TextLabel")
             badge.Name = "RaftDamageStatus"
             badge.BackgroundTransparency = 0.1
-            badge.BackgroundColor3 = Color3.fromRGB(79,25,18)
-            badge.TextColor3 = Color3.fromRGB(255,224,180)
+            badge.BackgroundColor3 = Color3.fromRGB(79, 25, 18)
+            badge.TextColor3 = Color3.fromRGB(255, 224, 180)
             badge.Font = Enum.Font.GothamBold
             badge.TextSize = 11
             badge.ZIndex = 181
             badge.Parent = self.parent
             self.timers[key] = badge
         end
-        badge.Position = UDim2.fromOffset(center.X-50,center.Y+18*ocean.zoom)
-        badge.Size = UDim2.fromOffset(100,15)
-        badge.Text = raft.state == 2 and "RAFT DESTROYED" or "RAFT " .. raft.bp .. "/" .. raft.maxBP .. " BP"
+        badge.Position = UDim2.fromOffset(center.X - 50, center.Y + 18 * ocean.zoom)
+        badge.Size = UDim2.fromOffset(100, 15)
+        badge.Text = raft.state == 2 and "RAFT DESTROYED"
+            or "RAFT " .. raft.bp .. "/" .. raft.maxBP .. " BP"
     end
     if raft.state == 1 then
         local id = "raft"

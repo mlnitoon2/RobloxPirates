@@ -774,11 +774,23 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                 attackerHit = attackerHit or die.attack_roll > die.defense_roll
                 defenderHit = defenderHit or die.defense_roll > die.attack_roll
             end
-            local ownHit = (b.resultAttacker and attackerHit) or (not b.resultAttacker and defenderHit)
-            local enemyHit = (b.resultAttacker and defenderHit) or (not b.resultAttacker and attackerHit)
-            if ownHit then ownScene:fire(b.resultAttacker and row.attack_component_id or row.defend_component_id) end
-            if enemyHit then enemyScene:fire(b.resultAttacker and row.defend_component_id or row.attack_component_id) end
-            if ownHit or enemyHit then sfx:play("audio/sfx/explosion_02.wav", false, 0.7) end
+            local ownHit = (b.resultAttacker and attackerHit)
+                or (not b.resultAttacker and defenderHit)
+            local enemyHit = (b.resultAttacker and defenderHit)
+                or (not b.resultAttacker and attackerHit)
+            if ownHit then
+                ownScene:fire(
+                    b.resultAttacker and row.attack_component_id or row.defend_component_id
+                )
+            end
+            if enemyHit then
+                enemyScene:fire(
+                    b.resultAttacker and row.defend_component_id or row.attack_component_id
+                )
+            end
+            if ownHit or enemyHit then
+                sfx:play("audio/sfx/explosion_02.wav", false, 0.7)
+            end
         end
         if not autoTask and not intro then
             local maximum = diceLimit()
@@ -863,7 +875,11 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                 local visible = false
                 if a.anim then
                     a.anim:seek(
-                        math.clamp(win and elapsed - ROLL_SECONDS or elapsed, 0, math.max(0,a.anim.comp.duration-0.0001))
+                        math.clamp(
+                            win and elapsed - ROLL_SECONDS or elapsed,
+                            0,
+                            math.max(0, a.anim.comp.duration - 0.0001)
+                        )
                     )
                     for _, sprite in ipairs(a.anim.sprites) do
                         if sprite.gui.Visible then
@@ -873,7 +889,8 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                     end
                 end
                 a.label.Text = tostring(
-                    elapsed < ROLL_SECONDS and (math.floor(elapsed * 16 + i + side) % 6 + 1) or value
+                    elapsed < ROLL_SECONDS and (math.floor(elapsed * 16 + i + side) % 6 + 1)
+                        or value
                 )
                 a.label.Visible = not visible
             end

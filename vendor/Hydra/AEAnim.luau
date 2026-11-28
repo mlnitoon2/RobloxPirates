@@ -81,7 +81,11 @@ function AEAnim:seek(t, dt)
     local textSeen = {}
     self.pickLayers = {}
     for i, source in ipairs(frame) do
-        local priority = self.z + (self.zSpan and math.floor((i-1)*math.max(1,self.zSpan)/math.max(1,#frame)) or i)
+        local priority = self.z
+            + (
+                self.zSpan and math.floor((i - 1) * math.max(1, self.zSpan) / math.max(1, #frame))
+                or i
+            )
         local d = table.clone(source)
         local m = Pose.multiply(outer, { d.a, d.b, d.c, d.d, d.tx, d.ty })
         d.a, d.b, d.c, d.d, d.tx, d.ty = table.unpack(m)

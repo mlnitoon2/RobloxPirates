@@ -98,7 +98,7 @@ function FleetView:draw(ocean, grid, placing)
     end)
     local span = math.max(1, math.floor(116 / math.max(1, #depths)))
     for index, p in depths do
-        componentDepths[p.raft][p.id] = math.min(115, (index-1)*span)
+        componentDepths[p.raft][p.id] = math.min(115, (index - 1) * span)
     end
     for index, r in ordered do
         local id = r.id

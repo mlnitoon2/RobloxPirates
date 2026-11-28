@@ -99,8 +99,11 @@ end
 
 -- The original animation pack contains both _front/_back pairs and
 -- unsuffixed front compositions with a separate _back file.
+
 function NativeGeometry.backAnimationPath(asset)
-    if not asset or asset:match("_back%.bin$") then return nil end
+    if not asset or asset:match("_back%.bin$") then
+        return nil
+    end
     return (asset:gsub("_front%.bin$", ".bin"):gsub("%.bin$", "_back.bin"))
 end
 
