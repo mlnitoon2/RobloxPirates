@@ -148,7 +148,9 @@ function FleetView:pickComponent(screenPoint)
             selectedRaft, selectedPart, priority = raft, partId, z
         end
     end
-    if selectedRaft then return selectedRaft, selectedPart end
+    if selectedRaft then
+        return selectedRaft, selectedPart
+    end
 end
 
 function FleetView:diver()

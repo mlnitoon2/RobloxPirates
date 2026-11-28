@@ -125,7 +125,8 @@ function BitmapFont:draw(
 )
     local font = self.font
     local lines, maxWidth, totalHeight
-    lines, maxWidth, totalHeight, scale = layout(font, text, width, height, scale, multiline, autoScale)
+    lines, maxWidth, totalHeight, scale =
+        layout(font, text, width, height, scale, multiline, autoScale)
     local yOffset = verticalCenter and math.max(0, (height - totalHeight * scale) / 2) or 0
     local index = 0
     local image = self.resources:image(font.image)

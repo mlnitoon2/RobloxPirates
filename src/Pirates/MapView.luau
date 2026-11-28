@@ -1,252 +1,471 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 local Hydra = require(ReplicatedStorage.Hydra)
 local Menu = require(script.Parent.OriginalMenu)
 local MapView = {}
 local SHEET = "xml_resources/rp_menu.xml"
-local zoneIcons = {"SAILORS_SEA","THE_BIG_BLUE","DAVEY_JONES_DOORSTEP","MERMAIDS_BALL","NESSIES_PALACE"}
+local zoneIcons =
+    { "SAILORS_SEA", "THE_BIG_BLUE", "DAVEY_JONES_DOORSTEP", "MERMAIDS_BALL", "NESSIES_PALACE" }
 
-local function frame(parent,name,w,h,x,y,z)
-    local node=Instance.new("Frame")
-    node.Name=name
-    node.BackgroundTransparency=1
-    node.BorderSizePixel=0
-    node.Size=UDim2.fromOffset(w,h)
-    node.Position=UDim2.fromOffset(x,y)
-    node.ZIndex=z
-    node.Parent=parent
+local function frame(parent, name, w, h, x, y, z)
+    local node = Instance.new("Frame")
+    node.Name = name
+    node.BackgroundTransparency = 1
+    node.BorderSizePixel = 0
+    node.Size = UDim2.fromOffset(w, h)
+    node.Position = UDim2.fromOffset(x, y)
+    node.ZIndex = z
+    node.Parent = parent
     return node
 end
-local function touch(parent,name,w,h,x,y,z,callback)
-    local node=Instance.new("TextButton")
-    node.Name=name
-    node.Text=""
-    node.BackgroundTransparency=1
-    node.BorderSizePixel=0
-    node.Size=UDim2.fromOffset(w,h)
-    node.Position=UDim2.fromOffset(x,y)
-    node.ZIndex=z
-    node.Parent=parent
+
+local function touch(parent, name, w, h, x, y, z, callback)
+    local node = Instance.new("TextButton")
+    node.Name = name
+    node.Text = ""
+    node.BackgroundTransparency = 1
+    node.BorderSizePixel = 0
+    node.Size = UDim2.fromOffset(w, h)
+    node.Position = UDim2.fromOffset(x, y)
+    node.ZIndex = z
+    node.Parent = parent
     node.Activated:Connect(callback)
     return node
 end
-local function setArt(node,resources,name,spriteName)
-    local c=Menu.child(node,name)
-    local cell=assert(resources:cell(SHEET,spriteName),"Missing map cell "..spriteName)
-    c.props={sheetName=SHEET,spriteName=spriteName,width=cell.ow or cell.w,height=cell.oh or cell.h,visible=1}
-    return cell,c
+
+local function setArt(node, resources, name, spriteName)
+    local c = Menu.child(node, name)
+    local cell = assert(resources:cell(SHEET, spriteName), "Missing map cell " .. spriteName)
+    c.props = {
+        sheetName = SHEET,
+        spriteName = spriteName,
+        width = cell.ow or cell.w,
+        height = cell.oh or cell.h,
+        visible = 1,
+    }
+    return cell, c
 end
 
-function MapView.open(parent,resources,_kind,profile,catalogue,onClose,_onSelect,onAttack)
-    local root=frame(parent,"OriginalPirateMap",640,400,0,0,200)
-    root.BackgroundTransparency=0
-    root.BackgroundColor3=Color3.fromRGB(30,143,133)
-    local mapRoot=frame(root,"MapTiles",640,400,0,0,201)
+function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _onSelect, onAttack)
+    local root = frame(parent, "OriginalPirateMap", 640, 400, 0, 0, 200)
+    root.BackgroundTransparency = 0
+    root.BackgroundColor3 = Color3.fromRGB(30, 143, 133)
+    local mapRoot = frame(root, "MapTiles", 640, 400, 0, 0, 201)
     local context, dialog
-    local animations={}
-    local sonar={}
-    local busy,closed=false,false
+    local animations = {}
+    local sonar = {}
+    local busy, closed = false, false
     local function clearMap()
-        for _,a in animations do a:destroy() end
+        for _, a in animations do
+            a:destroy()
+        end
         table.clear(animations)
         mapRoot:ClearAllChildren()
     end
     local function closeDialog()
-        if dialog then dialog:destroy(); dialog=nil end
+        if dialog then
+            dialog:destroy()
+            dialog = nil
+        end
     end
     local function close()
-        if closed then return end
-        closed=true
+        if closed then
+            return
+        end
+        closed = true
         closeDialog()
-        if context then context:destroy(); context=nil end
+        if context then
+            context:destroy()
+            context = nil
+        end
         clearMap()
         root:Destroy()
         onClose()
     end
     local render
-    local function request(command,params)
-        if closed or busy then return false end
-        busy=true
-        local ok,message,result=profile:request(command,params)
-        busy=false
-        if closed then return false end
+    local function request(command, params)
+        if closed or busy then
+            return false
+        end
+        busy = true
+        local ok, message, result = profile:request(command, params)
+        busy = false
+        if closed then
+            return false
+        end
         if ok then
-            if command=="ping_sonar" then sonar=result and result.infos or {} end
-            if command=="zone_goto" then table.clear(sonar); closeDialog() end
+            if command == "ping_sonar" then
+                sonar = result and result.infos or {}
+            end
+            if command == "zone_goto" then
+                table.clear(sonar)
+                closeDialog()
+            end
             render()
         else
-            warn("Raft Pirates map:",message)
+            warn("Raft Pirates map:", message)
         end
         return ok
     end
 
     local function quickTravel()
         closeDialog()
-        local source=resources:menu("menus/tabbed_menu_maps.xml")
-        local template=resources.data.templates.TabbedMenuItem
-        if not source or not template then warn("Missing tabbed_menu_maps.xml"); return end
+        local source = resources:menu("menus/tabbed_menu_maps.xml")
+        local template = resources.data.templates.TabbedMenuItem
+        if not source or not template then
+            warn("Missing tabbed_menu_maps.xml")
+            return
+        end
         -- Original quarter-screen shelf and TabbedMenuItem template dimensions.
-        local definition={children={}}
-        local backing=Menu.copy(Menu.child(source,"backing"))
-        Menu.setSize(backing,640,400)
-        local shade=Menu.child(backing,"Sprite")
-        shade.props={spriteName="gfx/menu/menu_overlay",width=640,height=400}
-        table.insert(definition.children,backing)
-        local bg=Menu.copy(Menu.child(source,"bg"))
-        Menu.setSize(bg,672,100)
-        Menu.child(bg,"Sprite").props={spriteName="gfx/menu/popup_bg",width=672,height=100,topHeight=16,bottomHeight=16,leftWidth=16,rightWidth=16}
-        table.insert(definition.children,bg)
-        local actions={zOffset=360,backing=closeDialog}
-        for index,zone in catalogue.static.zones do
-            local item=Menu.copy(template)
-            item.tag="element"
-            item.attrs={name="Zone"..index}
-            Menu.setSize(item,128,92)
-            table.insert(item.children,{tag="position",attrs={relativeTo="SCREEN",hAnchor="LEFT",vAnchor="BOTTOM"},children={}})
-            table.insert(item.children,{tag="orientation",attrs={hAnchor="LEFT",vAnchor="BOTTOM",xOffset=tostring((index-1)*128),yOffset="-2",priority="-20"},children={}})
-            local keep={}
-            for _,node in item.children do
-                if node.tag=="size" or node.tag=="position" or node.tag=="orientation" or node.attrs.name=="itemImage" or node.attrs.name=="itemName" or node.attrs.name=="Touch" then
-                    table.insert(keep,node)
+        local definition = { children = {} }
+        local backing = Menu.copy(Menu.child(source, "backing"))
+        Menu.setSize(backing, 640, 400)
+        local shade = Menu.child(backing, "Sprite")
+        shade.props = { spriteName = "gfx/menu/menu_overlay", width = 640, height = 400 }
+        table.insert(definition.children, backing)
+        local bg = Menu.copy(Menu.child(source, "bg"))
+        Menu.setSize(bg, 672, 100)
+        Menu.child(bg, "Sprite").props = {
+            spriteName = "gfx/menu/popup_bg",
+            width = 672,
+            height = 100,
+            topHeight = 16,
+            bottomHeight = 16,
+            leftWidth = 16,
+            rightWidth = 16,
+        }
+        table.insert(definition.children, bg)
+        local actions = { zOffset = 360, backing = closeDialog }
+        for index, zone in catalogue.static.zones do
+            local item = Menu.copy(template)
+            item.tag = "element"
+            item.attrs = { name = "Zone" .. index }
+            Menu.setSize(item, 128, 92)
+            table.insert(
+                item.children,
+                {
+                    tag = "position",
+                    attrs = { relativeTo = "SCREEN", hAnchor = "LEFT", vAnchor = "BOTTOM" },
+                    children = {},
+                }
+            )
+            table.insert(
+                item.children,
+                {
+                    tag = "orientation",
+                    attrs = {
+                        hAnchor = "LEFT",
+                        vAnchor = "BOTTOM",
+                        xOffset = tostring((index - 1) * 128),
+                        yOffset = "-2",
+                        priority = "-20",
+                    },
+                    children = {},
+                }
+            )
+            local keep = {}
+            for _, node in item.children do
+                if
+                    node.tag == "size"
+                    or node.tag == "position"
+                    or node.tag == "orientation"
+                    or node.attrs.name == "itemImage"
+                    or node.attrs.name == "itemName"
+                    or node.attrs.name == "Touch"
+                then
+                    table.insert(keep, node)
                 end
             end
-            item.children=keep
-            local art=Menu.child(item,"itemImage")
-            local cell=assert(resources:cell(SHEET,zoneIcons[zone.id]),"Missing native zone icon")
-            art.props={sheetName=SHEET,spriteName=zoneIcons[zone.id],width=cell.ow,height=cell.oh,yOffset=-12,visible=1}
-            local name=Menu.child(item,"itemName")
-            name.props={text=zone.display_name,font="blue_highway",size=0.8,pixelSize=16,width=124,height=30,yOffset=31,multiline=1,alignment=1,visible=1}
-            table.insert(definition.children,item)
-            actions[item.attrs.name]=function()
-                if zone.id==profile.data.world.zone then closeDialog(); return end
-                request("zone_goto",{zoneid=zone.id})
+            item.children = keep
+            local art = Menu.child(item, "itemImage")
+            local cell =
+                assert(resources:cell(SHEET, zoneIcons[zone.id]), "Missing native zone icon")
+            art.props = {
+                sheetName = SHEET,
+                spriteName = zoneIcons[zone.id],
+                width = cell.ow,
+                height = cell.oh,
+                yOffset = -12,
+                visible = 1,
+            }
+            local name = Menu.child(item, "itemName")
+            name.props = {
+                text = zone.display_name,
+                font = "blue_highway",
+                size = 0.8,
+                pixelSize = 16,
+                width = 124,
+                height = 30,
+                yOffset = 31,
+                multiline = 1,
+                alignment = 1,
+                visible = 1,
+            }
+            table.insert(definition.children, item)
+            actions[item.attrs.name] = function()
+                if zone.id == profile.data.world.zone then
+                    closeDialog()
+                    return
+                end
+                request("zone_goto", { zoneid = zone.id })
             end
         end
-        local success,mounted=pcall(Hydra.MenuRedux.mount,root,resources,definition,actions,640,400)
-        if success then dialog=mounted else warn("Native map travel menu:",mounted) end
+        local success, mounted =
+            pcall(Hydra.MenuRedux.mount, root, resources, definition, actions, 640, 400)
+        if success then
+            dialog = mounted
+        else
+            warn("Native map travel menu:", mounted)
+        end
     end
 
-    local function mapMarker(map,compName,x,y)
-        local group=(resources.data.animations or {})["xml_bin/anim_map_raft.bin"]
-        local comp=group and group[compName]
-        if not comp then return end
-        local a=Hydra.AEAnim.new(map,resources,comp,group)
-        a.scale=math.min(1,30/math.max(1,comp.width,comp.height))
-        a.origin=Vector2.new(x-comp.width*a.scale/2,y-comp.height*a.scale/2)
-        a.z=240
+    local function mapMarker(map, compName, x, y)
+        local group = (resources.data.animations or {})["xml_bin/anim_map_raft.bin"]
+        local comp = group and group[compName]
+        if not comp then
+            return
+        end
+        local a = Hydra.AEAnim.new(map, resources, comp, group)
+        a.scale = math.min(1, 30 / math.max(1, comp.width, comp.height))
+        a.origin = Vector2.new(x - comp.width * a.scale / 2, y - comp.height * a.scale / 2)
+        a.z = 240
         a:play(true)
-        table.insert(animations,a)
+        table.insert(animations, a)
     end
     local function attack(opponent)
-        if opponent.safe==1 or not onAttack or busy then return end
+        if opponent.safe == 1 or not onAttack or busy then
+            return
+        end
         -- Use the original confirmation artwork instead of opening a
         -- development battle lobby; server still validates eligibility.
-        local source=resources:menu("menus/attack_confirm_dialog.xml")
-        if not source then return end
-        closeDialog()
-        local popup=frame(root,"AttackConfirmation",640,400,0,0,400)
-        local bg=resources:raw("gfx/menu/popup_bg.png")
-        local panel=frame(popup,"Dialog",340,105,150,147,401)
-        Hydra.NineSlice.new(panel,resources,bg,{left=16,right=16,top=16,bottom=16},340,105,401)
-        local font=resources.data.fonts.rp_font_title
-        local label=Hydra.BitmapFont.new(panel,resources,font)
-        label:draw(opponent.display_name,340,34,0.8,false,true,"CENTER",Color3.new(1,1,1),410,1,true)
-        local function button(icon,x,fn)
-            local c=resources:cell(SHEET,icon)
-            if not c then return end
-            local s=Hydra.Sprite.new(panel,resources);s:setCell(c);s:pose(x,40,1,1,0,1,410)
-            touch(panel,icon,c.ow or c.w,c.oh or c.h,x,40,411,fn)
+        local source = resources:menu("menus/attack_confirm_dialog.xml")
+        if not source then
+            return
         end
-        dialog={destroy=function() popup:Destroy() end}
-        button("btn_return",30,closeDialog)
-        button("btn_battlemap",245,function()
-            if onAttack(opponent) then close() else closeDialog() end
+        closeDialog()
+        local popup = frame(root, "AttackConfirmation", 640, 400, 0, 0, 400)
+        local bg = resources:raw("gfx/menu/popup_bg.png")
+        local panel = frame(popup, "Dialog", 340, 105, 150, 147, 401)
+        Hydra.NineSlice.new(
+            panel,
+            resources,
+            bg,
+            { left = 16, right = 16, top = 16, bottom = 16 },
+            340,
+            105,
+            401
+        )
+        local font = resources.data.fonts.rp_font_title
+        local label = Hydra.BitmapFont.new(panel, resources, font)
+        label:draw(
+            opponent.display_name,
+            340,
+            34,
+            0.8,
+            false,
+            true,
+            "CENTER",
+            Color3.new(1, 1, 1),
+            410,
+            1,
+            true
+        )
+        local function button(icon, x, fn)
+            local c = resources:cell(SHEET, icon)
+            if not c then
+                return
+            end
+            local s = Hydra.Sprite.new(panel, resources)
+            s:setCell(c)
+            s:pose(x, 40, 1, 1, 0, 1, 410)
+            touch(panel, icon, c.ow or c.w, c.oh or c.h, x, 40, 411, fn)
+        end
+        dialog = {
+            destroy = function()
+                popup:Destroy()
+            end,
+        }
+        button("btn_return", 30, closeDialog)
+        button("btn_battlemap", 245, function()
+            if onAttack(opponent) then
+                close()
+            else
+                closeDialog()
+            end
         end)
     end
 
-    render=function()
-        if closed then return end
+    render = function()
+        if closed then
+            return
+        end
         clearMap()
-        local world=profile.data.world
-        local zone=catalogue.zones[world.zone]
-        local key=zone and zone.mapfile:match("([^/]+)%.tmx$")
-        local data=key and (resources.data.maps or {})[key]
-        if not data then warn("Original map missing:",key); return end
-        data=table.clone(data)
-        data.bakedImage="gfx/map/flattened/"..key..".png"
-        local scale=math.min(640/(data.width*data.tileWidth),400/(data.height*data.tileHeight))
-        local w,h=data.width*data.tileWidth*scale,data.height*data.tileHeight*scale
-        local map=Hydra.TileMap.mount(mapRoot,resources,data,scale)
-        map.Position=UDim2.fromOffset((640-w)/2,(400-h)/2)
-        local mapTouch=touch(map,"MapTouch",w,h,0,0,235,function() end)
+        local world = profile.data.world
+        local zone = catalogue.zones[world.zone]
+        local key = zone and zone.mapfile:match("([^/]+)%.tmx$")
+        local data = key and (resources.data.maps or {})[key]
+        if not data then
+            warn("Original map missing:", key)
+            return
+        end
+        data = table.clone(data)
+        data.bakedImage = "gfx/map/flattened/" .. key .. ".png"
+        local scale =
+            math.min(640 / (data.width * data.tileWidth), 400 / (data.height * data.tileHeight))
+        local w, h = data.width * data.tileWidth * scale, data.height * data.tileHeight * scale
+        local map = Hydra.TileMap.mount(mapRoot, resources, data, scale)
+        map.Position = UDim2.fromOffset((640 - w) / 2, (400 - h) / 2)
+        local mapTouch = touch(map, "MapTouch", w, h, 0, 0, 235, function() end)
         mapTouch.InputBegan:Connect(function(input)
-            if dialog or busy or (input.UserInputType~=Enum.UserInputType.MouseButton1 and input.UserInputType~=Enum.UserInputType.Touch) then return end
-            local relative=Vector2.new(input.Position.X,input.Position.Y)-mapTouch.AbsolutePosition
-            local x=math.clamp(math.round(relative.X/math.max(1,mapTouch.AbsoluteSize.X)*200-100),-95,95)
-            local y=math.clamp(math.round(relative.Y/math.max(1,mapTouch.AbsoluteSize.Y)*200-100),-95,95)
-            request("gs_map_move",{map_x=x,map_y=y})
+            if
+                dialog
+                or busy
+                or (
+                    input.UserInputType ~= Enum.UserInputType.MouseButton1
+                    and input.UserInputType ~= Enum.UserInputType.Touch
+                )
+            then
+                return
+            end
+            local relative = Vector2.new(input.Position.X, input.Position.Y)
+                - mapTouch.AbsolutePosition
+            local x = math.clamp(
+                math.round(relative.X / math.max(1, mapTouch.AbsoluteSize.X) * 200 - 100),
+                -95,
+                95
+            )
+            local y = math.clamp(
+                math.round(relative.Y / math.max(1, mapTouch.AbsoluteSize.Y) * 200 - 100),
+                -95,
+                95
+            )
+            request("gs_map_move", { map_x = x, map_y = y })
         end)
-        for _,pirate in sonar do
-            if pirate.zone==world.zone then
-                local x,y=(pirate.map_x+100)/200*w,(pirate.map_y+100)/200*h
-                mapMarker(map,pirate.safe==1 and "map_raft_sonar_safe" or "map_raft_sonar",x,y)
-                touch(map,"Pirate"..pirate.user_id,30,30,x-15,y-15,250,function() attack(pirate) end)
+        for _, pirate in sonar do
+            if pirate.zone == world.zone then
+                local x, y = (pirate.map_x + 100) / 200 * w, (pirate.map_y + 100) / 200 * h
+                mapMarker(map, pirate.safe == 1 and "map_raft_sonar_safe" or "map_raft_sonar", x, y)
+                touch(map, "Pirate" .. pirate.user_id, 30, 30, x - 15, y - 15, 250, function()
+                    attack(pirate)
+                end)
             end
         end
-        mapMarker(map,world.safe and "map_raft_safe" or "map_raft",(world.x+100)/200*w,(world.y+100)/200*h)
+        mapMarker(
+            map,
+            world.safe and "map_raft_safe" or "map_raft",
+            (world.x + 100) / 200 * w,
+            (world.y + 100) / 200 * h
+        )
         if context then
-            local auto=context:GetComponent("piratemapMenuTopElement/AutoSafeWater","Sprite")
-            if auto then auto("spriteName"):SetString(profile.data.auto_safe==1 and "btn_autosafe_on" or "btn_autosafe_off") end
-            local quick=context:GetComponent("piratemapMenuTopElement/QuickTravel","Sprite")
-            if quick then quick("spriteName"):SetString(zoneIcons[world.zone] or "btn_quicktravel") end
-            local count=context:GetComponent("piratemapMenuTopElement/MapActionsIcon","TextMoveCount")
-            if count then count("text"):SetString(tostring(world.actions)) end
+            local auto = context:GetComponent("piratemapMenuTopElement/AutoSafeWater", "Sprite")
+            if auto then
+                auto("spriteName"):SetString(
+                    profile.data.auto_safe == 1 and "btn_autosafe_on" or "btn_autosafe_off"
+                )
+            end
+            local quick = context:GetComponent("piratemapMenuTopElement/QuickTravel", "Sprite")
+            if quick then
+                quick("spriteName"):SetString(zoneIcons[world.zone] or "btn_quicktravel")
+            end
+            local count =
+                context:GetComponent("piratemapMenuTopElement/MapActionsIcon", "TextMoveCount")
+            if count then
+                count("text"):SetString(tostring(world.actions))
+            end
         end
     end
-    local success,mounted=xpcall(function()
-        local original=assert(resources:menu("menus/piratemap_menu.xml"),"Missing original piratemap_menu.xml")
-        local top=Menu.child(original,"piratemapMenuTopElement")
-        local nodes={}
-        local spec={{"Back","btn_return"},{"AutoSafeWater",profile.data.auto_safe==1 and "btn_autosafe_on" or "btn_autosafe_off"},{"QuickTravel",zoneIcons[profile.data.world.zone] or "btn_quicktravel"},{"PingSonar","btn_sonar"}}
-        for _,row in spec do
-            local node=Menu.copy(Menu.child(top,row[1]))
-            local cell=setArt(node,resources,"Sprite",row[2])
-            local w,h=cell.ow or cell.w,cell.oh or cell.h
-            Menu.setSize(node,w,h)
-            local orient=Menu.tag(node,"orientation").attrs
-            if row[1]=="AutoSafeWater" then orient.xOffset="-3"
-            elseif row[1]=="QuickTravel" then orient.xOffset=tostring(-w/2-3);orient.yOffset=tostring(-h/2-3)
-            elseif row[1]=="PingSonar" then orient.xOffset=tostring(w/2+3);orient.yOffset=tostring(-h/2-3) end
-            for _,c in node.children do
-                if c.attrs.name=="IsNew" or c.attrs.name=="Text" then c.props.visible=0 end
+    local success, mounted = xpcall(function()
+        local original = assert(
+            resources:menu("menus/piratemap_menu.xml"),
+            "Missing original piratemap_menu.xml"
+        )
+        local top = Menu.child(original, "piratemapMenuTopElement")
+        local nodes = {}
+        local spec = {
+            { "Back", "btn_return" },
+            {
+                "AutoSafeWater",
+                profile.data.auto_safe == 1 and "btn_autosafe_on" or "btn_autosafe_off",
+            },
+            { "QuickTravel", zoneIcons[profile.data.world.zone] or "btn_quicktravel" },
+            { "PingSonar", "btn_sonar" },
+        }
+        for _, row in spec do
+            local node = Menu.copy(Menu.child(top, row[1]))
+            local cell = setArt(node, resources, "Sprite", row[2])
+            local w, h = cell.ow or cell.w, cell.oh or cell.h
+            Menu.setSize(node, w, h)
+            local orient = Menu.tag(node, "orientation").attrs
+            if row[1] == "AutoSafeWater" then
+                orient.xOffset = "-3"
+            elseif row[1] == "QuickTravel" then
+                orient.xOffset = tostring(-w / 2 - 3)
+                orient.yOffset = tostring(-h / 2 - 3)
+            elseif row[1] == "PingSonar" then
+                orient.xOffset = tostring(w / 2 + 3)
+                orient.yOffset = tostring(-h / 2 - 3)
             end
-            table.insert(nodes,node)
+            for _, c in node.children do
+                if c.attrs.name == "IsNew" or c.attrs.name == "Text" then
+                    c.props.visible = 0
+                end
+            end
+            table.insert(nodes, node)
         end
-        local moves=Menu.copy(Menu.child(top,"MapActionsIcon"))
-        Menu.setSize(moves,141,50)
-        local orient=Menu.tag(moves,"orientation").attrs
-        orient.xOffset,orient.yOffset="64","-3"
-        for _,row in {{"Sprite","moves_raft"},{"SpriteBarBG","moves_bar_empty"},{"SpriteBarFG","moves_bar_full"},{"SpriteBarBallBG","moves_cannonball"}} do
-            local _,c=setArt(moves,resources,row[1],row[2])
+        local moves = Menu.copy(Menu.child(top, "MapActionsIcon"))
+        Menu.setSize(moves, 141, 50)
+        local orient = Menu.tag(moves, "orientation").attrs
+        orient.xOffset, orient.yOffset = "64", "-3"
+        for _, row in
+            {
+                { "Sprite", "moves_raft" },
+                { "SpriteBarBG", "moves_bar_empty" },
+                { "SpriteBarFG", "moves_bar_full" },
+                { "SpriteBarBallBG", "moves_cannonball" },
+            }
+        do
+            local _, c = setArt(moves, resources, row[1], row[2])
             -- These cells already share the same original 141x50 offsets.
-            c.children={}
+            c.children = {}
         end
-        local count=Menu.child(moves,"TextMoveCount")
-        count.children={}
-        count.props={text=tostring(profile.data.world.actions),font="blue_highway",pixelSize=16,width=65,height=22,xOffset=40,yOffset=16,alignment=1,visible=1}
-        Menu.child(moves,"TextMoveTimer").props.visible=0
-        Menu.child(moves,"TextRegenLimit").props.visible=0
-        table.insert(nodes,moves)
-        local definition={children={{tag="element",attrs={name="piratemapMenuTopElement"},children=nodes}}}
-        return Hydra.MenuRedux.mount(root,resources,definition,{
-            zOffset=200,
-            ["piratemapMenuTopElement/Back"]=close,
-            ["piratemapMenuTopElement/AutoSafeWater"]=function() request("set_auto_safe_enabled",{is_enabled=profile.data.auto_safe~=1}) end,
-            ["piratemapMenuTopElement/QuickTravel"]=quickTravel,
-            ["piratemapMenuTopElement/PingSonar"]=function() request("ping_sonar",{}) end,
-        },640,400)
-    end,debug.traceback)
-    if success then context=mounted; render()
-    else warn("Raft Pirates original map menu:",mounted);task.defer(close) end
-    return {close=close}
+        local count = Menu.child(moves, "TextMoveCount")
+        count.children = {}
+        count.props = {
+            text = tostring(profile.data.world.actions),
+            font = "blue_highway",
+            pixelSize = 16,
+            width = 65,
+            height = 22,
+            xOffset = 40,
+            yOffset = 16,
+            alignment = 1,
+            visible = 1,
+        }
+        Menu.child(moves, "TextMoveTimer").props.visible = 0
+        Menu.child(moves, "TextRegenLimit").props.visible = 0
+        table.insert(nodes, moves)
+        local definition = {
+            children = { { tag = "element", attrs = { name = "piratemapMenuTopElement" }, children = nodes } },
+        }
+        return Hydra.MenuRedux.mount(root, resources, definition, {
+            zOffset = 200,
+            ["piratemapMenuTopElement/Back"] = close,
+            ["piratemapMenuTopElement/AutoSafeWater"] = function()
+                request("set_auto_safe_enabled", { is_enabled = profile.data.auto_safe ~= 1 })
+            end,
+            ["piratemapMenuTopElement/QuickTravel"] = quickTravel,
+            ["piratemapMenuTopElement/PingSonar"] = function()
+                request("ping_sonar", {})
+            end,
+        }, 640, 400)
+    end, debug.traceback)
+    if success then
+        context = mounted
+        render()
+    else
+        warn("Raft Pirates original map menu:", mounted)
+        task.defer(close)
+    end
+    return { close = close }
 end
 return MapView

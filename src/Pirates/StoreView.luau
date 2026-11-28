@@ -52,7 +52,19 @@ local function nativeButton(parent, resources, name, spriteName, caption, x, y, 
             local font = resources.data.fonts and resources.data.fonts.rp_font_title
             if font and resources:image(font.image) ~= "" then
                 local text = Hydra.BitmapFont.new(button, resources, font)
-                text:draw(caption,w,h,0.68,false,true,"CENTER",Color3.new(1,1,1),250,1,true)
+                text:draw(
+                    caption,
+                    w,
+                    h,
+                    0.68,
+                    false,
+                    true,
+                    "CENTER",
+                    Color3.new(1, 1, 1),
+                    250,
+                    1,
+                    true
+                )
             else
                 button.TextTransparency = 0
             end
@@ -273,9 +285,21 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
         local font = resources.data.fonts and resources.data.fonts.rp_font_title
         if font and resources:image(font.image) ~= "" then
             local name = Hydra.BitmapFont.new(details, resources, font)
-            name.root.Position = UDim2.fromOffset(12,4)
-            name.root.Size = UDim2.fromOffset(400,26)
-            name:draw(entry.name,400,26,0.85,false,true,"CENTER",Color3.new(1,1,1),240,1,true)
+            name.root.Position = UDim2.fromOffset(12, 4)
+            name.root.Size = UDim2.fromOffset(400, 26)
+            name:draw(
+                entry.name,
+                400,
+                26,
+                0.85,
+                false,
+                true,
+                "CENTER",
+                Color3.new(1, 1, 1),
+                240,
+                1,
+                true
+            )
         else
             Widgets.text(details, "Name", entry.name, 12, 4, 400, 26, 240)
         end
@@ -393,8 +417,10 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
 
         if actionLabel then
             local button = nativeButton(
-                details, resources,
-                "Action", "btn_long_blue",
+                details,
+                resources,
+                "Action",
+                "btn_long_blue",
                 actionLabel,
                 133,
                 105,

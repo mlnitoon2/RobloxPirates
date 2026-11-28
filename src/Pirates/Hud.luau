@@ -210,13 +210,17 @@ function Hud.mount(parent, resources, actions)
     else
         setVisible(context, "EventNotification", "Sprite", false)
         -- Native onPostInit places centered corner icons fully inside the screen.
-        for _, entry in {{"QuestMenu", 1, 1}, {"MainMenu", 1, -1}, {"PirateMap", -1, -1}} do
+        for _, entry in { { "QuestMenu", 1, 1 }, { "MainMenu", 1, -1 }, { "PirateMap", -1, -1 } } do
             local name, sx, sy = table.unpack(entry)
             local object = context:GetElement("topElement/NormalHud/" .. name)
-            local sprite = component(context,name,"Sprite")
+            local sprite = component(context, name, "Sprite")
             if object and sprite and name ~= "PirateMap" then
-                object("xOffset"):SetFloat(sx * sprite("width"):GetFloat()/2 - (sy < 0 and 3 or 0))
-                object("yOffset"):SetFloat(sy * sprite("height"):GetFloat()/2 - (sy < 0 and 3 or 0))
+                object("xOffset"):SetFloat(
+                    sx * sprite("width"):GetFloat() / 2 - (sy < 0 and 3 or 0)
+                )
+                object("yOffset"):SetFloat(
+                    sy * sprite("height"):GetFloat() / 2 - (sy < 0 and 3 or 0)
+                )
             elseif object and sprite then
                 object("xOffset"):SetFloat(-3)
                 object("yOffset"):SetFloat(-3)

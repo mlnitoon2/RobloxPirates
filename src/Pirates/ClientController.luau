@@ -146,7 +146,9 @@ function ClientController.start(ownerScript: LocalScript)
         local success, message, result = playerProfile:request(command, parameters)
         if message and message ~= "" and statusLabel then
             statusLabel.Text = message
-            if not success then warn("Raft Pirates:", message) end
+            if not success then
+                warn("Raft Pirates:", message)
+            end
         end
         return success, result
     end
@@ -194,8 +196,11 @@ function ClientController.start(ownerScript: LocalScript)
                 modeButton.Text = buildMode
                 needsRedraw = true
             end, function(opponent)
-                local success, message = gameClient:startSnapshotBattle(opponent.user_id, playerProfile.data)
-                if not success then warn("Raft Pirates battle:", message) end
+                local success, message =
+                    gameClient:startSnapshotBattle(opponent.user_id, playerProfile.data)
+                if not success then
+                    warn("Raft Pirates battle:", message)
+                end
                 return success
             end)
         end
