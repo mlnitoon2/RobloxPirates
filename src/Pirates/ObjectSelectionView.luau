@@ -198,8 +198,10 @@ function ObjectSelectionView.open(parent, resources, raft, componentId, onAction
             if usable then
                 context:dispatch("Selection/Bg", "enableMe")
                 context:dispatch("Selection/Gears", "disableMe")
-                local gears=context:GetElement("Selection/Gears")
-                if gears then gears("visible"):SetInt(0) end
+                local gears = context:GetElement("Selection/Gears")
+                if gears then
+                    gears("visible"):SetInt(0)
+                end
                 context:dispatch("Selection/InstructionText", "disableMe")
                 local instruction = context:GetComponent("Selection/InstructionText", "Text")
                 if instruction then

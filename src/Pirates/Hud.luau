@@ -75,32 +75,69 @@ function Hud.mount(parent, resources, actions)
             if node then
                 if name == "DaringMeter" and resources.data.templates.DaringMeterTemplate then
                     -- The original atlas parts share a 138x74 canvas.
-                    node=Menu.copy(node)
-                    Menu.expand(node,resources.data.templates.DaringMeterTemplate)
-                    Menu.setSize(node,138,74)
-                    local orient=Menu.tag(node,"orientation")
-                    orient.attrs.yOffset="44"
-                    local icons={Sprite="menu_daring_bg",Fill="menu_daring_fill",OpenChest="menu_daring_open",ClosedChest="menu_daring_closed",Lock="menu_daring_lock"}
-                    local keep={}
-                    for _,c in node.children do
-                        local n=c.attrs.name
+                    node = Menu.copy(node)
+                    Menu.expand(node, resources.data.templates.DaringMeterTemplate)
+                    Menu.setSize(node, 138, 74)
+                    local orient = Menu.tag(node, "orientation")
+                    orient.attrs.yOffset = "44"
+                    local icons = {
+                        Sprite = "menu_daring_bg",
+                        Fill = "menu_daring_fill",
+                        OpenChest = "menu_daring_open",
+                        ClosedChest = "menu_daring_closed",
+                        Lock = "menu_daring_lock",
+                    }
+                    local keep = {}
+                    for _, c in node.children do
+                        local n = c.attrs.name
                         if icons[n] then
-                            c.children={{tag="position",attrs={relativeTo="PARENT",hAnchor="LEFT",vAnchor="TOP"}},{tag="orientation",attrs={hAnchor="LEFT",vAnchor="TOP",priority=n=="Sprite" and "0" or n=="Fill" and "-1" or "-2"}}}
-                            c.props={sheetName=sheet,spriteName=icons[n],width=138,height=74,visible=(n=="Sprite" or n=="Fill") and 1 or 0}
-                            table.insert(keep,c)
-                        elseif n=="TextDisplayLevel" or n=="TextDisplay" then
-                            c.children={}
-                            c.props={font="rp_font_title",text="",width=75,height=17,size=.55,xOffset=25,yOffset=n=="TextDisplayLevel" and 6 or 24,alignment=1,visible=1}
-                            table.insert(keep,c)
-                        elseif n=="Touch" then
-                            c.children={}
-                            c.props={width=138,height=74,enabled=1}
-                            table.insert(keep,c)
-                        elseif c.tag=="size" or c.tag=="position" or c.tag=="orientation" then
-                            table.insert(keep,c)
+                            c.children = {
+                                {
+                                    tag = "position",
+                                    attrs = { relativeTo = "PARENT", hAnchor = "LEFT", vAnchor = "TOP" },
+                                },
+                                {
+                                    tag = "orientation",
+                                    attrs = {
+                                        hAnchor = "LEFT",
+                                        vAnchor = "TOP",
+                                        priority = n == "Sprite" and "0"
+                                            or n == "Fill" and "-1"
+                                            or "-2",
+                                    },
+                                },
+                            }
+                            c.props = {
+                                sheetName = sheet,
+                                spriteName = icons[n],
+                                width = 138,
+                                height = 74,
+                                visible = (n == "Sprite" or n == "Fill") and 1 or 0,
+                            }
+                            table.insert(keep, c)
+                        elseif n == "TextDisplayLevel" or n == "TextDisplay" then
+                            c.children = {}
+                            c.props = {
+                                font = "rp_font_title",
+                                text = "",
+                                width = 75,
+                                height = 17,
+                                size = 0.55,
+                                xOffset = 25,
+                                yOffset = n == "TextDisplayLevel" and 6 or 24,
+                                alignment = 1,
+                                visible = 1,
+                            }
+                            table.insert(keep, c)
+                        elseif n == "Touch" then
+                            c.children = {}
+                            c.props = { width = 138, height = 74, enabled = 1 }
+                            table.insert(keep, c)
+                        elseif c.tag == "size" or c.tag == "position" or c.tag == "orientation" then
+                            table.insert(keep, c)
                         end
                     end
-                    node.children=keep
+                    node.children = keep
                 end
                 table.insert(nodes, node)
             end
@@ -289,7 +326,7 @@ function Hud.mount(parent, resources, actions)
     end
     local currentQuest
     local function update(profile, quest)
-        currentQuest=quest
+        currentQuest = quest
         if not profile then
             return
         end
@@ -321,7 +358,7 @@ function Hud.mount(parent, resources, actions)
             if fill then
                 local remaining = math.max(0, (profile.daring_finish or 0) - os.time())
                 fill("maskWidth"):SetFloat(
-                    8+100 * (ready and 1 or math.clamp(1 - remaining / 60, 0, 1))
+                    8 + 100 * (ready and 1 or math.clamp(1 - remaining / 60, 0, 1))
                 )
             end
             local level = component(context, "DaringMeter", "TextDisplayLevel")
@@ -372,7 +409,9 @@ function Hud.mount(parent, resources, actions)
         native = context ~= nil,
         update = update,
         tick = function(profile)
-            if profile then update(profile,currentQuest) end
+            if profile then
+                update(profile, currentQuest)
+            end
         end,
         destroy = function()
             if context then

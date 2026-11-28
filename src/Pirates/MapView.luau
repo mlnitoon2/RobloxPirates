@@ -52,7 +52,7 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
     root.BackgroundColor3 = Color3.fromRGB(30, 143, 133)
     local mapRoot = frame(root, "MapTiles", 640, 400, 0, 0, 201)
     local context, dialog
-    local viewportConnections={}
+    local viewportConnections = {}
     local animations = {}
     local sonar = {}
     local busy, closed = false, false
@@ -74,7 +74,9 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
             return
         end
         closed = true
-        for _, connection in viewportConnections do connection:Disconnect() end
+        for _, connection in viewportConnections do
+            connection:Disconnect()
+        end
         table.clear(viewportConnections)
         closeDialog()
         if context then
@@ -470,11 +472,16 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
     if success then
         context = mounted
         render()
-        local canvas=parent.Parent
-        for _,attribute in {"ViewportWidth","ViewportHeight"} do
-            table.insert(viewportConnections,canvas:GetAttributeChangedSignal(attribute):Connect(function()
-                if not closed then task.defer(render) end
-            end))
+        local canvas = parent.Parent
+        for _, attribute in { "ViewportWidth", "ViewportHeight" } do
+            table.insert(
+                viewportConnections,
+                canvas:GetAttributeChangedSignal(attribute):Connect(function()
+                    if not closed then
+                        task.defer(render)
+                    end
+                end)
+            )
         end
     else
         warn("Raft Pirates original map menu:", mounted)

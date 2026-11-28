@@ -79,8 +79,11 @@ function ClientController.start(ownerScript: LocalScript)
         if not fleet or not playerProfile.data then
             return
         end
-        local battlePoints = fleet:draw(ocean, showGrid or buildMode == "Build" or buildMode == "Move")
-        if cancelBuild then cancelBuild.Visible = buildMode ~= "Select" end
+        local battlePoints =
+            fleet:draw(ocean, showGrid or buildMode == "Build" or buildMode == "Move")
+        if cancelBuild then
+            cancelBuild.Visible = buildMode ~= "Select"
+        end
         if hud then
             hud.update(
                 playerProfile.data,
@@ -119,7 +122,7 @@ function ClientController.start(ownerScript: LocalScript)
             scene:Destroy()
         end
         canvas:setModalDim(false)
-        cancelBuild=nil
+        cancelBuild = nil
         scene = Widgets.frame(root, "Scene", 0, 0, 640, 400, nil, 1)
         canvas.backdrop.BackgroundColor3 = Color3.fromRGB(8, 32, 53)
         local oldGradient = canvas.backdrop:FindFirstChildOfClass("UIGradient")
@@ -269,7 +272,9 @@ function ClientController.start(ownerScript: LocalScript)
             local params = { parent_id = parent, object_id = id }
             local finish = playerProfile.data.active_dives[tostring(parent) .. ":" .. tostring(id)]
             if finish then
-                if finish <= os.time() then request("dive_collect", params) end
+                if finish <= os.time() then
+                    request("dive_collect", params)
+                end
                 return
             end
             local ok = request("dive_start", params)
@@ -281,8 +286,11 @@ function ClientController.start(ownerScript: LocalScript)
                 -- Client minigame score is cosmetic. The server determines rewards.
                 dive = nil
                 restore()
-                local readyAt=playerProfile.data.active_dives[tostring(parent)..":"..tostring(id)]
-                if readyAt and readyAt <= os.time() then request("dive_collect",params) end
+                local readyAt =
+                    playerProfile.data.active_dives[tostring(parent) .. ":" .. tostring(id)]
+                if readyAt and readyAt <= os.time() then
+                    request("dive_collect", params)
+                end
             end)
         end
         local diveButton = Widgets.button(scene, "Dive", "Dive", 392, 346, 65, 42, function()
@@ -296,13 +304,13 @@ function ClientController.start(ownerScript: LocalScript)
             ocean:ZoomAt(1.18, ocean.position)
             needsRedraw = true
         end)
-        cancelBuild=Widgets.frame(scene,"NativeBuildCancel",510,345,64,49,nil,245)
-        Hud.button(cancelBuild,resources,"Cancel","btn_return","",0,0,64,49,function()
-            buildMode,selectedComponent="Select",nil
+        cancelBuild = Widgets.frame(scene, "NativeBuildCancel", 510, 345, 64, 49, nil, 245)
+        Hud.button(cancelBuild, resources, "Cancel", "btn_return", "", 0, 0, 64, 49, function()
+            buildMode, selectedComponent = "Select", nil
             placementPreview:hide()
-            needsRedraw=true
+            needsRedraw = true
         end)
-        cancelBuild.Visible=false
+        cancelBuild.Visible = false
         hud = Hud.mount(scene, resources, {
             MainMenu = function()
                 panel("Shop")

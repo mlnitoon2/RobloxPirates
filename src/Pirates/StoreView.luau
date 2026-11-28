@@ -509,7 +509,14 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
         scroll.CanvasPosition = Vector2.new(
             math.min(
                 previousOffset,
-                math.max(0, #activeEntries * ITEM_WIDTH - (scroll.AbsoluteWindowSize.X / math.max(0.001, frame.AbsoluteSize.X / SCREEN_WIDTH)))
+                math.max(
+                    0,
+                    #activeEntries * ITEM_WIDTH
+                        - (
+                            scroll.AbsoluteWindowSize.X
+                            / math.max(0.001, frame.AbsoluteSize.X / SCREEN_WIDTH)
+                        )
+                )
             ),
             0
         )
@@ -641,7 +648,14 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
     nativeButton(frame, resources, "RightArrow", "shop_arrow", "", 613, 330, 25, 32, function()
         scroll.CanvasPosition = Vector2.new(
             math.min(
-                math.max(0, scroll.CanvasSize.X.Offset - (scroll.AbsoluteWindowSize.X / math.max(0.001, frame.AbsoluteSize.X / SCREEN_WIDTH))),
+                math.max(
+                    0,
+                    scroll.CanvasSize.X.Offset
+                        - (
+                            scroll.AbsoluteWindowSize.X
+                            / math.max(0.001, frame.AbsoluteSize.X / SCREEN_WIDTH)
+                        )
+                ),
                 scroll.CanvasPosition.X + ITEM_WIDTH * 2
             ),
             0
