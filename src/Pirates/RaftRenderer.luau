@@ -91,12 +91,15 @@ function RaftRenderer:draw(raft, ocean)
     local covered = {}
     for id, c in pairs(raft.components) do
         -- Center multi-cell art on its occupied footprint rather than its first cell.
-        local minX,minY,maxX,maxY=math.huge,math.huge,-math.huge,-math.huge
-        for _,cell in c.definition.cells do
-            minX=math.min(minX,cell.X);minY=math.min(minY,cell.Y)
-            maxX=math.max(maxX,cell.X);maxY=math.max(maxY,cell.Y)
+        local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
+        for _, cell in c.definition.cells do
+            minX = math.min(minX, cell.X)
+            minY = math.min(minY, cell.Y)
+            maxX = math.max(maxX, cell.X)
+            maxY = math.max(maxY, cell.Y)
         end
-        local offset=minX==math.huge and Vector2.zero or Vector2.new((minX+maxX)/2,(minY+maxY)/2)
+        local offset = minX == math.huge and Vector2.zero
+            or Vector2.new((minX + maxX) / 2, (minY + maxY) / 2)
         local p = ocean:WorldToScreen(raft.position + c.position + offset)
         local cell
         if c.definition.id == 3 and c.dive_finish and c.state == 0 and raft.state == 0 then

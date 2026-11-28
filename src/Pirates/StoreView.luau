@@ -367,9 +367,21 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
 
         local entry = activeEntries[selectedIndex]
         if not entry then
-            details.Visible=activeTab=="Free"
+            details.Visible = activeTab == "Free"
             if details.Visible then
-                bodyText(details,resources,"Unavailable","Original social-network rewards are no longer available.",20,42,384,65,240,1,true)
+                bodyText(
+                    details,
+                    resources,
+                    "Unavailable",
+                    "Original social-network rewards are no longer available.",
+                    20,
+                    42,
+                    384,
+                    65,
+                    240,
+                    1,
+                    true
+                )
             end
             return
         end

@@ -77,13 +77,35 @@ assert(copy.opponentRafts[1].components[1].current_bp == 20)
 print("Independent snapshot component tables passed")
 
 -- Fair snapshot battles allow both sides to take damage.
-local fight=BattleRules.new(own,enemy,true)
-fight.fairFight=true
-assert(BattleRules.apply(fight,"gs_battle_position",{sync_counter=0,attack_x=0,attack_y=0},roll))
-assert(BattleRules.apply(fight,"gs_battle_select_raft",{sync_counter=1,attack_raft=1,defend_raft=1000001},roll))
-assert(BattleRules.apply(fight,"gs_battle_client_ready",{sync_counter=2},roll))
-local count=0
-local ok,packets=BattleRules.apply(fight,"gs_battle_attack",{sync_counter=2,attack_dice=1},function() count+=1;return count%2==1 and 1 or 6 end)
-assert(ok and fight.ownRafts[1].current_bp==50 and fight.opponentRafts[1].current_bp==50)
-assert(packets[1].data.results[1].other_target_raft.current_bp==50)
+local fight = BattleRules.new(own, enemy, true)
+fight.fairFight = true
+assert(
+    BattleRules.apply(
+        fight,
+        "gs_battle_position",
+        { sync_counter = 0, attack_x = 0, attack_y = 0 },
+        roll
+    )
+)
+assert(
+    BattleRules.apply(
+        fight,
+        "gs_battle_select_raft",
+        { sync_counter = 1, attack_raft = 1, defend_raft = 1000001 },
+        roll
+    )
+)
+assert(BattleRules.apply(fight, "gs_battle_client_ready", { sync_counter = 2 }, roll))
+local count = 0
+local ok, packets = BattleRules.apply(
+    fight,
+    "gs_battle_attack",
+    { sync_counter = 2, attack_dice = 1 },
+    function()
+        count += 1
+        return count % 2 == 1 and 1 or 6
+    end
+)
+assert(ok and fight.ownRafts[1].current_bp == 50 and fight.opponentRafts[1].current_bp == 50)
+assert(packets[1].data.results[1].other_target_raft.current_bp == 50)
 print("Fair snapshot counter-damage passed")

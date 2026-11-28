@@ -44,11 +44,13 @@ function Raft:CanAddObject(def, pos, ignore)
     end
     -- Existing saves may contain overlapping objects rejected by sparse
     -- grid loading. Validate every saved footprint, not just registered ones.
-    for id,component in self.components do
-        if id~=ignore then
-            for _,occupied in component.definition.cells do
-                for _,candidate in def.cells do
-                    if occupied+component.position==candidate+pos then return false end
+    for id, component in self.components do
+        if id ~= ignore then
+            for _, occupied in component.definition.cells do
+                for _, candidate in def.cells do
+                    if occupied + component.position == candidate + pos then
+                        return false
+                    end
                 end
             end
         end

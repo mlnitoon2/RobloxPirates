@@ -293,16 +293,12 @@ local function process(player, command, parameters)
             local ticket = HttpService:GenerateGUID(false)
             transferring[player] = ticket
             local ok, err = pcall(function()
-                transferTickets:SetAsync(
-                    ticket,
-                    {
-                        userId = player.UserId,
-                        targetId = targetId,
-                        jobId = target.job_id,
-                        expires = os.time() + 90,
-                    },
-                    90
-                )
+                transferTickets:SetAsync(ticket, {
+                    userId = player.UserId,
+                    targetId = targetId,
+                    jobId = target.job_id,
+                    expires = os.time() + 90,
+                }, 90)
                 local options = Instance.new("TeleportOptions")
                 options.ServerInstanceId = target.job_id
                 options:SetTeleportData({ raftBattleTicket = ticket })

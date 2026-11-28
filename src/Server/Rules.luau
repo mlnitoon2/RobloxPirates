@@ -103,8 +103,9 @@ local function advanceQuest(data, c, event, questId)
         if q.event == event then
             rewardQuest(data, q)
             data.quest_index += 1
-            local nextQuest=c.quests[data.quest_index+1]
-            data.quest_unread=nextQuest~=nil and (nextQuest.quest_type_id==1 or nextQuest.quest_type_id==nil)
+            local nextQuest = c.quests[data.quest_index + 1]
+            data.quest_unread = nextQuest ~= nil
+                and (nextQuest.quest_type_id == 1 or nextQuest.quest_type_id == nil)
         end
         return
     end
