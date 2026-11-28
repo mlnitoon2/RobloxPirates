@@ -30,7 +30,7 @@ local function copyRaft(raft)
     return result
 end
 
-function BattleRules.new(ownProfile, opponentProfile, attacker)
+function BattleRules.new(ownProfile, opponentProfile, attacker, tuning)
     local highestId = 1000000
     local ownRafts = {}
 
@@ -50,6 +50,7 @@ function BattleRules.new(ownProfile, opponentProfile, attacker)
         phase = "position",
         sync = 0,
         attacker = attacker,
+        tuning = tuning or {},
         positioned = not attacker,
         ready = false,
         ownRafts = ownRafts,
@@ -72,9 +73,9 @@ end
 
 -- BattleDiceSlider.xml: maxBPRisk / numBPPerDie (2), bounded by
 -- getMaxTotalDice and clamped to at least one. The native stance-specific
--- total-dice function has not been recovered; eight is the current cap.
+-- total-dice function reads separate attack/defend configuration keys.
 
-local function maxDice(rafts)
+local function maxDice(rafts, cap)
     local bp = 0
     for _, raft in rafts do
         if raft.state ~= 2 then
@@ -86,11 +87,12 @@ local function maxDice(rafts)
             end
         end
     end
-    return math.clamp(math.floor(bp / 2), 1, 8)
+    return math.max(1, math.min(math.floor(bp / 2), cap or 8, 8))
 end
 
 function BattleRules.maxDice(battle)
-    return maxDice(battle.ownRafts)
+    local cap = battle.attacker and battle.tuning.BATTLE_MAX_ATTACK_DICE or battle.tuning.BATTLE_MAX_DEFEND_DICE
+    return maxDice(battle.ownRafts, cap)
 end
 
 function BattleRules.apply(battle, command, parameters, rollDice)

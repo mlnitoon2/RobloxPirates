@@ -2,6 +2,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Hydra = require(ReplicatedStorage.Hydra)
+local NativeTuning = require(ReplicatedStorage.StaticData.tuning)
 local Widgets = require(script.Parent.Widgets)
 local BattleRafts = require(script.Parent.BattleRafts)
 local BattlePlacementView = require(script.Parent.BattlePlacementView)
@@ -51,6 +52,10 @@ end
 
 function BattleView.open(parent, resources, gameClient, catalogue, onClose)
     local b = gameClient.battle
+    local function diceLimit()
+        local cap = b.attacker and NativeTuning.BATTLE_MAX_ATTACK_DICE or NativeTuning.BATTLE_MAX_DEFEND_DICE
+        return math.max(1, math.min(math.floor(gameClient.player:currentBP() / 2), cap, 8))
+    end
     local frame = Widgets.frame(parent, "Battle", 0, 0, 640, 400, Color3.fromRGB(36, 133, 168), 200)
     local battleMenus = BattleMenus.new(frame, resources, b)
     local triedResult = false
@@ -207,7 +212,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                     end)
                 end
             else
-                local maxDice = math.clamp(math.floor(gameClient.player:currentBP() / 2), 1, 8)
+                local maxDice = diceLimit()
                 count = math.clamp(count, 1, maxDice)
                 local label = Widgets.text(
                     controls,
@@ -452,7 +457,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             end
         end
         if not autoTask then
-            local maximum = math.clamp(math.floor(gameClient.player:currentBP() / 2), 1, 8)
+            local maximum = diceLimit()
             local action, amount = b:nextAutoAction(maximum)
             if action then
                 autoTask = true

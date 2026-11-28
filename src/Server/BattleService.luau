@@ -1,3 +1,4 @@
+local NativeTuning = require(game:GetService("ReplicatedStorage").StaticData.tuning)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -110,7 +111,8 @@ local function startBattle(player, opponentUserId)
     local battle = BattleRules.new(
         PlayerState.Clone(ownProfile, true),
         PlayerState.Clone(opponentProfile, true),
-        true
+        true,
+        NativeTuning
     )
     battle.expiresAt = os.clock() + BATTLE_TIMEOUT
     battle.nextRollAt = 0

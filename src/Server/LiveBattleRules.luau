@@ -32,7 +32,7 @@ local function findRaft(fleet, id)
     end
 end
 
-function LiveBattleRules.new(attackerProfile, defenderProfile)
+function LiveBattleRules.new(attackerProfile, defenderProfile, tuning)
     local attackFleet, nextId, attackIds = copyFleet(attackerProfile, 0)
     local defenseFleet, _, defenseIds = copyFleet(defenderProfile, nextId)
 
@@ -42,6 +42,7 @@ function LiveBattleRules.new(attackerProfile, defenderProfile)
         phase = "position",
         sync = 0,
         attackSide = 1,
+        tuning = tuning or {},
         confirmSwap = false,
         ready = {},
         submissions = {},
@@ -147,9 +148,9 @@ end
 
 -- BattleDiceSlider.xml: maxBPRisk / numBPPerDie (2), bounded by
 -- getMaxTotalDice and clamped to at least one. The native stance-specific
--- total-dice function has not been recovered; eight is the current cap.
+-- total-dice function reads separate attack/defend configuration keys.
 
-local function maxDice(rafts)
+local function maxDice(rafts, cap)
     local bp = 0
     for _, raft in rafts do
         if raft.state ~= 2 then
@@ -161,11 +162,12 @@ local function maxDice(rafts)
             end
         end
     end
-    return math.clamp(math.floor(bp / 2), 1, 8)
+    return math.max(1, math.min(math.floor(bp / 2), cap or 8, 8))
 end
 
 function LiveBattleRules.maxDice(match, side)
-    return maxDice(match.fleets[side].rafts)
+    local cap = side == match.attackSide and match.tuning.BATTLE_MAX_ATTACK_DICE or match.tuning.BATTLE_MAX_DEFEND_DICE
+    return maxDice(match.fleets[side].rafts, cap)
 end
 
 function LiveBattleRules.submit(match, side, count, roll, weaponId, targetId)
@@ -297,8 +299,8 @@ function LiveBattleRules.submit(match, side, count, roll, weaponId, targetId)
     return true, results
 end
 
--- Original client protocol supports gs_swap_stance; alternating each resolved
--- non-terminal round is a provisional server policy, not recovered server logic.
+-- Original client protocol supports gs_swap_stance. Its retaliation trigger
+-- remains unresolved; ordinary rounds do not automatically reverse roles.
 
 function LiveBattleRules.swapStance(match)
     if match.phase ~= "fight" or next(match.ready) or next(match.submissions) then

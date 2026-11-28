@@ -1,6 +1,6 @@
 # Raft Pirates — Roblox port
 
-![Estimated client progress](https://img.shields.io/badge/Client_port-89%25-orange)
+![Estimated client progress](https://img.shields.io/badge/Client_port-90%25-orange)
 
 **Estimated client port progress: 89%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
 
@@ -40,6 +40,8 @@ Connect the plugin and press Play. HydraLuau is vendored at a recorded commit so
 Pass 5 replaces preview build objects and prices with the imported private-server catalogue. Server-backed construction, purchases, world state and tutorial progression are partially implemented. Snapshot battles are now available; live two-player combat, full progression and dynamic menus remain incomplete. Shop and inventory use PlayerState-backed data when the static pack is installed. Static menu data is included but not a verified recreation. PlayerState is required for persistence; the original combat backend and complete SmartBlox responses remain unfinished.
 
 ## Pass 16
+
+Native ARM disassembly recovered attack/defend dice configuration keys and repair/salvage quote arithmetic. See [native tuning notes](docs/NATIVE_TUNING.md). Imported 157 original English menu strings. Removed speculative automatic stance reversal after ordinary rounds.
 
 Imported five original TMX maps (20 layers) into the committed resource set. The automatic attack/defend behavior is based on the original BattleBottomHud script: use the maximum permitted dice, wait for a valid turn, stop on rejection or stance change. The visual control remains provisional. Snapshot component tables are isolated from PlayerState data, and pending battle settlement is attempted in BeforeRelease. Hydra layer queries, loop clock, sound resume and raw crop validation are vendored. No developer products were added.
 

@@ -1,3 +1,4 @@
+local NativeTuning = require(game:GetService("ReplicatedStorage").StaticData.tuning)
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -102,7 +103,8 @@ local function startMatch(invitation)
 
     local match = LiveBattleRules.new(
         PlayerDataService.getProfile(attacker),
-        PlayerDataService.getProfile(defender)
+        PlayerDataService.getProfile(defender),
+        NativeTuning
     )
     local session = {
         id = HttpService:GenerateGUID(false),
@@ -191,17 +193,6 @@ local function settleRound(session)
                 gold_reward = pending.gold[side] or 0,
                 plunder_materials = match.winner == side and pending.materials[side] or {},
             })
-        end
-    else
-        local swapSync = match.sync
-        if LiveBattleRules.swapStance(match) then
-            for side, participant in session.players do
-                send(
-                    participant,
-                    "gs_swap_stance",
-                    { sync_counter = swapSync, attacker = side == match.attackSide }
-                )
-            end
         end
     end
     return true

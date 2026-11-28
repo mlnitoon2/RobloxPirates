@@ -1,4 +1,5 @@
 return {
+    tuning = require(script.tuning),
     grid_objects = require(script.grid_objects),
     blueprints = require(script.blueprints),
     materials = require(script.materials),
