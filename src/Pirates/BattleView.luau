@@ -198,9 +198,18 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                     end)
                 end
             else
-                local maxDice = math.clamp(math.floor(gameClient.player:currentBP()/2),1,8)
-                count=math.clamp(count,1,maxDice)
-                local label = Widgets.text(controls, "Count", "Dice: " .. count .. " / " .. maxDice, 0, 0, 640, 28, 240)
+                local maxDice = math.clamp(math.floor(gameClient.player:currentBP() / 2), 1, 8)
+                count = math.clamp(count, 1, maxDice)
+                local label = Widgets.text(
+                    controls,
+                    "Count",
+                    "Dice: " .. count .. " / " .. maxDice,
+                    0,
+                    0,
+                    640,
+                    28,
+                    240
+                )
                 local slider = DiceSlider.mount(controls, resources, count, maxDice, function(value)
                     count = value
                     label.Text = "Dice: " .. count .. " / " .. maxDice

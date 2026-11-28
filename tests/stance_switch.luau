@@ -41,10 +41,26 @@ b:tick(3)
 assert(not b.attacker and b.swap and b.sync == 4 and b.ownRaft == 1 and b.enemyRaft == 2)
 print("Stance switching and stable profile ownership tests passed")
 
-local weak=Rules.new({rafts={{user_raft_id=1,current_bp=5,state=0,components={{user_raft_component_id=4,current_bp=100,state=2}}}}},profile())
-assert(Rules.maxDice(weak,1)==2)
-assert(Rules.position(weak,1,0) and Rules.select(weak,1,2))
-assert(Rules.ready(weak,1))
-assert(not Rules.submit(weak,1,3,function() return 6 end))
-assert(Rules.submit(weak,1,2,function() return 6 end))
+local weak = Rules.new(
+    {
+        rafts = {
+            {
+                user_raft_id = 1,
+                current_bp = 5,
+                state = 0,
+                components = { { user_raft_component_id = 4, current_bp = 100, state = 2 } },
+            },
+        },
+    },
+    profile()
+)
+assert(Rules.maxDice(weak, 1) == 2)
+assert(Rules.position(weak, 1, 0) and Rules.select(weak, 1, 2))
+assert(Rules.ready(weak, 1))
+assert(not Rules.submit(weak, 1, 3, function()
+    return 6
+end))
+assert(Rules.submit(weak, 1, 2, function()
+    return 6
+end))
 print("Native dice BP-risk limit tests passed")

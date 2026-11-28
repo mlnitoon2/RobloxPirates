@@ -64,17 +64,20 @@ end
 -- BattleDiceSlider.xml: maxBPRisk / numBPPerDie (2), bounded by
 -- getMaxTotalDice and clamped to at least one. The native stance-specific
 -- total-dice function has not been recovered; eight is the current cap.
+
 local function maxDice(rafts)
-    local bp=0
-    for _,raft in rafts do
-        if raft.state~=2 then
-            bp+=math.max(0,raft.current_bp or 0)
-            for _,part in raft.components or {} do
-                if part.state~=2 then bp+=math.max(0,part.current_bp or 0) end
+    local bp = 0
+    for _, raft in rafts do
+        if raft.state ~= 2 then
+            bp += math.max(0, raft.current_bp or 0)
+            for _, part in raft.components or {} do
+                if part.state ~= 2 then
+                    bp += math.max(0, part.current_bp or 0)
+                end
             end
         end
     end
-    return math.clamp(math.floor(bp/2),1,8)
+    return math.clamp(math.floor(bp / 2), 1, 8)
 end
 
 function BattleRules.maxDice(battle)

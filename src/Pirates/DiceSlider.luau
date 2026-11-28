@@ -44,7 +44,16 @@ function DiceSlider.mount(parent, resources, count, maximum, onChanged)
     local function redraw()
         for index, sprite in icons do
             local color = index <= current and Color3.new(1, 1, 1) or Color3.new(0.5, 0.5, 0.5)
-            sprite:pose((index - 1) * SLOT_WIDTH + 6, 0, 1, 1, 0, index<=maximum and 1 or 0, 252, color)
+            sprite:pose(
+                (index - 1) * SLOT_WIDTH + 6,
+                0,
+                1,
+                1,
+                0,
+                index <= maximum and 1 or 0,
+                252,
+                color
+            )
         end
         arrow:pose((current - 0.5) * SLOT_WIDTH - 16, 20, 1, 1, 0, 1, 253)
     end
@@ -62,8 +71,11 @@ function DiceSlider.mount(parent, resources, count, maximum, onChanged)
         if width <= 0 then
             return
         end
-        local nextCount =
-            math.clamp(math.floor((position.X - root.AbsolutePosition.X) / width * 8) + 1, 1, maximum)
+        local nextCount = math.clamp(
+            math.floor((position.X - root.AbsolutePosition.X) / width * 8) + 1,
+            1,
+            maximum
+        )
         if nextCount ~= current then
             current = nextCount
             redraw()
