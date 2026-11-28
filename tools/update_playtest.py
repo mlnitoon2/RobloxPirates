@@ -6,58 +6,20 @@ import argparse,hashlib,json,shutil,sys
 
 ROOT=Path(__file__).resolve().parents[1]
 REPO="mlnitoon2/RobloxPirates"
-FILES="""vendor/Hydra/Canvas.luau
-vendor/Hydra/TileMap.luau
-vendor/Hydra/AEAnim.luau
-vendor/Hydra/MenuRedux.luau
-vendor/Hydra/BitmapFont.luau
-vendor/Hydra/SoundEngine.luau
-vendor/Hydra/Resources.luau
-src/Pirates/ProfileClient.luau
-src/Pirates/TitleView.luau
-src/Pirates/Raft.luau
-src/Pirates/AdminView.luau
-src/Pirates/DaringView.luau
-src/Server/Rules.luau
-src/Server/RequestService.luau
-src/Server/PlayerDataService.luau
-src/StaticData/grid_objects.luau
-src/StaticData/blueprints.luau
-src/StaticData/store_items.luau
-src/StaticData/quests.luau
-data/quests.json
-tools/fix_dive_texture.py
-tools/dive-clean-upload.json
-src/Pirates/GameClient.luau
-src/Server/BattleService.luau
-src/Server/BattleRules.luau
-src/Server/LiveBattleService.luau
-src/Server/WorldDirectory.luau
-src/Pirates/BattleLobby.luau
-src/Pirates/BattleView.luau
-src/Pirates/BattleModeState.luau
-src/Pirates/BattlePlacementView.luau
-src/Pirates/BattleRafts.luau
-src/Pirates/BattleMenus.luau
-src/Pirates/DiceSlider.luau
-src/Pirates/RaftRenderer.luau
-src/Pirates/FleetView.luau
-src/Pirates/DiveView.luau
-src/Pirates/DivingGame.luau
-src/Pirates/ClientController.luau
-src/Pirates/Hud.luau
-src/Pirates/PanelView.luau
-src/Pirates/NativeGeometry.luau
-src/Pirates/StoreView.luau
-src/Pirates/OriginalMenu.luau
-src/Pirates/QuestView.luau
-src/Pirates/MapView.luau
-src/Pirates/PlacementPreview.luau
-src/Pirates/DefaultData.luau
-src/Pirates/ObjectSelectionView.luau
-src/Pirates/SettingsView.luau
-src/Generated/init.luau
-tools/prepare_original_font.py""".splitlines()
+# Discover authored modules from the pinned revision rather than maintaining a
+# partial list that can miss a new server module. Never sync generated media,
+# asset mappings, the Studio place, project settings or PlayerState libraries.
+CODE_PREFIXES = ("src/Pirates/", "src/Server/", "src/StaticData/", "vendor/Hydra/")
+EXTRA_FILES = {
+    "src/client.client.luau", "src/server.server.luau",
+    "src/Generated/init.luau", "src/Generated/ResourceOverlay.luau",
+    "data/quests.json", "tools/fix_dive_texture.py",
+    "tools/dive-clean-upload.json", "tools/prepare_original_font.py",
+}
+
+def update_paths(hashes):
+    return sorted(path for path in hashes if path in EXTRA_FILES or
+                  (path.endswith(".luau") and path.startswith(CODE_PREFIXES)))
 
 def get(url):
     with urlopen(Request(url,headers={"User-Agent":"RaftPiratesLocalUpdater"}),timeout=60) as r:
@@ -69,9 +31,10 @@ def main():
         head=json.loads(get(f"https://api.github.com/repos/{REPO}/commits/main"))
         revision=head["sha"]
         tree=json.loads(get(f"https://api.github.com/repos/{REPO}/git/trees/{head['commit']['tree']['sha']}?recursive=1"))
-        hashes={x["path"]:x["sha"] for x in tree["tree"]}
+        if tree.get("truncated"): raise ValueError("Incomplete repository tree")
+        hashes={x["path"]:x["sha"] for x in tree["tree"] if x["type"]=="blob"}
         payload={}
-        for path in FILES:
+        for path in update_paths(hashes):
             data=get(f"https://raw.githubusercontent.com/{REPO}/{revision}/{path}")
             actual=hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()
             if actual!=hashes[path]: raise ValueError("Integrity check failed: "+path)

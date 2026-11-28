@@ -1,4 +1,5 @@
 local Hydra = require(game:GetService("ReplicatedStorage").Hydra)
+local NativeGeometry = require(script.Parent.NativeGeometry)
 local PlacementPreview = {}
 PlacementPreview.__index = PlacementPreview
 local GREEN = Color3.fromRGB(112, 239, 99)
@@ -12,10 +13,8 @@ function PlacementPreview.new(parent, resources)
 end
 
 local function hide(lines)
-    for _, tile in lines do
-        for _, line in tile do
-            line.Visible = false
-        end
+    for _, line in lines do
+        line.Visible = false
     end
 end
 
@@ -33,49 +32,31 @@ function PlacementPreview:hide()
     self.ghostKey = nil
 end
 
-local function drawTile(self, list, index, ocean, p, color, z, thickness, edges)
-    local lines = list[index]
-    if not lines then
-        lines = {}
-        for i = 1, 4 do
-            local line = Instance.new("Frame")
+local function drawFootprint(self, list, index, ocean, origin, cells, color, z, thickness)
+    for _, segment in NativeGeometry.footprintSegments(cells) do
+        index += 1
+        local line = list[index]
+        if not line then
+            line = Instance.new("Frame")
             line.Name = "PlacementEdge"
             line.BorderSizePixel = 0
             line.AnchorPoint = Vector2.new(0.5, 0.5)
             line.Parent = self.parent
-            lines[i] = line
+            list[index] = line
         end
-        list[index] = lines
-    end
-    p -= Vector2.new(0.5, 0.5)
-    local corners = {
-        ocean:WorldToScreen(p),
-        ocean:WorldToScreen(p + Vector2.new(1, 0)),
-        ocean:WorldToScreen(p + Vector2.new(1, 1)),
-        ocean:WorldToScreen(p + Vector2.new(0, 1)),
-    }
-    for i, line in lines do
-        local a, b = corners[i], corners[i % 4 + 1]
+        local a = ocean:WorldToScreen(origin + Vector2.new(segment[1], segment[2]))
+        local b = ocean:WorldToScreen(origin + Vector2.new(segment[3], segment[4]))
         local d = b - a
         local mid = (a + b) * 0.5
         line.Position = UDim2.fromOffset(mid.X, mid.Y)
-        line.Size = UDim2.fromOffset(d.Magnitude, thickness)
+        line.Size = UDim2.fromOffset(d.Magnitude + thickness * 0.5, thickness)
         line.Rotation = math.deg(math.atan2(d.Y, d.X))
         line.BackgroundColor3 = color
         line.BackgroundTransparency = 0.06
         line.ZIndex = z
-        line.Visible = not edges or edges[i]
+        line.Visible = true
     end
-end
-
-local neighbors = { Vector2.new(0, -1), Vector2.new(1, 0), Vector2.new(0, 1), Vector2.new(-1, 0) }
-
-local function footprintEdges(cells, offset)
-    local result = {}
-    for i, direction in neighbors do
-        result[i] = not table.find(cells, offset + direction)
-    end
-    return result
+    return index
 end
 
 function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredId)
@@ -89,20 +70,10 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
     for _, raft in fleet.rafts do
         for id, part in raft.components do
             if id ~= ignoredId then
-                for _, offset in part.definition.cells do
-                    occupied += 1
-                    drawTile(
-                        self,
-                        self.occupied,
-                        occupied,
-                        ocean,
-                        raft.position + part.position + offset,
-                        RED,
-                        37,
-                        2,
-                        footprintEdges(part.definition.cells, offset)
-                    )
-                end
+                occupied = drawFootprint(
+                    self, self.occupied, occupied, ocean,
+                    raft.position + part.position, part.definition.cells, RED, 37, 2
+                )
             end
         end
     end
@@ -132,18 +103,8 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
         end
     end
     local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
-    for i, offset in footprint do
-        drawTile(
-            self,
-            self.tiles,
-            i,
-            ocean,
-            origin + offset,
-            valid and GREEN or RED,
-            110,
-            2,
-            footprintEdges(footprint, offset)
-        )
+    drawFootprint(self, self.tiles, 0, ocean, origin, footprint, valid and GREEN or RED, 110, 2)
+    for _, offset in footprint do
         minX = math.min(minX, offset.X)
         minY = math.min(minY, offset.Y)
         maxX = math.max(maxX, offset.X)
@@ -235,10 +196,8 @@ end
 function PlacementPreview:destroy()
     self:hide()
     for _, list in { self.tiles, self.occupied } do
-        for _, tile in list do
-            for _, line in tile do
-                line:Destroy()
-            end
+        for _, line in list do
+            line:Destroy()
         end
     end
 end

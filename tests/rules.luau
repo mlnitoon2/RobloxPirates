@@ -257,3 +257,19 @@ assert(
 )
 assert(not Rules.apply(shopping, shop, "gs_buy_build_materials", { blueprint_id = 1 }, 100))
 print("Missing blueprint material purchase passed")
+
+-- Use the real object definitions, not the old cross-shaped test fixture.
+local actual = Rules.catalogue({
+    grid_objects = require("../src/StaticData/grid_objects"),
+    blueprints = {{blueprint_id=1,object_id=4,depricated=0},{blueprint_id=2,object_id=6,depricated=0}},
+    store_items={},zones={},materials={},discoveries={},quests={},map_collision={},
+})
+local ringData = {
+    rafts={{user_raft_id=1,raft_id=5,state=0,current_bp=1000,components={}}},
+    blueprints={1,2}, materials={}, next_object_id=1000, quest_index=0,
+}
+assert(Rules.apply(ringData, actual, "gs_build_add", {parent_id=1,object_id=4,pos_x=1,pos_y=1}, 100))
+assert(not Rules.apply(ringData, actual, "gs_build_add", {parent_id=1,object_id=6,pos_x=1,pos_y=1}, 100))
+assert(Rules.apply(ringData, actual, "gs_build_add", {parent_id=1,object_id=6,pos_x=2,pos_y=2}, 100))
+assert(not Rules.apply(ringData, actual, "gs_build_add", {parent_id=1,object_id=6,pos_x=2,pos_y=2}, 100))
+print("Server ring collision and buildable center passed")

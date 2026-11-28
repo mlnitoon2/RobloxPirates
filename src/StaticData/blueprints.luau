@@ -9,7 +9,7 @@ return {
         sheet_id = "thumbs_weapons.xml",
         image_id = "thumb_pain_sprinkler_green",
         build_seconds = 360,
-        footprint_index = 5,
+        footprint_index = 32,
         unlock_level = 0,
         display_order = 1,
         material_1 = 2,

@@ -22,4 +22,53 @@ function NativeGeometry.particleAllowed(name, health, state)
     return state == 0 and health <= threshold
 end
 
+-- Trace the exact union of occupied cells, including interior holes.
+-- Coordinates are in cell-center space. Merge collinear neighboring edges
+-- so every long side is drawn once, rather than as a chain of short strokes.
+
+function NativeGeometry.footprintSegments(cells)
+    local occupied, horizontal, vertical = {}, {}, {}
+    local function key(x, y)
+        return x .. ":" .. y
+    end
+    local function edge(groups, line, start)
+        groups[line] = groups[line] or {}
+        groups[line][start] = true
+    end
+    for _, cell in cells do
+        occupied[key(cell.X, cell.Y)] = true
+    end
+    for _, cell in cells do
+        local x, y = cell.X, cell.Y
+        if not occupied[key(x, y - 1)] then edge(horizontal, y - 0.5, x - 0.5) end
+        if not occupied[key(x, y + 1)] then edge(horizontal, y + 0.5, x - 0.5) end
+        if not occupied[key(x - 1, y)] then edge(vertical, x - 0.5, y - 0.5) end
+        if not occupied[key(x + 1, y)] then edge(vertical, x + 0.5, y - 0.5) end
+    end
+    local segments = {}
+    local function merge(groups, isHorizontal)
+        local lines = {}
+        for coordinate in groups do table.insert(lines, coordinate) end
+        table.sort(lines)
+        for _, coordinate in lines do
+            local starts = groups[coordinate]
+            local ordered = {}
+            for start in starts do table.insert(ordered, start) end
+            table.sort(ordered)
+            for _, start in ordered do
+                if not starts[start - 1] then
+                    local finish = start + 1
+                    while starts[finish] do finish += 1 end
+                    local segment = isHorizontal and { start, coordinate, finish, coordinate }
+                        or { coordinate, start, coordinate, finish }
+                    table.insert(segments, segment)
+                end
+            end
+        end
+    end
+    merge(horizontal, true)
+    merge(vertical, false)
+    return segments
+end
+
 return NativeGeometry
