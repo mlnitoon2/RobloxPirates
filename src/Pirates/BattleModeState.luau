@@ -25,6 +25,7 @@ function Battle:reset()
     self.opponentTime = 0
     self.pendingSwap = nil
     self.waitingRetaliation = false
+    self.retaliationOffer = false
     self.message = ""
     self.haveOpponent = false
     self.opponent = nil
@@ -202,6 +203,7 @@ function Battle:swapStance()
     self.needReady = true
     self.swap = packet.retaliation_offer ~= true or packet.can_retaliate == true
     self.waitingRetaliation = packet.retaliation_offer == true and not self.swap
+    self.retaliationOffer = packet.retaliation_offer == true and self.swap
     if self.phase == "Positioning" then
         self.positioned = not self.attacker
     end
@@ -351,6 +353,7 @@ function Battle:handle(command, p)
     then
         self.needReady = false
         self.waitingRetaliation = false
+        self.retaliationOffer = false
         self.swap = false
         self.allowAutoAttack = p.allowAutoAttack_ ~= false and p.allow_auto_attack ~= false
         if not self.allowAutoAttack then

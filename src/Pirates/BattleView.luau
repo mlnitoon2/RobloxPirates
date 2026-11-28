@@ -312,7 +312,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
         local title = Widgets.text(panel, "Title", "Retreat?", 20, 10, 382, 30, 606)
         title.TextSize = 22
         local fighting = b.phase == "Fighting" or b.resultSequence > 0 or b.phase == "Desynced"
-        local message = fighting
+        local message = b.retaliationOffer and "Decline retaliation and leave? The original retreating captain pays the retreat fee." or fighting
                 and "Leave this battle? Existing damage stays, you forfeit victory rewards, and retreat costs up to 10 gold."
             or "Leave this battle before fighting? There is no gold penalty."
         local label = Widgets.text(panel, "Message", message, 30, 45, 362, 76, 606)
