@@ -23,6 +23,7 @@ function FleetView:load(data)
         r.definition = self.catalogue.objects[row.raft_id]
         r.maxBP = r.definition and r.definition.bp or row.current_bp
         r.state = row.state
+        r.finish_at = row.finish_at
         for _, p in ipairs(row.components) do
             local definition = self.catalogue.objects[p.component_id]
             if definition then
@@ -64,12 +65,21 @@ end
 function FleetView:draw(ocean, grid)
     local seen = {}
     local points = 0
-    for id, r in pairs(self.rafts) do
+    local ordered={}
+    for _,raft in self.rafts do table.insert(ordered,raft) end
+    table.sort(ordered,function(a,b)
+        local da,db=a.position.X+a.position.Y,b.position.X+b.position.Y
+        if da==db then return a.position.X<b.position.X end
+        return da<db
+    end)
+    for index,r in ordered do
+        local id=r.id
         local renderer = self.renderers[id]
         if not renderer then
             renderer = RaftRenderer.new(self.parent, self.resources)
             self.renderers[id] = renderer
         end
+        renderer.basePriority=5+math.floor(24*(index-1)/math.max(1,#ordered-1))
         renderer.showGrid = grid
         local artwork, covered = renderer:draw(r, ocean)
         points += r:GetBattlePoints()

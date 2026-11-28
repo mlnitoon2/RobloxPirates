@@ -22,6 +22,8 @@ src/Server/Rules.luau
 src/Server/RequestService.luau
 src/Server/PlayerDataService.luau
 src/StaticData/grid_objects.luau
+src/StaticData/blueprints.luau
+src/StaticData/store_items.luau
 src/StaticData/quests.luau
 data/quests.json
 tools/fix_dive_texture.py

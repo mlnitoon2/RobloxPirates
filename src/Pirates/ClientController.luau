@@ -223,11 +223,11 @@ function ClientController.start(ownerScript: LocalScript)
             if overlay or dive or battleOverlay then
                 return
             end
-            if kind == "Quests" then
+            if kind == "QuestPopup" then
                 local quest = catalogue.static.quests[playerProfile.data.quest_index + 1]
                 shownQuest = quest and quest.id
             end
-            local view = kind == "Quests" and QuestView
+            local view = (kind == "Quests" or kind=="QuestPopup") and QuestView
                 or kind == "Map" and MapView
                 or kind == "Settings" and SettingsView
                 or kind == "Admin" and AdminView
@@ -739,6 +739,7 @@ function ClientController.start(ownerScript: LocalScript)
             end
             if fleet then
                 for _, raft in fleet.rafts do
+                    if raft.state==1 then needsRedraw=true end
                     for _, component in raft.components do
                         if component.state == 1 or component.dive_finish then
                             needsRedraw = true
@@ -772,7 +773,7 @@ function ClientController.start(ownerScript: LocalScript)
                     and playerProfile.data.quest_unread
                     and shownQuest ~= quest.id
                 then
-                    openPanel("Quests")
+                    openPanel("QuestPopup")
                 end
             end
             return

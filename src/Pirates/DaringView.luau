@@ -33,28 +33,13 @@ function DaringView.open(parent, resources, _kind, profile, catalogue, onClose)
         label:draw(content, w, h, 0.9, true, true, "CENTER", Color3.new(1, 1, 1), 335, 1, true)
     end
     local data = profile.data
-    local key = data.world.safe and "DARING_METER_DESC_INSAFEWATER" or "DARING_METER_DESC"
-    if not data.world.safe and data.daring_paused then
-        key = "DARING_METER_DESC_BADZONE"
-        for _, raft in data.rafts do
-            local def = catalogue.objects[raft.raft_id]
-            if raft.state ~= 0 or (def and raft.current_bp < def.bp) then
-                key = "DARING_METER_DESC_ISDAMAGED"
-            end
-            for _, part in raft.components do
-                local row = catalogue.objects[part.component_id]
-                if part.state ~= 0 or (row and part.current_bp < row.bp) then
-                    key = "DARING_METER_DESC_ISDAMAGED"
-                end
-            end
-        end
-    end
-    local loc = Hydra.Localization.new(resources.data.localization)
-    local description = loc:getText(key)
-    if description == key then
-        description = data.world.safe and "Leave safe water to increase your daring."
-            or "Increase your daring while sailing outside safe water."
-    end
+    local reason=data.daring_lock_reason
+    local zone=catalogue.zones[data.world.zone]
+    local description
+    if data.world.safe then description="Leave Safe Waters to fill the Daring Meter."
+    elseif reason=="damage" then description="Repair damaged rafts and components to continue filling the meter."
+    elseif reason=="zone" then description="Your fleet exceeds this sea's Daring BP or level limits. Travel to a suitable sea. Maximum BP here: "..tostring(zone and zone.zone_max_bp or "?").."."
+    else description="Sail in Pirate Waters to fill your Daring Meter. Claim a gold reward when it is full." end
     text("Title", "The Daring Meter", 12, 6, 400, 30, "rp_font_title")
     text("Description", description, 20, 38, 384, 75, "blue_highway")
     local function button(icon, caption, x, y, fn)

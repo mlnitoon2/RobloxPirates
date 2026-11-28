@@ -24,6 +24,8 @@ function Hud.button(parent, resources, name, spriteName, caption, x, y, w, h, ca
         )
         button.BackgroundTransparency = 1
         button.TextTransparency = 1
+        button.ZIndex=249
+        sprite.gui.Active=false
     end
     return button
 end

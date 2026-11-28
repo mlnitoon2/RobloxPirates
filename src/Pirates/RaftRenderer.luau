@@ -50,15 +50,16 @@ function RaftRenderer:draw(raft, ocean)
         self.resources:raw(raft.definition and raft.definition.asset or "gfx/rafts/raft_core.png")
     local originX, originY = NativeGeometry.raftOrigin(center.X, center.Y, scale)
     local origin = Vector2.new(originX, originY)
-    local visible = drawCell("core", base, origin, scale, 5, true)
+    local baseZ=self.basePriority or 5
+    local visible = drawCell("core", base, origin, scale, baseZ, true)
     if not visible then
         visible =
-            drawCell("wood", self.resources:raw("gfx/rafts/raft_wood.png"), origin, scale, 5, true)
+            drawCell("wood", self.resources:raw("gfx/rafts/raft_wood.png"), origin, scale, baseZ, true)
     end
     if raft.state == 2 then
         local damaged =
             self.resources:cell("xml_resources/texture_busted_raft.xml", "busted_raft_01")
-        if drawCell("damagedRaft", damaged, center, scale, 8) then
+        if drawCell("damagedRaft", damaged, center, scale, baseZ+1) then
             if self.sprites.core then
                 self.sprites.core.gui.Visible = false
             end
@@ -71,14 +72,11 @@ function RaftRenderer:draw(raft, ocean)
         self.showGrid
         and not (raft.definition and raft.definition.asset == "gfx/rafts/raft_core_water.png")
     then
-        drawCell("grid", self.resources:raw("gfx/rafts/raft_grid.png"), origin, scale, 6, true)
+        drawCell("grid", self.resources:raw("gfx/rafts/raft_grid.png"), origin, scale, 31, true)
         drawCell(
             "topgrid",
             self.resources:raw("gfx/rafts/raft_topgrid.png"),
-            origin,
-            scale,
-            7,
-            true
+            origin, scale, 32, true
         )
     end
     local covered = {}
@@ -209,13 +207,15 @@ function RaftRenderer:draw(raft, ocean)
                 a.particleFilter = function(layer)
                     return NativeGeometry.particleAllowed(layer.name, health, c.state)
                 end
+                a.hflip = c.flipped==1
                 a.scale = ocean.zoom * 0.5
                 a.origin = p
                     - Vector2.new(
                         a.comp.width * a.scale / 2,
                         a.comp.height * a.scale / 2 + 12 * ocean.zoom
                     )
-                a.z = self.zOffset + 40 + (c.position.X + c.position.Y) * 10
+                -- Absolute world depth, not the raft-local grid or creation order.
+                a.z = self.zOffset + 40 + math.floor(math.clamp((raft.position.X+raft.position.Y+c.position.X+c.position.Y)/4+26,0,55))
                 a:seek(a.time)
                 for _, sprite in a.sprites do
                     if sprite.gui.Visible then
@@ -234,12 +234,29 @@ function RaftRenderer:draw(raft, ocean)
                     cell,
                     p,
                     ocean.zoom,
-                    40 + (c.position.X + c.position.Y) * 10
+                    40 + math.floor(math.clamp((raft.position.X+raft.position.Y+c.position.X+c.position.Y)/4+26,0,55))
                 )
             then
+                local sprite=self.sprites["part"..id]
+                if c.flipped==1 and sprite then
+                    sprite:pose(p.X+(cell.ow or cell.w)*ocean.zoom/2,p.Y-(cell.oh or cell.h)*ocean.zoom/2,-ocean.zoom,ocean.zoom,0,1,sprite.gui.ZIndex)
+                end
                 covered[id] = true
             end
         end
+    end
+    if raft.state==1 then
+        local id="raft"
+        seenTimers[id]=true
+        local timer=self.timers[id]
+        if not timer then
+            timer=Instance.new("TextLabel")
+            timer.Name="RaftConstructionTimer";timer.BackgroundTransparency=1;timer.TextColor3=Color3.new(1,1,1);timer.TextStrokeTransparency=.2;timer.TextSize=13;timer.ZIndex=105+self.zOffset;timer.Parent=self.parent;self.timers[id]=timer
+        end
+        timer.Position=UDim2.fromOffset(center.X-55,center.Y-22)
+        timer.Size=UDim2.fromOffset(110,20)
+        local remaining=math.max(0,(raft.finish_at or 0)-os.time())
+        timer.Text=remaining>0 and tostring(remaining).."s" or "Ready"
     end
     for id, timer in self.timers do
         if not seenTimers[id] then

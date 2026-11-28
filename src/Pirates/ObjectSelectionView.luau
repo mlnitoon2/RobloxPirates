@@ -15,7 +15,7 @@ function ObjectSelectionView.open(parent, resources, raft, componentId, onAction
     local points = component and component.bp or raft.bp
     local maximum = definition and definition.bp or points
     local state = component and component.state or raft.state
-    local finish = component and component.finish_at or 0
+    local finish = component and component.finish_at or raft.finish_at or 0
     local frame = Widgets.frame(parent, "ObjectSelection", 0, 0, 640, 400, nil, 280)
     local panel =
         Widgets.frame(frame, "ObjectPanel", 135, 247, 370, 145, Color3.fromRGB(41, 62, 72), 280)
@@ -55,7 +55,7 @@ function ObjectSelectionView.open(parent, resources, raft, componentId, onAction
     if state == 1 then
         table.insert(entries, { name = "Complete", command = "gs_build_complete" })
         if finish > os.time() then
-            table.insert(entries, { name = "Use Time Piece", command = "gs_use_clock" })
+            table.insert(entries, { name = "Use Fast Clock", command = "gs_use_clock" })
         end
     else
         if points < maximum or state == 2 then

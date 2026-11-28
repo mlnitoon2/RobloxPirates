@@ -82,31 +82,44 @@ local function change(data, id, amount)
     return true
 end
 
-local function advanceQuest(data, c, event, questId)
-    local q = c.quests[data.quest_index + 1]
-    if not q then
-        return
-    end
-    if event == "read" then
-        if questId ~= q.id then
-            return
-        end
-        data.quest_unread = false
-    end
-    if q.event ~= event then
-        return
-    end
-    for id, amount in pairs(q.rewards or {}) do
-        -- Completing the quest must not silently lose a reward because a
-        -- development wallet is full. Clamp a nonnegative static reward.
-        local material = tonumber(id)
-        if material and integer(amount, 0, MAX_BALANCE) then
-            change(data, material, math.min(amount, MAX_BALANCE - balance(data, material)))
+local function rewardQuest(data,q)
+    for id,amount in pairs(q.rewards or {}) do
+        local material=tonumber(id)
+        if material and integer(amount,0,MAX_BALANCE) then
+            change(data,material,math.min(amount,MAX_BALANCE-balance(data,material)))
         end
     end
-    data.quest_index += 1
-    data.quest_unread = true
 end
+
+local function advanceQuest(data,c,event,questId)
+    local q=c.quests[data.quest_index+1]
+    if q and (q.quest_type_id==1 or q.quest_type_id==nil) then
+        if event=="read" then
+            if questId~=q.id then return end
+            data.quest_unread=false
+        end
+        if q.event==event then
+            rewardQuest(data,q)
+            data.quest_index+=1
+            data.quest_unread=true
+        end
+        return
+    end
+    data.quest_completed=data.quest_completed or {}
+    data.quest_progress=data.quest_progress or {}
+    for _,quest in c.quests do
+        local key=tostring(quest.id)
+        if quest.quest_type_id~=1 and quest.quest_type_id~=nil and not data.quest_completed[key] and quest.event==event then
+            local count=math.min(quest.target or 1,(data.quest_progress[key] or 0)+1)
+            data.quest_progress[key]=count
+            if count>=(quest.target or 1) then
+                data.quest_completed[key]=true
+                rewardQuest(data,quest)
+            end
+        end
+    end
+end
+Rules.advanceQuest=advanceQuest
 
 local function footprint(c, id, x, y, flip)
     local f = c.footprints[id]
@@ -176,20 +189,20 @@ local function travel(data, c, id)
 end
 
 function Rules.updateDaring(data, c, now)
-    local locked = data.world.safe
+    local reason = data.world.safe and "safe" or ""
     local points = 0
     for _, raft in data.rafts do
         local def = c.objects[raft.raft_id]
-        if raft.state ~= 0 or (def and raft.current_bp < def.battle_points) then
-            locked = true
+        if raft.state == 2 or (raft.state==0 and def and raft.current_bp < def.battle_points) then
+            if reason=="" then reason="damage" end
         end
-        points += raft.current_bp
+        if raft.state==0 then points += raft.current_bp end
         for _, part in raft.components do
             local partDef = c.objects[part.component_id]
-            if part.state ~= 0 or (partDef and part.current_bp < partDef.battle_points) then
-                locked = true
+            if part.state == 2 or (part.state==0 and partDef and part.current_bp < partDef.battle_points) then
+                if reason=="" then reason="damage" end
             end
-            points += part.current_bp
+            if part.state==0 then points += part.current_bp end
         end
     end
     local zone = c.zones[data.world.zone]
@@ -201,8 +214,10 @@ function Rules.updateDaring(data, c, now)
             or ((zone.daringLimit or 0) > 0 and data.daring_level >= zone.daringLimit)
         )
     then
-        locked = true
+        if reason=="" then reason="zone" end
     end
+    local locked=reason~=""
+    data.daring_lock_reason=reason
     local remaining = data.daring_remaining
     if data.daring_paused == false then
         remaining = math.max(0, (data.daring_finish or now) - now)
@@ -216,6 +231,16 @@ end
 
 function Rules.initialize(data, c, now, displayName)
     data.display_name = displayName
+    data.quest_completed=data.quest_completed or {}
+    data.quest_progress=data.quest_progress or {}
+    -- Migrate only the original ten sequential tutorial quests. Old filler
+    -- quests have been replaced; no historical reward is paid again.
+    if data.quest_index>10 then
+        for i=11,math.min(data.quest_index,#c.quests) do
+            data.quest_completed[tostring(c.quests[i].id)]=true
+        end
+        data.quest_index=10
+    end
     data.settings = data.settings or { music = 100, sfx = 100 }
     if data.world.regen_at == 0 then
         travel(data, c, 1)
@@ -293,6 +318,8 @@ function Rules.apply(data, c, cmd, p, now)
         elseif p.type == "clear_quests" then
             data.quest_index = 0
             data.quest_unread = true
+            data.quest_completed={}
+            data.quest_progress={}
             return success()
         elseif p.type == "all_blueprints" then
             return Rules.apply(data, c, "admin_blueprints", { unlock = true }, now)
@@ -523,8 +550,12 @@ function Rules.apply(data, c, cmd, p, now)
             if not canPlace(c, target, obj.component_id, p.pos_x, p.pos_y, flip, obj) then
                 return fail("Invalid placement")
             end
+            local moved=parent~=p.new_parent_id or obj.pos_x~=p.pos_x or obj.pos_y~=p.pos_y
+            local flipped=(obj.flipped==1)~=flip
             table.remove(raft.components, i)
             obj.pos_x, obj.pos_y, obj.flipped = p.pos_x, p.pos_y, flip and 1 or 0
+            if moved then advanceQuest(data,c,"move_component") end
+            if flipped then advanceQuest(data,c,"flip_component") end
             table.insert(target.components, obj)
             local old = diveKey(parent, id)
             if data.active_dives[old] then
@@ -565,8 +596,10 @@ function Rules.apply(data, c, cmd, p, now)
             elseif obj.current_bp >= def.battle_points and obj.state == 0 then
                 return fail("Object already repaired")
             end
+            local repaired=obj.current_bp<def.battle_points or obj.state==2 or #children>0
             obj.current_bp = def.battle_points
             obj.state = 0
+            if repaired then advanceQuest(data,c,"repair_component") end
             return success({ children = children })
         else
             if (obj.finish_at or 0) <= 0 then
@@ -574,14 +607,16 @@ function Rules.apply(data, c, cmd, p, now)
             end
             if cmd == "gs_use_clock" and now < obj.finish_at then
                 if not change(data, 9, -1) then
-                    return fail("No Time Pieces")
+                    return fail("No Fast Clocks")
                 end
+                advanceQuest(data,c,"use_clock")
             elseif now < obj.finish_at then
                 return fail("Construction not ready")
             end
             obj.finish_at = 0
             obj.time_remaining_secs = 0
             obj.state = 0
+            advanceQuest(data,c,"finish_construction")
         end
         return success()
     elseif cmd == "dive_start" or cmd == "dive_collect" then
@@ -633,6 +668,7 @@ function Rules.apply(data, c, cmd, p, now)
             return fail("Insufficient materials")
         end
         local bought
+        local grants={}
         if item.group_name == "blueprints" then
             for _, row in pairs(c.blueprints) do
                 if row.name == item.item_name then
@@ -654,15 +690,20 @@ function Rules.apply(data, c, cmd, p, now)
                 return fail("Inventory full")
             end
         elseif item.grant_kind == "salvage" then
-            local amount = item.grant_amount * item.amount
-            if
-                balance(data, 2) > MAX_BALANCE - amount
-                or balance(data, 3) > MAX_BALANCE - amount
-            then
-                return fail("Inventory full")
+            -- Recovered retail material popup expects a vector of IDs/amounts.
+            -- The original server odds are unavailable; choose a bounded
+            -- server-side random assortment with the same overall grant budget.
+            local total=item.grant_amount*item.amount*2
+            local pool={1,2,3,5,6,7,8,10}
+            for n=1,total do
+                local key=tostring(pool[math.random(1,#pool)])
+                grants[key]=(grants[key] or 0)+1
             end
-            change(data, 2, amount)
-            change(data, 3, amount)
+            for key,amount in grants do
+                if balance(data,tonumber(key))>MAX_BALANCE-amount then return fail("Inventory full") end
+            end
+            for key,amount in grants do change(data,tonumber(key),amount) end
+            advanceQuest(data,c,"purchase_pack")
         elseif item.grant_kind == "moves" then
             regen(data.world, now)
             if data.world.actions + item.amount > 100 then
@@ -678,7 +719,7 @@ function Rules.apply(data, c, cmd, p, now)
         if bought then
             advanceQuest(data, c, "purchase_blueprint")
         end
-        return success()
+        return success({materials=grants})
     elseif cmd == "zone_goto" then
         if not integer(p.zoneid, 1, MAX_BALANCE) or not travel(data, c, p.zoneid) then
             return fail("Unknown zone")
@@ -713,6 +754,9 @@ function Rules.apply(data, c, cmd, p, now)
         end
         local q = c.quests[data.quest_index + 1]
         if not q or q.id ~= p.quest_id then
+            for _,entry in c.quests do
+                if entry.id==p.quest_id and entry.quest_type_id~=1 and data.quest_index>=10 then return success() end
+            end
             return fail("Unknown quest")
         end
         advanceQuest(data, c, "read", p.quest_id)
@@ -736,6 +780,7 @@ function Rules.apply(data, c, cmd, p, now)
         end
         if not table.find(data.discoveries, p.discoveryid) then
             table.insert(data.discoveries, p.discoveryid)
+            advanceQuest(data,c,"discover")
         end
         return success()
     elseif cmd == "daring_advance" then
@@ -769,6 +814,7 @@ function Rules.apply(data, c, cmd, p, now)
         -- was lost. Use a modest reconstructed level-scaled gold reward.
         local gold = math.min(25 + 5 * data.daring_level, MAX_BALANCE - balance(data, 4))
         change(data, 4, gold)
+        advanceQuest(data,c,"daring_level")
         return success({ gold = gold, level = data.daring_level })
     end
     return fail("Unsupported command")
