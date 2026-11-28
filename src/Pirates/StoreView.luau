@@ -20,7 +20,7 @@ local tabs = {
     { name = "Diamonds", icon = "shop_tab_diamond" },
 }
 
-local function image(parent, resources, sheet, name, x, y, width, height, priority)
+local function image(parent, resources, sheet, name, x, y, width, height, priority, flip)
     local cell = sheet and resources:cell(sheet, name) or resources:raw(name)
 
     if not cell or cell.w <= 0 or cell.h <= 0 or resources:image(cell.image) == "" then
@@ -31,9 +31,9 @@ local function image(parent, resources, sheet, name, x, y, width, height, priori
     sprite:setCell(cell)
     local scale = math.min(width / (cell.ow or cell.w), height / (cell.oh or cell.h))
     sprite:pose(
-        x + (width - (cell.ow or cell.w) * scale) / 2,
+        x + (width - (cell.ow or cell.w) * scale) / 2 + (flip and (cell.ow or cell.w) * scale or 0),
         y + (height - (cell.oh or cell.h) * scale) / 2,
-        scale,
+        flip and -scale or scale,
         scale,
         0,
         1,
@@ -45,7 +45,7 @@ end
 
 local function nativeButton(parent, resources, name, spriteName, caption, x, y, w, h, callback)
     local button = Widgets.button(parent, name, caption, x, y, w, h, callback)
-    if image(button, resources, MENU_SHEET, spriteName, 0, 0, w, h, 249) then
+    if image(button, resources, MENU_SHEET, spriteName, 0, 0, w, h, 249, name == "LeftArrow") then
         button.BackgroundTransparency = 1
         button.TextTransparency = 1
         if caption ~= "" then
@@ -547,11 +547,11 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
     end
 
     nativeButton(tabStrip, resources, "Back", "btn_return", "", 544, 0, 78, 40, close)
-    nativeButton(frame, resources, "LeftArrow", "btn_arrow_up", "", 2, 330, 25, 32, function()
+    nativeButton(frame, resources, "LeftArrow", "shop_arrow", "", 2, 330, 25, 32, function()
         scroll.CanvasPosition =
             Vector2.new(math.max(0, scroll.CanvasPosition.X - ITEM_WIDTH * 2), 0)
     end)
-    nativeButton(frame, resources, "RightArrow", "btn_arrow_down", "", 613, 330, 25, 32, function()
+    nativeButton(frame, resources, "RightArrow", "shop_arrow", "", 613, 330, 25, 32, function()
         scroll.CanvasPosition = Vector2.new(
             math.min(
                 math.max(0, scroll.CanvasSize.X.Offset - scroll.AbsoluteWindowSize.X),

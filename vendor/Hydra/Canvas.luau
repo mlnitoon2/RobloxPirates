@@ -13,7 +13,7 @@ function Canvas.new(parent, width, height)
     backdrop.BackgroundColor3 = Color3.fromRGB(8, 32, 53)
     backdrop.BorderSizePixel = 0
     backdrop.Size = UDim2.fromScale(1, 1)
-    backdrop.ZIndex = 0
+    backdrop.ZIndex = 1
     backdrop.Parent = gui
     local root = Instance.new("Frame")
     root.Name = "Canvas"

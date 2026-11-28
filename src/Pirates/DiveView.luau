@@ -62,8 +62,8 @@ function DiveView.open(root, canvas, resources, onClose)
     local scrolls = {}
     for j = 3, 1, -1 do
         local speed = j == 3 and 0.25 or j == 2 and 0.5 or 1
-        for n = 1, 2 do
-            local s = art(string.format("diving_layer00%d_0%d", j, n), panel)
+        for n = 1, 4 do
+            local s = art(string.format("diving_layer00%d_0%d", j, (n - 1) % 2 + 1), panel)
             table.insert(
                 scrolls,
                 { sprite = s, factor = speed, offset = (n - 1) * 128, z = 202 + 3 - j }
@@ -206,7 +206,7 @@ function DiveView.open(root, canvas, resources, onClose)
                 entry.offset = (
                     entry.offset
                     - sim.speed * entry.factor * (sim.finished and 0 or math.min(dt, 0.1))
-                ) % 256
+                ) % 512
                 entry.sprite:pose(-9, entry.offset - 128, 1, 1, 0, 1, entry.z)
             end
             local animated = false

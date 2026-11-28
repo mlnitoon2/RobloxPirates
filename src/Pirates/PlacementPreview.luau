@@ -10,7 +10,7 @@ end
 
 function PlacementPreview:hide()
     for _, tile in self.tiles do
-        tile.gui.Visible = false
+        for _, line in tile.lines do line.Visible = false end
     end
 end
 
@@ -52,24 +52,36 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
     for index, offset in footprint do
         local tile = self.tiles[index]
         if not tile then
-            local frame = Instance.new("Frame")
-            frame.Name = "PlacementCell"
-            frame.BorderSizePixel = 0
-            frame.AnchorPoint = Vector2.new(0.5, 0.5)
-            frame.Rotation = 45
-            frame.ZIndex = 110
-            frame.Parent = self.parent
-            tile = { gui = frame }
+            tile = { lines = {} }
+            for i=1,4 do
+                local line = Instance.new("Frame")
+                line.Name = "PlacementEdge"
+                line.BorderSizePixel = 0
+                line.AnchorPoint = Vector2.new(0.5, 0.5)
+                line.ZIndex = 110
+                line.Parent = self.parent
+                tile.lines[i] = line
+            end
             self.tiles[index] = tile
         end
-
-        local center = ocean:WorldToScreen(origin + offset)
-        local size = ocean.unit * ocean.zoom * 0.8
-        tile.gui.Position = UDim2.fromOffset(center.X, center.Y)
-        tile.gui.Size = UDim2.fromOffset(size, size)
-        tile.gui.BackgroundColor3 = color
-        tile.gui.BackgroundTransparency = 0.45
-        tile.gui.Visible = true
+        local p = origin + offset
+        local corners = {
+            ocean:WorldToScreen(p),
+            ocean:WorldToScreen(p + Vector2.new(1,0)),
+            ocean:WorldToScreen(p + Vector2.new(1,1)),
+            ocean:WorldToScreen(p + Vector2.new(0,1)),
+        }
+        for i,line in tile.lines do
+            local a,b = corners[i], corners[i%4+1]
+            local d = b-a
+            local mid = (a+b)*0.5
+            line.Position = UDim2.fromOffset(mid.X,mid.Y)
+            line.Size = UDim2.fromOffset(d.Magnitude, 1.5)
+            line.Rotation = math.deg(math.atan2(d.Y,d.X))
+            line.BackgroundColor3 = color
+            line.BackgroundTransparency = 0.15
+            line.Visible = true
+        end
     end
 
     return valid
@@ -77,7 +89,7 @@ end
 
 function PlacementPreview:destroy()
     for _, tile in self.tiles do
-        tile.gui:Destroy()
+        for _, line in tile.lines do line:Destroy() end
     end
     table.clear(self.tiles)
 end
