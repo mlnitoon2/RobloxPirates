@@ -4,9 +4,13 @@ local before = {
     blueprints = { 1 },
     world = { actions = 9 },
     rafts = {
-        { user_raft_id = 1, state = 0, components = {
-            { user_raft_component_id = 2, component_id = 3, state = 0 },
-        } },
+        {
+            user_raft_id = 1,
+            state = 0,
+            components = {
+                { user_raft_component_id = 2, component_id = 3, state = 0 },
+            },
+        },
     },
     active_dives = { ["1:2"] = 108 },
 }

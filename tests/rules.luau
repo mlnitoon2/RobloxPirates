@@ -108,24 +108,32 @@ assert(not Rules.apply(data, c, "gs_build_remove", { parent_id = 0, object_id = 
 assert(Rules.apply(data, c, "gs_build_remove", { parent_id = 1, object_id = 1000 }, 100))
 print("Authoritative rules tests passed")
 
-local core=data.rafts[1]
-core.current_bp=500
-core.components[1].current_bp=0
-core.components[1].state=2
-local gold=data.materials["4"]
-local ok,result=Rules.apply(data,c,"gs_build_repair",{parent_id=0,object_id=1,repair_all=true},200)
-assert(ok and #result.children==1 and core.current_bp==1000 and core.components[1].state==0)
-assert(data.materials["4"]==gold)
-assert(not Rules.apply(data,c,"gs_salvage",{parent_id=1,object_id=2},200))
-core.components[1].state=2
-core.components[1].current_bp=0
-assert(Rules.apply(data,c,"gs_salvage",{parent_id=1,object_id=2},200))
-assert(#core.components==0 and data.materials["4"]==gold)
-local bridge={user_raft_id=10,raft_id=5,pos_x=1,pos_y=0,state=2,current_bp=0,components={}}
-local far={user_raft_id=11,raft_id=5,pos_x=2,pos_y=0,state=0,current_bp=1000,components={}}
-table.insert(data.rafts,bridge)
-table.insert(data.rafts,far)
-assert(not Rules.apply(data,c,"gs_salvage",{parent_id=0,object_id=10},200))
-assert(Rules.apply(data,c,"gs_build_remove",{parent_id=0,object_id=11},200))
-assert(Rules.apply(data,c,"gs_salvage",{parent_id=0,object_id=10},200))
+local core = data.rafts[1]
+core.current_bp = 500
+core.components[1].current_bp = 0
+core.components[1].state = 2
+local gold = data.materials["4"]
+local ok, result = Rules.apply(
+    data,
+    c,
+    "gs_build_repair",
+    { parent_id = 0, object_id = 1, repair_all = true },
+    200
+)
+assert(ok and #result.children == 1 and core.current_bp == 1000 and core.components[1].state == 0)
+assert(data.materials["4"] == gold)
+assert(not Rules.apply(data, c, "gs_salvage", { parent_id = 1, object_id = 2 }, 200))
+core.components[1].state = 2
+core.components[1].current_bp = 0
+assert(Rules.apply(data, c, "gs_salvage", { parent_id = 1, object_id = 2 }, 200))
+assert(#core.components == 0 and data.materials["4"] == gold)
+local bridge =
+    { user_raft_id = 10, raft_id = 5, pos_x = 1, pos_y = 0, state = 2, current_bp = 0, components = {} }
+local far =
+    { user_raft_id = 11, raft_id = 5, pos_x = 2, pos_y = 0, state = 0, current_bp = 1000, components = {} }
+table.insert(data.rafts, bridge)
+table.insert(data.rafts, far)
+assert(not Rules.apply(data, c, "gs_salvage", { parent_id = 0, object_id = 10 }, 200))
+assert(Rules.apply(data, c, "gs_build_remove", { parent_id = 0, object_id = 11 }, 200))
+assert(Rules.apply(data, c, "gs_salvage", { parent_id = 0, object_id = 10 }, 200))
 print("Repair all, salvage and fleet connectivity tests passed")

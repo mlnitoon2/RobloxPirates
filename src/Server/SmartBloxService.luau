@@ -199,7 +199,9 @@ function SmartBloxService.start()
                 if cmd == "gs_build_add" then
                     parameters.new_parent_id = nil
                 end
-                if parameters.parent_id==nil and originalObjectType==0 then parameters.parent_id=0 end
+                if parameters.parent_id == nil and originalObjectType == 0 then
+                    parameters.parent_id = 0
+                end
 
                 local before = PlayerDataService.getProfile(user.Player)
                 local result = RequestService.handle(user.Player, cmd, parameters)

@@ -66,15 +66,19 @@ function ObjectSelectionView.open(parent, resources, raft, componentId, onAction
             table.insert(entries, { name = "Flip", command = "flip" })
         end
         if not component then
-            for _,part in raft.components do
-                if part.state~=1 and (part.state==2 or part.bp<part.definition.bp) then
-                    table.insert(entries,{name="Repair All",command="repair_all"})
+            for _, part in raft.components do
+                if part.state ~= 1 and (part.state == 2 or part.bp < part.definition.bp) then
+                    table.insert(entries, { name = "Repair All", command = "repair_all" })
                     break
                 end
             end
         end
-        if component or (raft.id~=1 and raft.id~=2) then
-            table.insert(entries,state==2 and {name="Salvage",command="gs_salvage"} or {name="Remove",command="gs_build_remove"})
+        if component or (raft.id ~= 1 and raft.id ~= 2) then
+            table.insert(
+                entries,
+                state == 2 and { name = "Salvage", command = "gs_salvage" }
+                    or { name = "Remove", command = "gs_build_remove" }
+            )
         end
     end
     local confirming = false
@@ -82,7 +86,9 @@ function ObjectSelectionView.open(parent, resources, raft, componentId, onAction
         if closed then
             return
         end
-        if (entry.command == "gs_build_remove" or entry.command == "gs_salvage") and not confirming then
+        if
+            (entry.command == "gs_build_remove" or entry.command == "gs_salvage") and not confirming
+        then
             confirming = true
             return false
         end
@@ -229,7 +235,10 @@ function ObjectSelectionView.open(parent, resources, raft, componentId, onAction
             if closed then
                 return
             end
-            if (entry.command == "gs_build_remove" or entry.command == "gs_salvage") and not confirming then
+            if
+                (entry.command == "gs_build_remove" or entry.command == "gs_salvage")
+                and not confirming
+            then
                 confirming = true
                 button.Text = "Confirm remove"
                 return

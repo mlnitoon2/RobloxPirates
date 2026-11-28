@@ -399,8 +399,11 @@ function ClientController.start(ownerScript: LocalScript)
                             pos_y = component.position.Y,
                             flipped = component.flipped ~= 1,
                         })
-                    elseif command=="repair_all" then
-                        request("gs_build_repair",{parent_id=0,object_id=raftId,repair_all=true})
+                    elseif command == "repair_all" then
+                        request(
+                            "gs_build_repair",
+                            { parent_id = 0, object_id = raftId, repair_all = true }
+                        )
                     else
                         request(command, {
                             parent_id = componentId ~= 0 and raftId or 0,
