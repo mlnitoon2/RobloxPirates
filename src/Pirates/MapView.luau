@@ -54,8 +54,10 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
     local context, dialog
     local shade
     local function shadeDialog()
-        if shade then shade:Destroy() end
-        shade=Hydra.Canvas.modalShade(root,359,.48)
+        if shade then
+            shade:Destroy()
+        end
+        shade = Hydra.Canvas.modalShade(root, 359, 0.48)
     end
     local viewportConnections = {}
     local animations = {}

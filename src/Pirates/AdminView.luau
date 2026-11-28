@@ -70,9 +70,17 @@ function AdminView.open(
     end
     local function art(name, x, y, w, h, callback)
         local c = resources:cell("rp_menu", name) or resources:raw("gfx/menu/" .. name .. ".png")
-        if name=="menu_overlay_tab" and not c then
-            local panel=Widgets.frame(contents,"CheatMenuButton",x,y,w,h,nil,365)
-            Hydra.NineSlice.new(panel,resources,resources:raw("gfx/menu/popup_bg.png"),{left=16,right=16,top=16,bottom=16},w,h,365)
+        if name == "menu_overlay_tab" and not c then
+            local panel = Widgets.frame(contents, "CheatMenuButton", x, y, w, h, nil, 365)
+            Hydra.NineSlice.new(
+                panel,
+                resources,
+                resources:raw("gfx/menu/popup_bg.png"),
+                { left = 16, right = 16, top = 16, bottom = 16 },
+                w,
+                h,
+                365
+            )
         end
         local button = Widgets.button(contents, name, "", x, y, w, h, callback)
         button.BackgroundTransparency = 1
