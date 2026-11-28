@@ -51,9 +51,14 @@ local function makeMeter(parent, resources, x, color)
     label.TextStrokeTransparency = 0.2
     name.TextStrokeTransparency = 0.2
     local maximum = 1
-    local lastValue
-    return function(value, playerName)
+    local lastValue, lastIdentity
+    return function(value, playerName, identity)
         name.Text = playerName or ""
+        if identity ~= lastIdentity then
+            lastIdentity=identity
+            maximum=math.max(1,value)
+            lastValue=nil
+        end
         if lastValue == value then
             return
         end
@@ -720,8 +725,8 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                 .. (b.attacker and "Attacker" or "Defender")
         end
         local enemy = gameClient.opponent
-        ownMeter(selectedBP(gameClient.player, b.ownRaft, b.whole), gameClient.player.playerName)
-        enemyMeter(selectedBP(enemy, b.enemyRaft, b.whole), enemy and enemy.playerName)
+        ownMeter(selectedBP(gameClient.player, b.ownRaft, b.whole), gameClient.player.playerName, b.whole and "fleet" or b.ownRaft)
+        enemyMeter(selectedBP(enemy, b.enemyRaft, b.whole), enemy and enemy.playerName, b.whole and "fleet" or b.enemyRaft)
         title.Visible = (b.phase == "Over" and b.animationRemaining <= 0) or b.phase == "Desynced"
         local waiting = gameClient.liveBattle
             and (b.pending == "gs_battle_attack" or b.pending == "gs_battle_defend")
@@ -769,9 +774,9 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             or string.format(
                 "%s: %d BP  |  %s: %d BP",
                 gameClient.player.playerName,
-                gameClient.player:currentBP(),
+                selectedBP(gameClient.player,b.ownRaft,b.whole),
                 enemy and enemy.playerName or "Opponent",
-                enemy and enemy:currentBP() or 0
+                selectedBP(enemy,b.enemyRaft,b.whole)
             )
         local key = b.phase
             .. ":"

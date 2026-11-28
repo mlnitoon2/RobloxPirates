@@ -11,7 +11,9 @@ function Combat.botDice(own, enemy, cap, tier, roll)
         for _, r in rafts do
             if Combat.isExposed(r) then
                 for _, p in r.components or {} do
-                    if p.state == 0 then
+                    local id=p.component_id
+                    local armed=id==2 or id==4 or (type(id)=="number" and id>=6 and id<=38 and id~=13 and id~=14)
+                    if p.state == 0 and armed then
                         bp += p.current_bp or 0
                     end
                 end

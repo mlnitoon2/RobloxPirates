@@ -316,3 +316,10 @@ assert(
     )
 )
 print("Server ring collision and buildable center passed")
+
+assert(Rules.apply(data,c,"set_fleet_battle",{enabled=true},100))
+assert(data.world.fleet_battle==true)
+assert(not Rules.apply(data,c,"set_fleet_battle",{enabled=1},100))
+assert(Rules.apply(data,c,"set_fleet_battle",{enabled=false},100))
+assert(data.world.fleet_battle==false)
+print("Battle mode opt-in validation passed")
