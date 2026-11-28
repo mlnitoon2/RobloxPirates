@@ -162,30 +162,41 @@ function SoundEngine:playMP3(path, loops)
     end
     local repeats = loops == nil and -1 or math.floor(loops)
     local sound = self:play(path, repeats ~= 0, 1)
-    if not sound then return nil end
+    if not sound then
+        return nil
+    end
     self.music, self.musicPath = sound, path
     updateVolume(self, self.voices[sound])
     if repeats > 0 then
         self.voices[sound].looped = sound.DidLoop:Connect(function()
             repeats -= 1
-            if repeats <= 0 then self:setLoop(sound, false) end
+            if repeats <= 0 then
+                self:setLoop(sound, false)
+            end
         end)
     end
     return sound
 end
 
 function SoundEngine:stopMP3()
-    if self.music then self:stop(self.music) end
+    if self.music then
+        self:stop(self.music)
+    end
 end
 
 function SoundEngine:isMP3Playing()
-    return self.music ~= nil and self:playing(self.music) and not self.globallyPaused and not self:paused(self.music)
+    return self.music ~= nil
+        and self:playing(self.music)
+        and not self.globallyPaused
+        and not self:paused(self.music)
 end
 
 function SoundEngine:setMusicVolume(volume)
     assert(math.abs(volume) < math.huge, "Invalid music volume")
     self.musicVolume = math.clamp(volume, 0, 1)
-    if self.music then updateVolume(self, self.voices[self.music]) end
+    if self.music then
+        updateVolume(self, self.voices[self.music])
+    end
 end
 
 function SoundEngine:stop(sound)
@@ -197,7 +208,9 @@ function SoundEngine:stop(sound)
     if self.music == sound then
         self.music, self.musicPath = nil, nil
     end
-    if voice.looped then voice.looped:Disconnect() end
+    if voice.looped then
+        voice.looped:Disconnect()
+    end
     voice.ended:Disconnect()
     sound:Destroy()
 end

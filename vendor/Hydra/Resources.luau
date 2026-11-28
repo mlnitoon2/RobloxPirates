@@ -32,7 +32,8 @@ function Resources:image(path)
         id = self.ids[alternate]
     end
     if id == nil and not path:match("%.[%w]+$") then
-        local extensions = path:match("^audio/") and { ".wav", ".mp3", ".ogg" } or { ".png", ".pvr" }
+        local extensions = path:match("^audio/") and { ".wav", ".mp3", ".ogg" }
+            or { ".png", ".pvr" }
         for _, extension in extensions do
             if self.ids[path .. extension] ~= nil then
                 id = self.ids[path .. extension]
