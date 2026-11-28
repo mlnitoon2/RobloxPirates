@@ -115,7 +115,8 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
         if command == "admin_cheat" and parameters.type == "reset_everything" then
             updatedProfile =
                 PlayerState.Clone(require(ReplicatedStorage.Pirates.DefaultData).Pirates, true)
-            updatedProfile.product_receipts = PlayerState.Clone(profile.product_receipts or {},true)
+            updatedProfile.product_receipts =
+                PlayerState.Clone(profile.product_receipts or {}, true)
             updatedProfile.materials["11"] = profile.materials["11"] or 0
             Rules.initialize(updatedProfile, catalogue, os.time(), player.DisplayName)
             accepted, result = true, {}
@@ -331,39 +332,65 @@ end
 
 -- Use the session-locked ProfileStore object to confirm the exact receipt
 -- is durable, not just queued for autosave. Never acknowledge an unsaved grant.
+
 function PlayerDataService.grantProduct(player, purchaseId, product)
-    local deadline=os.clock()+25
-    while player.Parent==Players and os.clock()<deadline and (not PlayerDataService.isReady(player) or busyPlayers[player]) do task.wait(0.15) end
-    if not PlayerDataService.isReady(player) or busyPlayers[player] then return false end
-    if type(PlayerState.GetProfile)~="function" then
+    local deadline = os.clock() + 25
+    while
+        player.Parent == Players
+        and os.clock() < deadline
+        and (not PlayerDataService.isReady(player) or busyPlayers[player])
+    do
+        task.wait(0.15)
+    end
+    if not PlayerDataService.isReady(player) or busyPlayers[player] then
+        return false
+    end
+    if type(PlayerState.GetProfile) ~= "function" then
         warn("Developer products require PlayerState.GetProfile")
         return false
     end
-    local session=PlayerState.GetProfile(player)
-    if not session or not session:IsActive() then return false end
-    local function saved()
-        local data=session.LastSavedData
-        return data and data.Pirates and data.Pirates.product_receipts and data.Pirates.product_receipts[purchaseId]==true
+    local session = PlayerState.GetProfile(player)
+    if not session or not session:IsActive() then
+        return false
     end
-    if saved() then return true end
-    busyPlayers[player]=true
-    local ok, accepted=pcall(function()
-        local current=PlayerDataService.getProfile(player)
-        if not current then return false end
-        local updated=PlayerState.Clone(current,true)
-        local valid,changed=ProductGrant.apply(updated,purchaseId,product)
-        if not valid then return false end
-        if changed then return PlayerState.Set(player,"Pirates",updated)==true end
+    local function saved()
+        local data = session.LastSavedData
+        return data
+            and data.Pirates
+            and data.Pirates.product_receipts
+            and data.Pirates.product_receipts[purchaseId] == true
+    end
+    if saved() then
+        return true
+    end
+    busyPlayers[player] = true
+    local ok, accepted = pcall(function()
+        local current = PlayerDataService.getProfile(player)
+        if not current then
+            return false
+        end
+        local updated = PlayerState.Clone(current, true)
+        local valid, changed = ProductGrant.apply(updated, purchaseId, product)
+        if not valid then
+            return false
+        end
+        if changed then
+            return PlayerState.Set(player, "Pirates", updated) == true
+        end
         return true
     end)
-    busyPlayers[player]=nil
-    if not ok or not accepted then return false end
+    busyPlayers[player] = nil
+    if not ok or not accepted then
+        return false
+    end
     PlayerState.SaveData(player)
-    while session:IsActive() and os.clock()<deadline do
-        if saved() then return true end
+    while session:IsActive() and os.clock() < deadline do
+        if saved() then
+            return true
+        end
         task.wait(0.2)
     end
-    return saved()==true
+    return saved() == true
 end
 
 function PlayerDataService.removePlayer(player: Player)

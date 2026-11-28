@@ -35,11 +35,11 @@ assert(session:remove(raft, 2))
 assert(session.inventory[1] == 4)
 print("Offline store and inventory checks passed")
 
-local ProductGrant=require("../src/Server/ProductGrant")
-local wallet={materials={["11"]=0},revision=0}
-local ok,changed=ProductGrant.apply(wallet,"receipt-1",{Amount=15})
-assert(ok and changed and wallet.materials["11"]==15)
-ok,changed=ProductGrant.apply(wallet,"receipt-1",{Amount=15})
-assert(ok and not changed and wallet.materials["11"]==15)
-assert(not ProductGrant.apply(wallet,"receipt-2",{Amount=-1}))
+local ProductGrant = require("../src/Server/ProductGrant")
+local wallet = { materials = { ["11"] = 0 }, revision = 0 }
+local ok, changed = ProductGrant.apply(wallet, "receipt-1", { Amount = 15 })
+assert(ok and changed and wallet.materials["11"] == 15)
+ok, changed = ProductGrant.apply(wallet, "receipt-1", { Amount = 15 })
+assert(ok and not changed and wallet.materials["11"] == 15)
+assert(not ProductGrant.apply(wallet, "receipt-2", { Amount = -1 }))
 print("Developer product receipt mutation passed")

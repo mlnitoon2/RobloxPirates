@@ -725,7 +725,11 @@ function Rules.apply(data, c, cmd, p, now)
             return fail("Invalid item")
         end
         local item = c.store[p.itemname]
-        if not item or (item.currency_id == 11 and item.group_name ~= "gold") or not integer(item.price, 0, MAX_BALANCE) then
+        if
+            not item
+            or (item.currency_id == 11 and item.group_name ~= "gold")
+            or not integer(item.price, 0, MAX_BALANCE)
+        then
             return fail("Item unavailable")
         end -- no platform-money grants
         if balance(data, item.currency_id) < item.price then
