@@ -23,14 +23,17 @@ local function makeMeter(parent, resources, x, color)
     local maximum = 1
     local lastValue
     return function(value)
-        if lastValue==value then return end
-        lastValue=value
+        if lastValue == value then
+            return
+        end
+        lastValue = value
         maximum = math.max(maximum, value)
         label.Text = tostring(value) .. " BP"
         local ratio = math.clamp(value / maximum, 0, 1)
-        local cropped=fillCell and resources:clipCell(fillCell,0,0,math.floor(fillCell.w*ratio),fillCell.h)
+        local cropped = fillCell
+            and resources:clipCell(fillCell, 0, 0, math.floor(fillCell.w * ratio), fillCell.h)
         if fill:setCell(cropped) then
-            fill:pose(x+5,26,1,1,0,1,242)
+            fill:pose(x + 5, 26, 1, 1, 0, 1, 242)
         end
     end
 end
