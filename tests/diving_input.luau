@@ -32,17 +32,14 @@ mineDive:touchUp(320, 350)
 assert(mineDive.confirmed)
 print("Mine collision and finish transition passed")
 
-local spawns = setmetatable(
-    {
-        duration = 20,
-        rng = {
-            NextInteger = function(_, lo, hi)
-                return lo
-            end,
-        },
+local spawns = setmetatable({
+    duration = 20,
+    rng = {
+        NextInteger = function(_, lo, hi)
+            return lo
+        end,
     },
-    DivingGame
-)
+}, DivingGame)
 spawns:Reset()
 spawns.shape = 2
 spawns:NextShape()

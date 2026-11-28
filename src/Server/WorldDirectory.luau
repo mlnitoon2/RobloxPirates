@@ -367,18 +367,15 @@ local function botFleet(zone, tier, rng)
         end
         if #raft.components == 0 then
             nextId += 1
-            table.insert(
-                raft.components,
-                {
-                    user_raft_component_id = nextId,
-                    component_id = 6,
-                    pos_x = 2,
-                    pos_y = 2,
-                    current_bp = definitions[6].bp,
-                    state = 0,
-                    flipped = 0,
-                }
-            )
+            table.insert(raft.components, {
+                user_raft_component_id = nextId,
+                component_id = 6,
+                pos_x = 2,
+                pos_y = 2,
+                current_bp = definitions[6].bp,
+                state = 0,
+                flipped = 0,
+            })
         end
         table.insert(fleet, raft)
     end
@@ -456,7 +453,7 @@ local function zoneBots(zone)
             fleet_battle = i % 2 == 0,
             bot_tier = tier,
             available = true,
-            rafts = botFleet(zone, i % 2 == 0 and math.max(3,tier) or tier, rng),
+            rafts = botFleet(zone, i % 2 == 0 and math.max(3, tier) or tier, rng),
         }
         row.battle_points = bp(row)
         table.insert(result, row)
@@ -519,7 +516,9 @@ function World.list(player, zone)
     local own = localRows[player.UserId]
     local whole = own and own.fleet_battle == true or false
     for _, row in rows do
-        if (row.fleet_battle == true) == whole then table.insert(result, public(row)) end
+        if (row.fleet_battle == true) == whole then
+            table.insert(result, public(row))
+        end
     end
     table.sort(result, function(a, b)
         return a.user_id < b.user_id

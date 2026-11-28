@@ -314,8 +314,10 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
         clearMap()
         local world = profile.data.world
         if modeButton then
-            modeButton.Text = world.fleet_battle and "WHOLE FLEET  |  HIGH RISK" or "SINGLE RAFT  |  NORMAL"
-            modeButton.BackgroundColor3 = world.fleet_battle and Color3.fromRGB(155,49,32) or Color3.fromRGB(44,91,67)
+            modeButton.Text = world.fleet_battle and "WHOLE FLEET  |  HIGH RISK"
+                or "SINGLE RAFT  |  NORMAL"
+            modeButton.BackgroundColor3 = world.fleet_battle and Color3.fromRGB(155, 49, 32)
+                or Color3.fromRGB(44, 91, 67)
         end
         local zone = catalogue.zones[world.zone]
         local key = zone and zone.mapfile:match("([^/]+)%.tmx$")
@@ -617,12 +619,21 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
     end, debug.traceback)
     if success then
         context = mounted
-        modeButton = Widgets.button(root,"BattleMode","",204,10,232,32,function()
-            request("set_fleet_battle",{enabled=profile.data.world.fleet_battle ~= true})
+        modeButton = Widgets.button(root, "BattleMode", "", 204, 10, 232, 32, function()
+            request("set_fleet_battle", { enabled = profile.data.world.fleet_battle ~= true })
         end)
         modeButton.ZIndex = 355
         modeButton.TextSize = 12
-        local hint = Widgets.text(root,"BattleModeHint","Only matching pirates appear on sonar",174,43,292,19,355)
+        local hint = Widgets.text(
+            root,
+            "BattleModeHint",
+            "Only matching pirates appear on sonar",
+            174,
+            43,
+            292,
+            19,
+            355
+        )
         hint.TextSize = 11
         hint.TextStrokeTransparency = 0.2
         sonarCount = Instance.new("TextLabel")

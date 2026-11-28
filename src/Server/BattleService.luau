@@ -84,7 +84,12 @@ local function startBattle(player, opponentUserId, debugBattle)
         if not opponentProfile then
             local row = World.lookup(player, ownProfile.world.zone, opponentUserId)
             if row and row.rafts then
-                opponentProfile = { display_name = row.display_name, rafts = row.rafts, world = {fleet_battle = row.fleet_battle == true}, bot_tier = row.bot_tier }
+                opponentProfile = {
+                    display_name = row.display_name,
+                    rafts = row.rafts,
+                    world = { fleet_battle = row.fleet_battle == true },
+                    bot_tier = row.bot_tier,
+                }
             end
         end
     else
@@ -119,7 +124,12 @@ local function startBattle(player, opponentUserId, debugBattle)
             then
                 return { success = false, message = "Sail to that pirate first" }
             end
-            opponentProfile = { display_name = row.display_name, rafts = row.rafts, world = {fleet_battle = row.fleet_battle == true}, bot_tier = row.bot_tier }
+            opponentProfile = {
+                display_name = row.display_name,
+                rafts = row.rafts,
+                world = { fleet_battle = row.fleet_battle == true },
+                bot_tier = row.bot_tier,
+            }
         end
     end
     if not opponentProfile then
