@@ -8,7 +8,11 @@ local RaftRenderer = {}
 RaftRenderer.__index = RaftRenderer
 
 local RAFT_CELLS = {}
-for y=0,5 do for x=0,5 do table.insert(RAFT_CELLS,Vector2.new(x,y)) end end
+for y = 0, 5 do
+    for x = 0, 5 do
+        table.insert(RAFT_CELLS, Vector2.new(x, y))
+    end
+end
 
 function RaftRenderer.new(parent, resources, zOffset)
     return setmetatable({

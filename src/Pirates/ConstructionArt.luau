@@ -54,8 +54,15 @@ end
 local function makeCluster(self, id, group, cells, anchor, ocean, scale, z, status)
     local rng = Random.new()
     local points = Geometry.balloonAnchors(cells, MAX_BALLOONS)
-    local cluster =
-        { items = {}, anchor = anchor, ocean = ocean, scale = scale, z = z, status = status, elapsed = 0 }
+    local cluster = {
+        items = {},
+        anchor = anchor,
+        ocean = ocean,
+        scale = scale,
+        z = z,
+        status = status,
+        elapsed = 0,
+    }
     self.active[id] = cluster
     for i, point in points do
         local color = colors[rng:NextInteger(1, #colors)]
@@ -92,55 +99,53 @@ local function makeCluster(self, id, group, cells, anchor, ocean, scale, z, stat
             a:play(false)
         end
     end
-    cluster.tick = Hydra.FrameScheduler.connect(
-        function(dt)
-            if self.active[id] ~= cluster then
-                return
+    cluster.tick = Hydra.FrameScheduler.connect(function(dt)
+        if self.active[id] ~= cluster then
+            return
+        end
+        if cluster.status ~= "complete" then
+            return
+        end
+        cluster.elapsed += dt
+        local alive = false
+        for _, item in cluster.items do
+            if item.phase == "done" then
+                continue
             end
-            if cluster.status ~= "complete" then
-                return
-            end
-            cluster.elapsed += dt
-            local alive = false
-            for _, item in cluster.items do
-                if item.phase == "done" then
-                    continue
+            alive = true
+            local t = cluster.elapsed - RISE_DELAY - item.delay
+            if t >= 0 and item.phase ~= "pop" then
+                if item.phase ~= "float" then
+                    item.phase = "float"
+                    item.anim.finished = nil
+                    item.anim:setAnimation(item.color .. "_float")
+                    item.anim:play(true)
                 end
-                alive = true
-                local t = cluster.elapsed - RISE_DELAY - item.delay
-                if t >= 0 and item.phase ~= "pop" then
-                    if item.phase ~= "float" then
-                        item.phase = "float"
-                        item.anim.finished = nil
-                        item.anim:setAnimation(item.color .. "_float")
-                        item.anim:play(true)
+                item.rise = math.min(t, item.duration) * RISE_SPEED
+                if t >= item.duration then
+                    item.phase = "pop"
+                    item.anim:setAnimation(item.color .. "_pop")
+                    item.anim.finished = function()
+                        item.phase = "done"
+                        item.anim:destroy()
                     end
-                    item.rise = math.min(t, item.duration) * RISE_SPEED
-                    if t >= item.duration then
-                        item.phase = "pop"
-                        item.anim:setAnimation(item.color .. "_pop")
-                        item.anim.finished = function()
-                            item.phase = "done"
-                            item.anim:destroy()
-                        end
-                        item.anim:play(false)
-                        -- Limit the cluster to one full pop sample rather than
-                        -- stacking dozens of identical high-gain sounds.
-                        if not cluster.popped then
-                            cluster.popped = true
-                            sound(self.resources)
-                        end
+                    item.anim:play(false)
+                    -- Limit the cluster to one full pop sample rather than
+                    -- stacking dozens of identical high-gain sounds.
+                    if not cluster.popped then
+                        cluster.popped = true
+                        sound(self.resources)
                     end
                 end
-                if item.phase ~= "done" then
-                    pose(cluster, item)
-                end
             end
-            if not alive then
-                remove(self, id)
+            if item.phase ~= "done" then
+                pose(cluster, item)
             end
         end
-    )
+        if not alive then
+            remove(self, id)
+        end
+    end)
     return cluster
 end
 
@@ -161,17 +166,8 @@ function ConstructionArt:draw(id, state, finish, anchor, ocean, cells, scale, z)
             remove(self, id)
             cluster = makeCluster(self, id, group, cells, anchor, ocean, scale, z, status)
         elseif status == "complete" and (previous == "building" or previous == "ready") then
-            cluster = cluster or makeCluster(
-                self,
-                id,
-                group,
-                cells,
-                anchor,
-                ocean,
-                scale,
-                z,
-                status
-            )
+            cluster = cluster
+                or makeCluster(self, id, group, cells, anchor, ocean, scale, z, status)
             cluster.status = "complete"
             cluster.elapsed = 0
         else
