@@ -71,7 +71,7 @@ def main():
         p.parent.mkdir(parents=True,exist_ok=True)
         p.write_bytes(data)
     print(f"Updated {len(payload)} files to {revision[:12]}; backups: {backup.name}")
-    print("AssetIds, all converted media, title patch and PlayerState preserved.")
+    print("AssetIds, all converted media and PlayerState configuration preserved.")
 
 if __name__=="__main__":
     main()

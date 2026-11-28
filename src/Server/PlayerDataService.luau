@@ -79,8 +79,15 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
 
         -- Stage dependent changes before publishing a consistent profile update.
         local updatedProfile = PlayerState.Clone(profile, true)
-        local accepted, result =
-            Rules.apply(updatedProfile, catalogue, command, parameters, os.time())
+        local accepted,result
+        if command=="admin_reset_fleet" then
+            local starter=require(ReplicatedStorage.Pirates.DefaultData).Pirates
+            updatedProfile.rafts=PlayerState.Clone(starter.rafts,true)
+            updatedProfile.active_dives={}
+            accepted,result=true,{}
+        else
+            accepted,result=Rules.apply(updatedProfile,catalogue,command,parameters,os.time())
+        end
 
         if not accepted then
             return { success = false, message = result }

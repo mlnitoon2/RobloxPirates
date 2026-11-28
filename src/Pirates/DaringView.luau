@@ -30,7 +30,7 @@ function DaringView.open(parent, resources, _kind, profile, catalogue, onClose)
         label.root.Name = name
         label.root.Position = UDim2.fromOffset(x, y)
         label.root.Size = UDim2.fromOffset(w, h)
-        label:draw(content, w, h, 0.9, true, true, "CENTER", Color3.new(1, 1, 1), 310, 1, true)
+        label:draw(content, w, h, 0.9, true, true, "CENTER", Color3.new(1, 1, 1), 335,1, true)
     end
     local data = profile.data
     local key = data.world.safe and "DARING_METER_DESC_INSAFEWATER" or "DARING_METER_DESC"

@@ -420,6 +420,7 @@ function ClientController.start(ownerScript: LocalScript)
     local function showTitle()
         clear()
         oceanBackground()
+        canvas:setModalDim(true)
         local titleScene = scene
         local previewBoard = Widgets.frame(scene, "TitleFleet", 0, 0, 640, 400, nil, 2)
         task.spawn(function()

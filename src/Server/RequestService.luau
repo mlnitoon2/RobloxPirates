@@ -18,6 +18,7 @@ local commandParameters = {
     admin_blueprints = { unlock = "boolean" },
     admin_finish = {},
     admin_repair = {},
+    admin_reset_fleet = {},
     gs_build_add = {
         parent_id = "number",
         object_id = "number",
