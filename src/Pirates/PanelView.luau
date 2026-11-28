@@ -12,12 +12,45 @@ function PanelView.open(parent, resources, kind, profile, catalogue, onClose, on
     heading.TextSize = 20
     local closed = false
     local sonarResults = {}
+    local discoveryOpen = false
+    local discoveryRow
+    local mapAnimations = {}
+    local function clearAnimations()
+        for _, anim in mapAnimations do
+            anim:destroy()
+        end
+        table.clear(mapAnimations)
+    end
+    local function animatedMarker(parentFrame, name, x, y, maxSize)
+        local group = (resources.data.animations or {})["xml_bin/anim_map_raft.bin"]
+        local comp = group and group[name]
+        if not comp or not comp.width or not comp.height then
+            return false
+        end
+        local anim = Hydra.AEAnim.new(parentFrame, resources, comp, group)
+        anim.scale = math.min(1, maxSize / math.max(1, comp.width, comp.height))
+        anim.origin = Vector2.new(x - comp.width * anim.scale / 2, y - comp.height * anim.scale / 2)
+        anim.z = 253
+        anim:seek(0)
+        local visible = false
+        for _, sprite in anim.sprites do
+            visible = visible or sprite.gui.Visible
+        end
+        if not visible then
+            anim:destroy()
+            return false
+        end
+        anim:play(true)
+        table.insert(mapAnimations, anim)
+        return true
+    end
 
     local function close()
         if closed then
             return
         end
         closed = true
+        clearAnimations()
         frame:Destroy()
         onClose()
     end
@@ -57,7 +90,9 @@ function PanelView.open(parent, resources, kind, profile, catalogue, onClose, on
         if closed then
             return
         end
+        clearAnimations()
         body:ClearAllChildren()
+        discoveryOpen = tab == "Discovery"
         heading.Text = string.upper(tab)
         local data = profile.data
         if not data then
@@ -136,11 +171,30 @@ function PanelView.open(parent, resources, kind, profile, catalogue, onClose, on
                     close()
                 end)
             end
+        elseif tab == "Discovery" and discoveryRow then
+            heading.Text = discoveryRow.name
+            local group = (resources.data.animations or {})["xml_bin/anim_location_barnacle_bill.bin"]
+            local comp = group and (group.idle or group.Idle)
+            if comp then
+                local anim = Hydra.AEAnim.new(body, resources, comp, group)
+                anim.scale = math.min(1, 340 / math.max(1, comp.width))
+                anim.origin = Vector2.new(320 - comp.width * anim.scale / 2, 135 - comp.height * anim.scale / 2)
+                anim.z = 235
+                anim:seek(0)
+                anim:play(true)
+                table.insert(mapAnimations, anim)
+            else
+                Widgets.text(body, "DiscoveryName", discoveryRow.name, 30, 60, 580, 50, 240)
+            end
+            Widgets.button(body, "LeaveDiscovery", "Leave discovery", 220, 235, 200, 40, function()
+                show("Map")
+            end)
         elseif tab == "Map" then
             local zones = catalogue.static.zones
             local mapPane = Widgets.frame(body, "Map", 140, 0, 390, 276, nil, 215)
             local selected = data.world.zone
             local function render()
+                clearAnimations()
                 mapPane:ClearAllChildren()
                 local zone = catalogue.zones[selected]
                 if not zone then
@@ -202,30 +256,21 @@ function PanelView.open(parent, resources, kind, profile, catalogue, onClose, on
                                     * mapData.height
                                     * mapData.tileHeight
                                     * scale
-                                local icon = Widgets.text(
-                                    map,
-                                    "NearbyPirate",
-                                    pirate.safe == 1 and "○" or "◆",
-                                    markerX - 8,
-                                    markerY - 8,
-                                    16,
-                                    16,
-                                    253
-                                )
-                                icon.TextColor3 = Color3.fromRGB(255, 140, 80)
+                                if not animatedMarker(map,
+                                    pirate.safe == 1 and "map_raft_sonar_safe" or "map_raft_sonar",
+                                    markerX, markerY, 22) then
+                                    local icon = Widgets.text(map, "NearbyPirate", pirate.safe == 1 and "○" or "◆",
+                                        markerX - 8, markerY - 8, 16, 16, 253)
+                                    icon.TextColor3 = Color3.fromRGB(255, 140, 80)
+                                end
                             end
                         end
                         local w = profile.data.world
-                        Widgets.text(
-                            map,
-                            "Marker",
-                            "●",
-                            (w.x + 100) / 200 * mapData.width * mapData.tileWidth * scale - 9,
-                            (w.y + 100) / 200 * mapData.height * mapData.tileHeight * scale - 9,
-                            18,
-                            18,
-                            252
-                        )
+                        local markerX = (w.x + 100) / 200 * mapData.width * mapData.tileWidth * scale
+                        local markerY = (w.y + 100) / 200 * mapData.height * mapData.tileHeight * scale
+                        if not animatedMarker(map, w.safe and "map_raft_safe" or "map_raft", markerX, markerY, 24) then
+                            Widgets.text(map, "Marker", "●", markerX - 9, markerY - 9, 18, 18, 252)
+                        end
                     end
                 else
                     Widgets.text(mapPane, "Missing", "Map assets unavailable", 0, 80, 390, 40, 240)
@@ -256,7 +301,46 @@ function PanelView.open(parent, resources, kind, profile, catalogue, onClose, on
             Widgets.button(body, "Sonar", "Sonar", 500, 186, 130, 40, function()
                 request("ping_sonar", {}, "Map")
             end)
+            local discoveries = {}
+            for _, row in catalogue.static.discoveries do
+                if row.zoneLocation == data.world.zone then
+                    table.insert(discoveries, row)
+                end
+            end
+            if #discoveries > 0 then
+                Widgets.button(body, "Discoveries", "Discoveries", 500, 137, 130, 40, function()
+                    show("Discoveries")
+                end)
+            end
             render()
+        elseif tab == "Discoveries" then
+            local rows = {}
+            for _, row in catalogue.static.discoveries do
+                if row.zoneLocation == data.world.zone then
+                    table.insert(rows, row)
+                end
+            end
+            local scroll = list(#rows, 52)
+            for index, row in rows do
+                local visited = table.find(data.discoveries, row.id) ~= nil
+                Widgets.text(scroll, "Discovery", row.name .. (visited and " • Visited" or ""),
+                    0, (index - 1) * 52, 420, 48, 240)
+                Widgets.button(scroll, "Visit", "Visit", 440, (index - 1) * 52 + 4, 130, 40, function()
+                    if closed or profile.busy then
+                        return
+                    end
+                    local ok, message = profile:request("discovery_goto", { discoveryid = row.id })
+                    if closed then
+                        return
+                    end
+                    if ok then
+                        discoveryRow = row
+                        show("Discovery")
+                    else
+                        status.Text = message
+                    end
+                end)
+            end
         elseif tab == "Quests" then
             local q = catalogue.static.quests[data.quest_index + 1]
             if q then
@@ -277,7 +361,13 @@ function PanelView.open(parent, resources, kind, profile, catalogue, onClose, on
             show(name)
         end)
     end
-    Widgets.button(frame, "Close", "Back", 516, 350, 112, 38, close)
+    Widgets.button(frame, "Close", "Back", 516, 350, 112, 38, function()
+        if discoveryOpen then
+            show("Map")
+        else
+            close()
+        end
+    end)
     show(kind)
     return { close = close }
 end

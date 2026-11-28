@@ -144,6 +144,16 @@ local function parse(lines)
                     step = step or "1",
                     body = body,
                 })
+            elseif line == "do" then
+                local body = parseBlock()
+                assert(lines[index] == "end", "Unclosed do block")
+                index += 1
+                table.insert(nodes, { kind = "block", body = body })
+            elseif line == "repeat" then
+                local body = parseBlock()
+                local test = assert(lines[index] and lines[index]:match("^until%s+(.+)$"), "Unclosed repeat")
+                index += 1
+                table.insert(nodes, { kind = "repeat", condition = test, body = body })
             elseif
                 line:match("^for%s")
                 or line:match("^while%s")
@@ -229,15 +239,19 @@ function MenuScript.run(source, environment, globals)
     end
 
     local execute
-    local function scoped(nodes)
+    local function scoped(nodes, condition)
         local saved = {}
         table.insert(blockStack, saved)
         local result = execute(nodes)
+        local done
+        if not result and condition then
+            done = evaluate(condition)
+        end
         table.remove(blockStack)
         for name, old in saved do
             declared[name], locals[name] = old[1], old[2]
         end
-        return result
+        return result, done
     end
     execute = function(nodes)
         for _, node in nodes do
@@ -254,6 +268,24 @@ function MenuScript.run(source, environment, globals)
                         break
                     end
                 end
+            elseif node.kind == "block" then
+                local control = scoped(node.body)
+                if control then
+                    return control
+                end
+            elseif node.kind == "repeat" then
+                local iterations = 0
+                repeat
+                    iterations += 1
+                    assert(iterations <= MAX_LOOP_ITERATIONS, "Menu loop limit")
+                    local control, done = scoped(node.body, node.condition)
+                    if control == "return" then
+                        return control
+                    end
+                    if control == "break" or done then
+                        break
+                    end
+                until false
             elseif node.kind == "while" then
                 local iterations = 0
                 while evaluate(node.condition) do
