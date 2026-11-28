@@ -27,20 +27,17 @@ function Crew.populate(c, raft, zone, tier, rng, nextId, canPlace)
         for _ = 1, 28 do
             local x, y = rng:NextInteger(0, 5), rng:NextInteger(0, 5)
             if canPlace(c, raft, id, x, y, false) and nextId < 2147483647 then
-                table.insert(
-                    raft.components,
-                    {
-                        user_raft_component_id = nextId,
-                        component_id = id,
-                        pos_x = x,
-                        pos_y = y,
-                        current_bp = c.objects[id].battle_points,
-                        state = 0,
-                        flipped = 0,
-                        finish_at = 0,
-                        time_remaining_secs = 0,
-                    }
-                )
+                table.insert(raft.components, {
+                    user_raft_component_id = nextId,
+                    component_id = id,
+                    pos_x = x,
+                    pos_y = y,
+                    current_bp = c.objects[id].battle_points,
+                    state = 0,
+                    flipped = 0,
+                    finish_at = 0,
+                    time_remaining_secs = 0,
+                })
                 nextId += 1
                 added += 1
                 break
@@ -51,20 +48,17 @@ function Crew.populate(c, raft, zone, tier, rng, nextId, canPlace)
         for y = 0, 5 do
             for x = 0, 5 do
                 if canPlace(c, raft, 6, x, y, false) and nextId < 2147483647 then
-                    table.insert(
-                        raft.components,
-                        {
-                            user_raft_component_id = nextId,
-                            component_id = 6,
-                            pos_x = x,
-                            pos_y = y,
-                            current_bp = c.objects[6].battle_points,
-                            state = 0,
-                            flipped = 0,
-                            finish_at = 0,
-                            time_remaining_secs = 0,
-                        }
-                    )
+                    table.insert(raft.components, {
+                        user_raft_component_id = nextId,
+                        component_id = 6,
+                        pos_x = x,
+                        pos_y = y,
+                        current_bp = c.objects[6].battle_points,
+                        state = 0,
+                        flipped = 0,
+                        finish_at = 0,
+                        time_remaining_secs = 0,
+                    })
                     return nextId + 1, 1
                 end
             end

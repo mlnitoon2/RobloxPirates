@@ -429,7 +429,8 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
                 local label = Instance.new("TextLabel")
                 label.Name = "SonarPirate"
                 label.BackgroundTransparency = 1
-                label.Text = (pirate.vip and "[VIP] " or "")..(pirate.boss and "BOSS: " or "")
+                label.Text = (pirate.vip and "[VIP] " or "")
+                    .. (pirate.boss and "BOSS: " or "")
                     .. pirate.display_name
                     .. "\n"
                     .. pirate.battle_points

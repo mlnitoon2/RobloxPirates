@@ -53,8 +53,8 @@ local function makeMeter(parent, resources, x, color)
     local maximum = 1
     local lastValue, lastIdentity
     return function(value, playerName, identity, vip)
-        name.Text = (vip and "[VIP] " or "")..(playerName or "")
-        name.TextColor3=vip and Color3.fromRGB(255,220,55) or Color3.new(1,1,1)
+        name.Text = (vip and "[VIP] " or "") .. (playerName or "")
+        name.TextColor3 = vip and Color3.fromRGB(255, 220, 55) or Color3.new(1, 1, 1)
         if identity ~= lastIdentity then
             lastIdentity = identity
             maximum = math.max(1, value)

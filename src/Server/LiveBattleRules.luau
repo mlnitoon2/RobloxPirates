@@ -5,7 +5,11 @@ local Combat = if script then require(script.Parent.BattleCombat) else require("
 -- match even when both persistent profiles use the same local object IDs.
 
 local function copyFleet(profile, nextId)
-    local fleet = { display_name = profile.display_name, vip=profile.perks and profile.perks.vip==true or false, rafts = {} }
+    local fleet = {
+        display_name = profile.display_name,
+        vip = profile.perks and profile.perks.vip == true or false,
+        rafts = {},
+    }
     local originalIds = {}
 
     for _, raft in profile.rafts do

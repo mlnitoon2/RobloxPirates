@@ -519,7 +519,10 @@ local function process(player, command, parameters)
                     if loserProfile then
                         materials[match.winner], materials[loser] =
                             PlunderRules.plan(winnerProfile, loserProfile)
-                        rewards[match.winner] = math.floor(WIN_REWARD*(winnerProfile.perks and winnerProfile.perks.vip and 1.25 or 1))
+                        rewards[match.winner] = math.floor(
+                            WIN_REWARD
+                                * (winnerProfile.perks and winnerProfile.perks.vip and 1.25 or 1)
+                        )
                     end
                 end
             end

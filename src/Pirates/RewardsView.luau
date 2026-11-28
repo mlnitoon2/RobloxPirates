@@ -6,10 +6,23 @@ function RewardsView.open(parent, resources, catalogue, grants, onClose, heading
     local root = Widgets.frame(parent, "DiveRewards", 0, 0, 640, 400, Color3.new(0, 0, 0), 550)
     root.BackgroundTransparency = 0.45
     root.Active = true
-    local count=0
-    for _,amount in grants do if amount>0 then count+=1 end end
-    local height=math.max(216,100+math.ceil(count/4)*56)
-    local panel = Widgets.frame(root, "Panel", 105, (400-height)/2, 430, height, Color3.fromRGB(10, 30, 36), 551)
+    local count = 0
+    for _, amount in grants do
+        if amount > 0 then
+            count += 1
+        end
+    end
+    local height = math.max(216, 100 + math.ceil(count / 4) * 56)
+    local panel = Widgets.frame(
+        root,
+        "Panel",
+        105,
+        (400 - height) / 2,
+        430,
+        height,
+        Color3.fromRGB(10, 30, 36),
+        551
+    )
     local cell = resources:raw("gfx/menu/popup_bg.png")
     if cell and resources:image(cell.image) ~= "" then
         Hydra.NineSlice.new(
@@ -22,7 +35,8 @@ function RewardsView.open(parent, resources, catalogue, grants, onClose, heading
             552
         )
     end
-    local title = Widgets.text(panel, "Heading", heading or "Salvage collected!", 0, 10, 430, 30, 555)
+    local title =
+        Widgets.text(panel, "Heading", heading or "Salvage collected!", 0, 10, 430, 30, 555)
     title.TextSize = 23
     local ids = {}
     for id, amount in grants do
@@ -69,7 +83,7 @@ function RewardsView.open(parent, resources, catalogue, grants, onClose, heading
         root:Destroy()
         onClose()
     end
-    local ok = Widgets.button(panel, "OK", "OK", 145, height-45, 140, 40, close)
+    local ok = Widgets.button(panel, "OK", "OK", 145, height - 45, 140, 40, close)
     ok.ZIndex = 558
     return { close = close }
 end
