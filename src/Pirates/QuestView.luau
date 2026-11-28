@@ -130,15 +130,17 @@ function QuestView.open(parent, resources, _kind, profile, catalogue, onClose)
             if cell then
                 local w, h = cell.ow or cell.w, cell.oh or cell.h
                 -- Native quest art sits beside the dialog rather than covering the text.
-                local scale = math.min(1, 92/math.max(w,h))
-                w,h = w*scale,h*scale
+                local scale = math.min(1, 92 / math.max(w, h))
+                w, h = w * scale, h * scale
                 Menu.setSize(node, w, h)
-                sprite.props = { sheetName = row[2], spriteName = row[3], width = w, height = h, visible = 1 }
+                sprite.props =
+                    { sheetName = row[2], spriteName = row[3], width = w, height = h, visible = 1 }
                 if row[1] == "ImageRight" then
-                    local orientation = Menu.tag(node,"orientation")
+                    local orientation = Menu.tag(node, "orientation")
                     orientation.attrs.hAnchor = "HCENTER"
-                    orientation.attrs.xOffset = tostring(math.min(24, (640-640*.7)/2-w/2-4))
-                    orientation.attrs.yOffset = tostring(-h*.35)
+                    orientation.attrs.xOffset =
+                        tostring(math.min(24, (640 - 640 * 0.7) / 2 - w / 2 - 4))
+                    orientation.attrs.yOffset = tostring(-h * 0.35)
                 end
             else
                 Menu.setSize(node, 0, 0)
@@ -168,18 +170,11 @@ function QuestView.open(parent, resources, _kind, profile, catalogue, onClose)
             { tag = "touchComponent", attrs = { name = "Touch" }, children = {} }
         )
         table.insert(popup.children, wrap)
-        return Hydra.MenuRedux.mount(
-            root,
-            resources,
-            definition,
-            {
-                zOffset = 200,
-                ["QuestDialogRoot/bg"] = read,
-                ["QuestDialogRoot/PopupDialog/Continue"] = read,
-            },
-            640,
-            400
-        )
+        return Hydra.MenuRedux.mount(root, resources, definition, {
+            zOffset = 200,
+            ["QuestDialogRoot/bg"] = read,
+            ["QuestDialogRoot/PopupDialog/Continue"] = read,
+        }, 640, 400)
     end, debug.traceback)
     if ok then
         context = result

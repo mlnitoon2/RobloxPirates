@@ -141,8 +141,8 @@ function DivingGame:tick(dt)
         item.y -= self.speed * dt
         if math.abs(item.x - self.x) < 18 and math.abs(item.y - self.y) < 21 then
             if item.kind == "Mine" then
-                self.mineHit = {x=item.x,y=item.y}
-                table.remove(self.items,i)
+                self.mineHit = { x = item.x, y = item.y }
+                table.remove(self.items, i)
                 self:SaveYourself()
                 return
             end

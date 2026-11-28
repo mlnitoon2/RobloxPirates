@@ -144,7 +144,11 @@ function DiveView.open(root, canvas, resources, onClose)
                     pointer = input
                     sim:touchDown(x, y)
                 end
-            elseif not processed and sim.finished and (input.KeyCode == Enum.KeyCode.Return or input.KeyCode == Enum.KeyCode.Space) then
+            elseif
+                not processed
+                and sim.finished
+                and (input.KeyCode == Enum.KeyCode.Return or input.KeyCode == Enum.KeyCode.Space)
+            then
                 sim:ConfirmDiveFinish()
                 task.defer(close)
             elseif not processed and not sim.finished then
@@ -208,20 +212,24 @@ function DiveView.open(root, canvas, resources, onClose)
     table.insert(
         connections,
         RunService.RenderStepped:Connect(function(dt)
-            if closed then return end
+            if closed then
+                return
+            end
             sim:tick(dt)
             if sim.mineHit and not explosion then
                 explosion = art("diving_explosion001", panel)
                 sound:play("audio/sfx/explosion_underwater.wav")
             end
             if explosion then
-                explosionTime += math.min(dt,0.1)
-                local index = math.floor(explosionTime*14)+1
+                explosionTime += math.min(dt, 0.1)
+                local index = math.floor(explosionTime * 14) + 1
                 if index <= 7 then
-                    explosion:setCell(resources:cell(sheet,string.format("diving_explosion%03d",index)))
-                    centered(explosion,sim.mineHit.x-219,sim.mineHit.y-29,229)
+                    explosion:setCell(
+                        resources:cell(sheet, string.format("diving_explosion%03d", index))
+                    )
+                    centered(explosion, sim.mineHit.x - 219, sim.mineHit.y - 29, 229)
                 else
-                    explosion.gui.Visible=false
+                    explosion.gui.Visible = false
                 end
             end
             for _, entry in ipairs(scrolls) do

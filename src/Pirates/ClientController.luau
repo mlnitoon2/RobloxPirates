@@ -120,7 +120,9 @@ function ClientController.start(ownerScript: LocalScript)
         scene = Widgets.frame(root, "Scene", 0, 0, 640, 400, nil, 1)
         canvas.backdrop.BackgroundColor3 = Color3.fromRGB(8, 32, 53)
         local oldGradient = canvas.backdrop:FindFirstChildOfClass("UIGradient")
-        if oldGradient then oldGradient:Destroy() end
+        if oldGradient then
+            oldGradient:Destroy()
+        end
         board = nil
         dragGesture = nil
     end
@@ -171,8 +173,10 @@ function ClientController.start(ownerScript: LocalScript)
         scene.BackgroundColor3 = Color3.new(1, 1, 1)
         gradient.Parent = scene
         local oldGradient = canvas.backdrop:FindFirstChildOfClass("UIGradient")
-        if oldGradient then oldGradient:Destroy() end
-        canvas.backdrop.BackgroundColor3 = Color3.new(1,1,1)
+        if oldGradient then
+            oldGradient:Destroy()
+        end
+        canvas.backdrop.BackgroundColor3 = Color3.new(1, 1, 1)
         gradient:Clone().Parent = canvas.backdrop
         board = Widgets.frame(scene, "Ocean", 0, 0, 640, 400, nil, 2)
         fleet = FleetView.new(board, resources, catalogue)
@@ -197,7 +201,8 @@ function ClientController.start(ownerScript: LocalScript)
                 or kind == "Settings" and SettingsView
                 or (kind == "Shop" or kind == "Blueprints" or kind == "Inventory") and StoreView
                 or PanelView
-            local restore = hideScene(view == StoreView or view == QuestView or view == SettingsView)
+            local restore =
+                hideScene(view == StoreView or view == QuestView or view == SettingsView)
             overlay = view.open(scene, resources, kind, playerProfile, catalogue, function()
                 overlay = nil
                 restore()

@@ -219,16 +219,20 @@ function Hud.mount(parent, resources, actions)
                     sx * sprite("width"):GetFloat() / 2 - (sy < 0 and 3 or 0)
                 )
                 object("yOffset"):SetFloat(
-                    sy * sprite("height"):GetFloat() / 2 - (sy < 0 and 3 or 0) + (sy > 0 and 44 or 0)
+                    sy * sprite("height"):GetFloat() / 2
+                        - (sy < 0 and 3 or 0)
+                        + (sy > 0 and 44 or 0)
                 )
             elseif object and sprite then
                 object("xOffset"):SetFloat(-3)
                 object("yOffset"):SetFloat(-3)
             end
         end
-        for _, name in {"SafeFlag","DaringMeter","EventNotification"} do
-            local obj = context:GetElement("topElement/NormalHud/"..name)
-            if obj then obj("yOffset"):SetFloat(44) end
+        for _, name in { "SafeFlag", "DaringMeter", "EventNotification" } do
+            local obj = context:GetElement("topElement/NormalHud/" .. name)
+            if obj then
+                obj("yOffset"):SetFloat(44)
+            end
         end
         context:solve()
         local normal = context:GetElement("topElement/NormalHud")
@@ -240,7 +244,18 @@ function Hud.mount(parent, resources, actions)
     -- The options assets referenced by options.xml are absent from the APK.
     -- Use an available original sound icon to open the adapted settings panel.
     if actions.Settings then
-        Hud.button(root,resources,"Settings","rp_sound_on","Settings",582,47,52,48,actions.Settings)
+        Hud.button(
+            root,
+            resources,
+            "Settings",
+            "rp_sound_on",
+            "Settings",
+            582,
+            47,
+            52,
+            48,
+            actions.Settings
+        )
     end
     local function update(profile, quest)
         if not profile then
@@ -265,17 +280,19 @@ function Hud.mount(parent, resources, actions)
         local meter = context:GetElement("topElement/NormalHud/DaringMeter")
         if meter then
             local ready = (profile.daring_finish or 0) <= os.time()
-            for _, name in {"DaringExplosion","OpenChestGlow","UsingLiquidCourage","Lock"} do
-                setVisible(context,"DaringMeter",name,false)
+            for _, name in { "DaringExplosion", "OpenChestGlow", "UsingLiquidCourage", "Lock" } do
+                setVisible(context, "DaringMeter", name, false)
             end
-            setVisible(context,"DaringMeter","OpenChest",ready)
-            setVisible(context,"DaringMeter","ClosedChest",not ready)
-            local fill=component(context,"DaringMeter","Fill")
+            setVisible(context, "DaringMeter", "OpenChest", ready)
+            setVisible(context, "DaringMeter", "ClosedChest", not ready)
+            local fill = component(context, "DaringMeter", "Fill")
             if fill then
-                local remaining=math.max(0,(profile.daring_finish or 0)-os.time())
-                fill("maskWidth"):SetFloat(100*(ready and 1 or math.clamp(1-remaining/60,0,1)))
+                local remaining = math.max(0, (profile.daring_finish or 0) - os.time())
+                fill("maskWidth"):SetFloat(
+                    100 * (ready and 1 or math.clamp(1 - remaining / 60, 0, 1))
+                )
             end
-            local level=component(context,"DaringMeter","TextDisplayLevel")
+            local level = component(context, "DaringMeter", "TextDisplayLevel")
             if level then
                 level("text"):SetString(tostring(profile.daring_level or 0))
                 level("width"):SetInt(72)
