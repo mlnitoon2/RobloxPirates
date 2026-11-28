@@ -78,7 +78,7 @@ function BattleMenus:setPlacementState(state)
         [2] = "Choose defending raft",
         [3] = "Invalid attack position",
     }
-    self.bus:Send({name="rp::MsgBattlePlacementState",state_=state})
+    self.bus:Send({ name = "rp::MsgBattlePlacementState", state_ = state })
     text("text"):SetString(labels[state] or labels[0])
 end
 

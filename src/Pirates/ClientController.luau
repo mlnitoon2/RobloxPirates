@@ -378,23 +378,48 @@ function ClientController.start(ownerScript: LocalScript)
         end
         local r, p, id = fleet:hit(ocean:ScreenToWorld(d.start))
         if buildMode == "Select" and r then
-            local restore=hideScene(true)
-            overlay=ObjectSelectionView.open(scene,resources,r,id,function(command,raftId,componentId,component)
-                if command=="move" then
-                    selectedComponent={parent=raftId,id=componentId}
-                    buildMode="Move"
-                    modeButton.Text=buildMode
-                    statusLabel.Text="Select destination"
-                elseif command=="flip" then
-                    request("gs_build_update",{parent_id=raftId,new_parent_id=raftId,object_id=componentId,pos_x=component.position.X,pos_y=component.position.Y,flipped=component.flipped~=1})
-                else
-                    request(command,{parent_id=componentId~=0 and raftId or 0,object_id=componentId~=0 and componentId or raftId})
+            local restore = hideScene(true)
+            overlay = ObjectSelectionView.open(
+                scene,
+                resources,
+                r,
+                id,
+                function(command, raftId, componentId, component)
+                    if command == "move" then
+                        selectedComponent = { parent = raftId, id = componentId }
+                        buildMode = "Move"
+                        modeButton.Text = buildMode
+                        statusLabel.Text = "Select destination"
+                    elseif command == "flip" then
+                        request(
+                            "gs_build_update",
+                            {
+                                parent_id = raftId,
+                                new_parent_id = raftId,
+                                object_id = componentId,
+                                pos_x = component.position.X,
+                                pos_y = component.position.Y,
+                                flipped = component.flipped ~= 1,
+                            }
+                        )
+                    else
+                        request(
+                            command,
+                            {
+                                parent_id = componentId ~= 0 and raftId or 0,
+                                object_id = componentId ~= 0 and componentId or raftId,
+                            }
+                        )
+                    end
+                end,
+                function()
+                    overlay = nil
+                    restore()
                 end
-            end,function()
-                overlay=nil
+            )
+            if not overlay then
                 restore()
-            end)
-            if not overlay then restore() end
+            end
         elseif buildMode == "Build" and selectedDefinition then
             local valid = placementPreview:show(
                 fleet,
