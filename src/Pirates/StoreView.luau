@@ -355,7 +355,12 @@ local function makeEntries(catalogue, profile, tabName)
     elseif tabName == "Settings" then
         entries = {
             { name = "Help", setting = "help", sheet = "rp_menu.xml", sprite = "rp_help" },
-            { name = "Codes", setting = "codes", sheet = "rp_menu.xml", sprite = "shop_tab_inventory" },
+            {
+                name = "Codes",
+                setting = "codes",
+                sheet = "rp_menu.xml",
+                sprite = "shop_tab_inventory",
+            },
             {
                 name = "Sound",
                 setting = "sound",
@@ -372,18 +377,15 @@ local function makeEntries(catalogue, profile, tabName)
         }
     elseif tabName == "Gamepasses" then
         for _, pass in Passes do
-            table.insert(
-                entries,
-                {
-                    name = pass.Name,
-                    pass = pass,
-                    sheet = "rp_menu.xml",
-                    sprite = "shop_tab_misc",
-                    owned = (data.perks or {})[pass.Key] == true
-                        or Players.LocalPlayer:GetAttribute("PiratesPass_" .. pass.Key) == true,
-                    locked = pass.GamePassID == 0,
-                }
-            )
+            table.insert(entries, {
+                name = pass.Name,
+                pass = pass,
+                sheet = "rp_menu.xml",
+                sprite = "shop_tab_misc",
+                owned = (data.perks or {})[pass.Key] == true
+                    or Players.LocalPlayer:GetAttribute("PiratesPass_" .. pass.Key) == true,
+                locked = pass.GamePassID == 0,
+            })
         end
     elseif tabName == "Inventory" then
         for _, material in catalogue.static.materials do

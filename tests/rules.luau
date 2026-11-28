@@ -415,9 +415,9 @@ for _, boss in Bosses do
 end
 print("All ten zone boss layouts validated for collisions and functional fighters")
 
-local codeData={materials={}}
-local codeOK,codeReward=Rules.apply(codeData,c,"redeem_code",{code=" welcome "},100)
-assert(codeOK and codeReward.materials["2"]==100 and codeData.materials["2"]==100)
-assert(not Rules.apply(codeData,c,"redeem_code",{code="WELCOME"},100))
-assert(not Rules.apply(codeData,c,"redeem_code",{code="nope"},100))
+local codeData = { materials = {} }
+local codeOK, codeReward = Rules.apply(codeData, c, "redeem_code", { code = " welcome " }, 100)
+assert(codeOK and codeReward.materials["2"] == 100 and codeData.materials["2"] == 100)
+assert(not Rules.apply(codeData, c, "redeem_code", { code = "WELCOME" }, 100))
+assert(not Rules.apply(codeData, c, "redeem_code", { code = "nope" }, 100))
 print("Code grants and duplicate protection passed")

@@ -92,18 +92,16 @@ function BattleRules.startPackets(battle)
         packet("gs_start_battle", {
             attacker = battle.attacker,
             whole_fleet = battle.whole == true,
-            boss = battle.boss == true, snapshot=battle.snapshot==true,
+            boss = battle.boss == true,
+            snapshot = battle.snapshot == true,
         }),
-        packet(
-            "gs_opponent",
-            {
-                player_object = {
-                    display_name = battle.opponentName,
-                    vip = battle.opponentVIP,
-                    rafts = battle.opponentRafts,
-                },
-            }
-        ),
+        packet("gs_opponent", {
+            player_object = {
+                display_name = battle.opponentName,
+                vip = battle.opponentVIP,
+                rafts = battle.opponentRafts,
+            },
+        }),
     }
 end
 

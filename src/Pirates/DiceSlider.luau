@@ -63,7 +63,7 @@ function DiceSlider.mount(parent, resources, count, maximum, onChanged, zOffset)
     input.Name = "SliderTouch"
     input.Text = ""
     input.BackgroundTransparency = 1
-    input.Size = UDim2.new(1,0,1,UserInputService.TouchEnabled and 9 or 0)
+    input.Size = UDim2.new(1, 0, 1, UserInputService.TouchEnabled and 9 or 0)
     input.ZIndex = (254 + zOffset)
     input.Parent = root
 

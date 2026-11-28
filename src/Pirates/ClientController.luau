@@ -738,7 +738,10 @@ function ClientController.start(ownerScript: LocalScript)
             )
         then
             local p = canvas:point(input.Position)
-            if (p - dragGesture.start).Magnitude > (dragGesture.input.UserInputType==Enum.UserInputType.Touch and 9 or 5) then
+            if
+                (p - dragGesture.start).Magnitude
+                > (dragGesture.input.UserInputType == Enum.UserInputType.Touch and 9 or 5)
+            then
                 dragGesture.moved = true
             end
             if dragGesture.placing then

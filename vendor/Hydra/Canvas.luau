@@ -1,4 +1,4 @@
-local UserInputService=game:GetService("UserInputService")
+local UserInputService = game:GetService("UserInputService")
 local Canvas = {}
 Canvas.__index = Canvas
 
@@ -9,8 +9,8 @@ function Canvas.new(parent, width, height)
     gui.ScreenInsets = Enum.ScreenInsets.None
     gui.ClipToDeviceSafeArea = false
     if UserInputService.TouchEnabled then
-        gui.ScreenInsets=Enum.ScreenInsets.DeviceSafeInsets
-        gui.ClipToDeviceSafeArea=true
+        gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+        gui.ClipToDeviceSafeArea = true
     end
     gui.ResetOnSpawn = false
     gui.ZIndexBehavior = Enum.ZIndexBehavior.Global

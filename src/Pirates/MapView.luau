@@ -431,7 +431,8 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
                 label.BackgroundTransparency = 1
                 label.Text = (pirate.vip and "[VIP] " or "")
                     .. (pirate.boss and "BOSS: " or "")
-                    .. pirate.display_name .. (pirate.snapshot and " (Ghost)" or "")
+                    .. pirate.display_name
+                    .. (pirate.snapshot and " (Ghost)" or "")
                     .. "\n"
                     .. pirate.battle_points
                     .. " BP"

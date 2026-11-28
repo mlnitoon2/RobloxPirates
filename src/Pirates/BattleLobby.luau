@@ -48,48 +48,64 @@ function BattleLobby.open(parent, gameClient, playerProfile, onClose)
         end
         for index, opponent in opponents do
             local y = (index - 1) * 50
-            local name=Widgets.text(
+            local name = Widgets.text(
                 list,
                 "Pirate",
-                (opponent.vip and "[VIP] " or "")..opponent.displayName..(opponent.snapshot and " (Ghost)" or "") .. " • " .. opponent.battlePoints .. " BP",
+                (opponent.vip and "[VIP] " or "")
+                    .. opponent.displayName
+                    .. (opponent.snapshot and " (Ghost)" or "")
+                    .. " • "
+                    .. opponent.battlePoints
+                    .. " BP",
                 0,
                 y,
                 340,
                 44,
                 240
             )
-            if opponent.vip then name.TextColor3=Color3.fromRGB(255,220,55) end
-            Widgets.button(list, "Challenge", opponent.snapshot and "Fight Ghost" or "Challenge", 420, y + 4, 160, 44, function()
-                if closed or busy then
-                    return
-                end
-                busy = true
-                local moved, message = playerProfile:request(
-                    "gs_map_move",
-                    { map_x = opponent.mapX, map_y = opponent.mapY }
-                )
-                local accepted = false
-                if moved then
-                    if opponent.bot or opponent.snapshot then
-                        accepted, message =
-                            gameClient:startSnapshotBattle(opponent.userId, playerProfile.data)
+            if opponent.vip then
+                name.TextColor3 = Color3.fromRGB(255, 220, 55)
+            end
+            Widgets.button(
+                list,
+                "Challenge",
+                opponent.snapshot and "Fight Ghost" or "Challenge",
+                420,
+                y + 4,
+                160,
+                44,
+                function()
+                    if closed or busy then
+                        return
+                    end
+                    busy = true
+                    local moved, message = playerProfile:request(
+                        "gs_map_move",
+                        { map_x = opponent.mapX, map_y = opponent.mapY }
+                    )
+                    local accepted = false
+                    if moved then
+                        if opponent.bot or opponent.snapshot then
+                            accepted, message =
+                                gameClient:startSnapshotBattle(opponent.userId, playerProfile.data)
+                        else
+                            accepted, message = gameClient:requestLiveBattle(
+                                "invite_battle",
+                                { opponentUserId = opponent.userId }
+                            )
+                        end
+                    end
+                    busy = false
+                    if closed then
+                        return
+                    end
+                    if accepted then
+                        close()
                     else
-                        accepted, message = gameClient:requestLiveBattle(
-                            "invite_battle",
-                            { opponentUserId = opponent.userId }
-                        )
+                        status.Text = message
                     end
                 end
-                busy = false
-                if closed then
-                    return
-                end
-                if accepted then
-                    close()
-                else
-                    status.Text = message
-                end
-            end)
+            )
         end
     end
 
