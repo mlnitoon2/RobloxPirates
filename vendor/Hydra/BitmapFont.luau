@@ -12,20 +12,7 @@ function BitmapFont.new(parent, resources, font)
     )
 end
 
-function BitmapFont:draw(
-    text,
-    width,
-    height,
-    scale,
-    multiline,
-    autoScale,
-    alignment,
-    color,
-    z,
-    alpha,
-    verticalCenter
-)
-    local font = self.font
+local function layout(font, text, width, height, scale, multiline, autoScale)
     scale = math.max(0.001, scale or 1)
     local chars = {}
     for _, cp in utf8.codes(text) do
@@ -40,7 +27,7 @@ function BitmapFont:draw(
             return font.space * (cp == 9 and 4 or 1)
         end
         local g = glyph(cp)
-        return g and math.max(0, g.w + font.spacing) or font.space
+        return g and math.max(0, g.advance or (g.w + font.spacing)) or font.space
     end
     local function newLine()
         table.insert(lines, { width = 0, glyphs = {} })
@@ -115,6 +102,30 @@ function BitmapFont:draw(
             scale = math.min(scale, height / totalHeight)
         end
     end
+    return lines, maxWidth, totalHeight, scale
+end
+
+function BitmapFont.measure(font, text, width, height, scale, multiline, autoScale)
+    local _, w, h, s = layout(font, text, width, height, scale, multiline, autoScale)
+    return w * s, h * s
+end
+
+function BitmapFont:draw(
+    text,
+    width,
+    height,
+    scale,
+    multiline,
+    autoScale,
+    alignment,
+    color,
+    z,
+    alpha,
+    verticalCenter
+)
+    local font = self.font
+    local lines, maxWidth, totalHeight
+    lines, maxWidth, totalHeight, scale = layout(font, text, width, height, scale, multiline, autoScale)
     local yOffset = verticalCenter and math.max(0, (height - totalHeight * scale) / 2) or 0
     local index = 0
     local image = self.resources:image(font.image)

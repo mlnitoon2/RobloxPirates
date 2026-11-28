@@ -14,6 +14,7 @@ local Catalogue = require(Pirates.Catalogue)
 local ProfileClient = require(Pirates.ProfileClient)
 local PanelView = require(Pirates.PanelView)
 local QuestView = require(Pirates.QuestView)
+local MapView = require(Pirates.MapView)
 local Hud = require(Pirates.Hud)
 local GameClient = require(Pirates.GameClient)
 local BattleView = require(Pirates.BattleView)
@@ -145,6 +146,7 @@ function ClientController.start(ownerScript: LocalScript)
         local success, message, result = playerProfile:request(command, parameters)
         if message and message ~= "" and statusLabel then
             statusLabel.Text = message
+            if not success then warn("Raft Pirates:", message) end
         end
         return success, result
     end
@@ -179,6 +181,7 @@ function ClientController.start(ownerScript: LocalScript)
                 shownQuest = quest and quest.id
             end
             local view = kind == "Quests" and QuestView
+                or kind == "Map" and MapView
                 or (kind == "Shop" or kind == "Blueprints" or kind == "Inventory") and StoreView
                 or PanelView
             local restore = hideScene(view == StoreView or view == QuestView)
@@ -190,6 +193,10 @@ function ClientController.start(ownerScript: LocalScript)
                 buildMode = "Build"
                 modeButton.Text = buildMode
                 needsRedraw = true
+            end, function(opponent)
+                local success, message = gameClient:startSnapshotBattle(opponent.user_id, playerProfile.data)
+                if not success then warn("Raft Pirates battle:", message) end
+                return success
             end)
         end
         openPanel = panel
@@ -474,6 +481,14 @@ function ClientController.start(ownerScript: LocalScript)
             return
         end
         local r, p, id = fleet:hit(ocean:ScreenToWorld(d.start))
+        if buildMode == "Select" then
+            local screen = canvas.root.AbsolutePosition + d.start * canvas.scale.Scale
+            local visualRaft, visualId = fleet:pickComponent(screen)
+            if visualRaft then
+                r, id = visualRaft, visualId
+                p = r.components[id].position
+            end
+        end
         if buildMode == "Select" and r then
             local component = r.components[id]
             if

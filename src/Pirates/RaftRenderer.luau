@@ -193,6 +193,24 @@ function RaftRenderer:draw(raft, ocean)
     return visible, covered
 end
 
+function RaftRenderer:pickComponent(screenPoint)
+    local selected, priority
+    for id, anim in self.animations do
+        if anim:pick(screenPoint) ~= nil then
+            local z = anim.z or 0
+            if not priority or z > priority then selected, priority = id, z end
+        end
+    end
+    for key, sprite in self.sprites do
+        local id = tonumber(key:match("^part(%d+)$") or key:match("^construction(%d+)$") or key:match("^destroyed(%d+)$"))
+        if id and sprite:hitTest(screenPoint) then
+            local z = sprite.gui.ZIndex
+            if not priority or z > priority then selected, priority = id, z end
+        end
+    end
+    return selected, priority
+end
+
 function RaftRenderer:playAttack(componentId)
     for id, animation in self.animations do
         if componentId ~= nil and id ~= componentId then

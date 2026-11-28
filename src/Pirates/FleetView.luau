@@ -139,6 +139,18 @@ function FleetView:hit(world)
     return nil, Vector2.new(math.floor(x / 6), math.floor(y / 6)), 0
 end
 
+function FleetView:pickComponent(screenPoint)
+    local selectedRaft, selectedPart, priority
+    for raftId, renderer in self.renderers do
+        local partId, z = renderer:pickComponent(screenPoint)
+        local raft = self.rafts[raftId]
+        if partId and raft and raft.components[partId] and (not priority or z > priority) then
+            selectedRaft, selectedPart, priority = raft, partId, z
+        end
+    end
+    if selectedRaft then return selectedRaft, selectedPart end
+end
+
 function FleetView:diver()
     for _, r in pairs(self.rafts) do
         if r.state ~= 0 then

@@ -43,6 +43,24 @@ local function image(parent, resources, sheet, name, x, y, width, height, priori
     return true
 end
 
+local function nativeButton(parent, resources, name, spriteName, caption, x, y, w, h, callback)
+    local button = Widgets.button(parent, name, caption, x, y, w, h, callback)
+    if image(button, resources, MENU_SHEET, spriteName, 0, 0, w, h, 249) then
+        button.BackgroundTransparency = 1
+        button.TextTransparency = 1
+        if caption ~= "" then
+            local font = resources.data.fonts and resources.data.fonts.rp_font_title
+            if font and resources:image(font.image) ~= "" then
+                local text = Hydra.BitmapFont.new(button, resources, font)
+                text:draw(caption,w,h,0.68,false,true,"CENTER",Color3.new(1,1,1),250,1,true)
+            else
+                button.TextTransparency = 0
+            end
+        end
+    end
+    return button
+end
+
 local function backing(parent, resources, name, x, y, width, height, priority)
     local panel =
         Widgets.frame(parent, name, x, y, width, height, Color3.fromRGB(42, 59, 67), priority)
@@ -252,7 +270,15 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
             return
         end
 
-        Widgets.text(details, "Name", entry.name, 12, 4, 400, 26, 240)
+        local font = resources.data.fonts and resources.data.fonts.rp_font_title
+        if font and resources:image(font.image) ~= "" then
+            local name = Hydra.BitmapFont.new(details, resources, font)
+            name.root.Position = UDim2.fromOffset(12,4)
+            name.root.Size = UDim2.fromOffset(400,26)
+            name:draw(entry.name,400,26,0.85,false,true,"CENTER",Color3.new(1,1,1),240,1,true)
+        else
+            Widgets.text(details, "Name", entry.name, 12, 4, 400, 26, 240)
+        end
         image(
             details,
             resources,
@@ -366,9 +392,9 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
         end
 
         if actionLabel then
-            local button = Widgets.button(
-                details,
-                "Action",
+            local button = nativeButton(
+                details, resources,
+                "Action", "btn_long_blue",
                 actionLabel,
                 133,
                 105,
@@ -434,10 +460,11 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
                 230
             )
             local name = Widgets.text(item, "Name", entry.name, 0, 58, ITEM_WIDTH - 4, 17, 235)
+            name.Font = Enum.Font.SourceSans
             name.TextSize = 11
             name.TextTruncate = Enum.TextTruncate.AtEnd
 
-            local price = entry.owned and "Owned"
+            local price = entry.owned and ""
                 or entry.amount ~= nil and tostring(entry.amount)
                 or entry.locked and "Locked"
                 or entry.storeItem and tostring(entry.storeItem.price)
@@ -493,12 +520,12 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
         end
     end
 
-    Widgets.button(tabStrip, "Back", "Back", 544, 0, 78, 40, close)
-    Widgets.button(frame, "LeftArrow", "<", 2, 330, 25, 32, function()
+    nativeButton(tabStrip, resources, "Back", "btn_return", "", 544, 0, 78, 40, close)
+    nativeButton(frame, resources, "LeftArrow", "btn_arrow_up", "", 2, 330, 25, 32, function()
         scroll.CanvasPosition =
             Vector2.new(math.max(0, scroll.CanvasPosition.X - ITEM_WIDTH * 2), 0)
     end)
-    Widgets.button(frame, "RightArrow", ">", 613, 330, 25, 32, function()
+    nativeButton(frame, resources, "RightArrow", "btn_arrow_down", "", 613, 330, 25, 32, function()
         scroll.CanvasPosition = Vector2.new(
             math.min(
                 math.max(0, scroll.CanvasSize.X.Offset - scroll.AbsoluteWindowSize.X),
