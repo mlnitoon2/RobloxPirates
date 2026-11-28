@@ -78,6 +78,7 @@ local function public(row)
         map_x = row.map_x,
         map_y = row.map_y,
         safe = row.safe,
+        fleet_battle = row.fleet_battle == true,
         battle_points = row.battle_points,
         bot = row.bot == true,
         local_server = row.job_id == game.JobId,
@@ -94,6 +95,7 @@ function World.publish(player, profile, locked)
         map_x = profile.world.x,
         map_y = profile.world.y,
         safe = profile.world.safe and 1 or 0,
+        fleet_battle = profile.world.fleet_battle == true,
         battle_points = bp(profile),
         job_id = game.JobId,
         updated = os.time(),
@@ -451,8 +453,10 @@ local function zoneBots(zone)
             map_y = pos[2],
             safe = 0,
             bot = true,
+            fleet_battle = i % 2 == 0,
+            bot_tier = tier,
             available = true,
-            rafts = botFleet(zone, tier, rng),
+            rafts = botFleet(zone, i % 2 == 0 and math.max(3,tier) or tier, rng),
         }
         row.battle_points = bp(row)
         table.insert(result, row)
@@ -512,8 +516,10 @@ function World.list(player, zone)
         rows[bot.user_id] = bot
     end
     local result = {}
+    local own = localRows[player.UserId]
+    local whole = own and own.fleet_battle == true or false
     for _, row in rows do
-        table.insert(result, public(row))
+        if (row.fleet_battle == true) == whole then table.insert(result, public(row)) end
     end
     table.sort(result, function(a, b)
         return a.user_id < b.user_id
@@ -569,6 +575,7 @@ function World.encounter(player, profile, infos)
     for _, row in infos do
         if
             row.safe == 0
+            and (row.fleet_battle == true) == (profile.world.fleet_battle == true)
             and row.available
             and row.battle_points > 0
             and World.sameTile(

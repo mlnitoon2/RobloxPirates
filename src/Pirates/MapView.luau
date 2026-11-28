@@ -3,6 +3,7 @@ local TweenService = game:GetService("TweenService")
 
 local Hydra = require(ReplicatedStorage.Hydra)
 local Menu = require(script.Parent.OriginalMenu)
+local Widgets = require(script.Parent.Widgets)
 local MapView = {}
 local SHEET = "xml_resources/rp_menu.xml"
 local zoneIcons =
@@ -68,6 +69,7 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
     local scanGeneration = 0
     local scanExpires = 0
     local sonarCount
+    local modeButton
     local attack
     local busy, closed = false, false
     local sfx = Hydra.SoundEngine.new(resources)
@@ -156,7 +158,7 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
             if sonarCount then
                 sonarCount.Text = tostring(profile.data.materials["12"] or 0)
             end
-            if command == "zone_goto" then
+            if command == "zone_goto" or command == "set_fleet_battle" then
                 table.clear(sonar)
                 table.clear(worldShips)
                 scannedZone = nil
@@ -311,6 +313,10 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
         end
         clearMap()
         local world = profile.data.world
+        if modeButton then
+            modeButton.Text = world.fleet_battle and "WHOLE FLEET  |  HIGH RISK" or "SINGLE RAFT  |  NORMAL"
+            modeButton.BackgroundColor3 = world.fleet_battle and Color3.fromRGB(155,49,32) or Color3.fromRGB(44,91,67)
+        end
         local zone = catalogue.zones[world.zone]
         local key = zone and zone.mapfile:match("([^/]+)%.tmx$")
         local data = key and (resources.data.maps or {})[key]
@@ -611,6 +617,14 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
     end, debug.traceback)
     if success then
         context = mounted
+        modeButton = Widgets.button(root,"BattleMode","",204,10,232,32,function()
+            request("set_fleet_battle",{enabled=profile.data.world.fleet_battle ~= true})
+        end)
+        modeButton.ZIndex = 355
+        modeButton.TextSize = 12
+        local hint = Widgets.text(root,"BattleModeHint","Only matching pirates appear on sonar",174,43,292,19,355)
+        hint.TextSize = 11
+        hint.TextStrokeTransparency = 0.2
         sonarCount = Instance.new("TextLabel")
         sonarCount.Name = "SonarCharges"
         sonarCount.Size = UDim2.fromOffset(34, 18)

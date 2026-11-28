@@ -562,6 +562,8 @@ function ClientController.start(ownerScript: LocalScript)
     end
 
     showTitle = function()
+        audio:stopMP3()
+        audio:stopAll()
         clear()
         oceanBackground()
         canvas:setModalDim(true)

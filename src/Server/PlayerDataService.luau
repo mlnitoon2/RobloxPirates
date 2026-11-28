@@ -150,7 +150,7 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
         end
 
         World.publish(player, updatedProfile, battleLockedPlayers[player] == true)
-        if command == "zone_goto" then
+        if command == "zone_goto" or command == "set_fleet_battle" then
             sonarVisible[player] = nil
         end
         if

@@ -61,6 +61,7 @@ local function eligible(first, second)
         or firstProfile.world.safe
         or secondProfile.world.safe
         or firstProfile.world.zone ~= secondProfile.world.zone
+        or (firstProfile.world.fleet_battle == true) ~= (secondProfile.world.fleet_battle == true)
     then
         return false
     end
@@ -135,7 +136,7 @@ local function startMatch(invitation)
     for side, player in session.players do
         sessions[player] = session
         send(player, "gs_live_profile", { player_object = match.fleets[side] })
-        send(player, "gs_start_battle", { attacker = side == 1, live = true })
+        send(player, "gs_start_battle", { attacker = side == 1, live = true, whole_fleet = match.whole })
         send(player, "gs_opponent", { player_object = match.fleets[3 - side] })
     end
 
@@ -288,6 +289,7 @@ local function process(player, command, parameters)
                 or target.bot
                 or not target.available
                 or target.safe == 1
+                or (target.fleet_battle == true) ~= (own.world.fleet_battle == true)
                 or own.world.safe
                 or not target.job_id
                 or target.job_id == game.JobId

@@ -841,6 +841,10 @@ function Rules.apply(data, c, cmd, p, now)
         end
         advanceQuest(data, c, "ping_sonar")
         return success()
+    elseif cmd == "set_fleet_battle" then
+        if type(p.enabled) ~= "boolean" then return fail("Invalid battle mode") end
+        data.world.fleet_battle = p.enabled
+        return success()
     elseif cmd == "set_auto_safe_enabled" then
         if type(p.is_enabled) ~= "boolean" then
             return fail("Invalid option")

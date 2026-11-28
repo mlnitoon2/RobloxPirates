@@ -13,6 +13,7 @@ function Battle:reset()
     self.actionGeneration = (self.actionGeneration or 0) + 1
     self.sync = 0
     self.pending = nil
+    self.whole = false
     self.attacker = false
     self.positioned = false
     self.needReady = false
@@ -220,6 +221,7 @@ function Battle:handle(command, p)
     if command == "gs_start_battle" then
         self:reset()
         self.attacker = p.attacker == true
+        self.whole = p.whole_fleet == true
         self.phase = "Starting"
         return true
     end

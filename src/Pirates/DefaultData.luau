@@ -55,7 +55,7 @@ return {
         settings = { music = 100, sfx = 100 },
         materials = materials,
         blueprints = {},
-        world = { zone = 1, x = 0, y = 0, safe = true, actions = 100, regen_at = 0 },
+        world = { zone = 1, x = 0, y = 0, safe = true, actions = 100, regen_at = 0, fleet_battle = false },
         quest_index = 0,
         quest_unread = true,
         quest_completed = {} :: { [string]: boolean },

@@ -84,7 +84,7 @@ local function startBattle(player, opponentUserId, debugBattle)
         if not opponentProfile then
             local row = World.lookup(player, ownProfile.world.zone, opponentUserId)
             if row and row.rafts then
-                opponentProfile = { display_name = row.display_name, rafts = row.rafts }
+                opponentProfile = { display_name = row.display_name, rafts = row.rafts, world = {fleet_battle = row.fleet_battle == true}, bot_tier = row.bot_tier }
             end
         end
     else
@@ -101,6 +101,7 @@ local function startBattle(player, opponentUserId, debugBattle)
         if
             row
             and row.zone == ownProfile.world.zone
+            and (row.fleet_battle == true) == (ownProfile.world.fleet_battle == true)
             and row.safe == 0
             and row.available
             and row.rafts
@@ -118,7 +119,7 @@ local function startBattle(player, opponentUserId, debugBattle)
             then
                 return { success = false, message = "Sail to that pirate first" }
             end
-            opponentProfile = { display_name = row.display_name, rafts = row.rafts }
+            opponentProfile = { display_name = row.display_name, rafts = row.rafts, world = {fleet_battle = row.fleet_battle == true}, bot_tier = row.bot_tier }
         end
     end
     if not opponentProfile then
@@ -152,6 +153,8 @@ local function startBattle(player, opponentUserId, debugBattle)
         NativeTuning
     )
     battle.debug = debugBattle == true
+    battle.bot = opponentUserId < 0
+    battle.whole = not battle.debug and ownProfile.world.fleet_battle == true
     battle.fairFight = not battle.debug or opponentUserId < 0
     battle.id = HttpService:GenerateGUID(false)
     battle.expiresAt = os.clock() + BATTLE_TIMEOUT
