@@ -39,6 +39,10 @@ Connect the plugin and press Play. HydraLuau is vendored at a recorded commit so
 
 Pass 5 replaces preview build objects and prices with the imported private-server catalogue. Server-backed construction, purchases, world state and tutorial progression are partially implemented. Snapshot battles are now available; live two-player combat, full progression and dynamic menus remain incomplete. Shop and inventory use PlayerState-backed data when the static pack is installed. Static menu data is included but not a verified recreation. PlayerState is required for persistence; the original combat backend and complete SmartBlox responses remain unfinished.
 
+## Pass 19
+
+Diving now follows the reconstructed native touch-down/drag/up/cancel state machine, with single-pointer ownership, held direction, release-to-surface and separate finish confirmation. The robot finish animation advances instead of freezing; the continuous rope uses the original atlas when available. Regression tests cover input and confirmation. The underlying minigame is still a reconstruction and server rewards remain authoritative. Vendored Hydra ARM RNG and particle/audio control improvements. No developer products changed.
+
 ## Pass 18
 
 Retaliation advances the client protocol immediately even while dice playback is active; input remains gated by playback. Stale live retreat requests no longer close newer rounds, and finished matches require result acknowledgement. Settlement rejects duplicate raft IDs and nonintegral BP/material changes before mutation. Hydra's nested effect clocks, playback lifecycle and transition recovery are vendored. Added regression tests for delayed retaliation confirmation and invalid settlements. No developer products or reward formulas changed.

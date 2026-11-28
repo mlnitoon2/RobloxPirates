@@ -18,6 +18,8 @@ function DivingGame:Reset()
     self.elapsed = 0
     self.remaining = self.duration
     self.finished = false
+    self.confirmed = false
+    self.pressed = false
     self.direction = 0
     self.items = {}
     self:InitLevel()
@@ -43,6 +45,74 @@ end
 
 function DivingGame:SaveYourself()
     self.finished = true
+    self.pressed = false
+    self.direction = 0
+end
+
+function DivingGame:ConfirmDiveFinish()
+    if self.finished then
+        self.confirmed = true
+    end
+end
+
+function DivingGame:moveDiver(direction, seconds)
+    self.targetX = math.clamp(self.targetX + direction * 180 * seconds, 238, 402)
+end
+
+function DivingGame:wasLeftButtonTouched(x, y)
+    return y >= 340 and x < 300
+end
+
+function DivingGame:wasRightButtonTouched(x, y)
+    return y >= 340 and x > 340
+end
+
+function DivingGame:wasExitButtonTouched(x, y)
+    return y >= 340 and x >= 300 and x <= 340
+end
+
+function DivingGame:CheckMenuButtonStates(x, y)
+    self.direction = self:wasLeftButtonTouched(x, y) and -1
+        or self:wasRightButtonTouched(x, y) and 1 or 0
+    if self.direction == 0 and y < 340 then
+        self.targetX = math.clamp(x, 238, 402)
+    end
+end
+
+function DivingGame:touchDown(x, y)
+    if not self.finished then
+        self.pressed = true
+        self:CheckMenuButtonStates(x, y)
+    end
+end
+
+function DivingGame:touchDrag(x, y)
+    if self.pressed and not self.finished then
+        self:CheckMenuButtonStates(x, y)
+    end
+end
+
+function DivingGame:touchUp(x, y)
+    if self.finished then
+        self:ConfirmDiveFinish()
+        return
+    end
+    if self:wasExitButtonTouched(x, y) then
+        self:SaveYourself()
+    elseif not self.pressed then
+        if self:wasLeftButtonTouched(x, y) then
+            self:moveDiver(-1, 0.25)
+        elseif self:wasRightButtonTouched(x, y) then
+            self:moveDiver(1, 0.25)
+        else
+            self.targetX = math.clamp(x, 238, 402)
+        end
+    end
+    self:touchCancel()
+end
+
+function DivingGame:touchCancel()
+    self.pressed = false
     self.direction = 0
 end
 
@@ -53,7 +123,7 @@ function DivingGame:tick(dt)
     dt = math.min(dt, 0.1)
     self.elapsed += dt
     self.remaining = math.max(0, self.remaining - dt)
-    self.targetX = math.clamp(self.targetX + self.direction * 180 * dt, 238, 402)
+    self:moveDiver(self.direction, dt)
     self.x += math.clamp(self.targetX - self.x, -240 * dt, 240 * dt)
     if math.floor(self.elapsed / 8) + 1 > self.level then
         self:NextLevel()

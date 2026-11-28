@@ -14,7 +14,9 @@ local function updateVolume(engine, voice)
     voice.sound.Volume = engine.muted and 0 or voice.volume * engine.volume
 end
 
-function SoundEngine:play(path, loop, volume)
+function SoundEngine:play(path, loop, volume, pitch)
+    pitch = pitch or 1
+    assert(pitch > 0 and pitch <= 16, "Invalid pitch")
     local id = self.resources:image(path)
     if id == "" or self.destroyed then
         return nil
@@ -23,6 +25,7 @@ function SoundEngine:play(path, loop, volume)
     local sound = Instance.new("Sound")
     sound.SoundId = id
     sound.Looped = loop == true
+    sound.PlaybackSpeed = pitch
     sound.Parent = SoundService
 
     local voice =
@@ -53,6 +56,7 @@ function SoundEngine:onVoiceFinished(sound, callback)
 end
 
 function SoundEngine:setMasterVolume(volume)
+    assert(math.abs(volume) < math.huge, "Invalid master volume")
     self.volume = math.clamp(volume, 0, 1)
     for _, voice in self.voices do
         updateVolume(self, voice)
@@ -66,6 +70,7 @@ function SoundEngine:setVolume(soundOrVolume, volume)
     end
     local voice = self.voices[soundOrVolume]
     if voice then
+        assert(math.abs(volume) < math.huge, "Invalid volume")
         voice.volume = math.clamp(volume, 0, 1)
         updateVolume(self, voice)
     end
@@ -125,6 +130,10 @@ function SoundEngine:setPaused(paused)
             end
         end
     end
+end
+
+function SoundEngine:pauseAll(paused)
+    self:setPaused(paused)
 end
 
 function SoundEngine:stop(sound)

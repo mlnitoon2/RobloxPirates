@@ -1,5 +1,6 @@
 -- GUI particle simulator based on HydraLegacy PSI parameters.
 local Sprite = require(script.Parent.Sprite)
+local ParticleRNG = require(script.Parent.ParticleRNG)
 local ParticleSystem = {}
 ParticleSystem.__index = ParticleSystem
 
@@ -16,8 +17,8 @@ function ParticleSystem.new(parent, resources, info, texture, seed, limit)
         resources = resources,
         info = info,
         cell = cell,
-        rng = seed and Random.new(seed) or Random.new(),
-        limit = limit or 512,
+        rng = ParticleRNG.new(seed or Random.new():NextInteger(0, 2147483647)),
+        limit = limit or 4096,
         particles = {},
         spritePool = {},
         position = Vector2.zero,
@@ -34,6 +35,8 @@ function ParticleSystem.new(parent, resources, info, texture, seed, limit)
         z = 100,
         pathMode = -1,
         pathPlaying = false,
+        pickable = true,
+        autoDelete = false,
     }, ParticleSystem)
 end
 
@@ -74,20 +77,23 @@ end
 
 function ParticleSystem:spawn()
     local i, r = self.info, self.rng
+    local function random(a, b)
+        return a + (b - a) * (r:next() / 4294967296)
+    end
     local function range(a)
-        return a[1] + (a[2] - a[1]) * r:NextNumber()
+        return random(a[1], a[2])
     end
     local function vary(a, b, v)
-        return a + (b - a) * v * r:NextNumber()
+        return a + (b - a) * v * (r:next() / 4294967296)
     end
     local lifetime = range(i.particleLife)
     if lifetime <= 0 then
         return
     end
-    local pos = self.previous:Lerp(self.position, r:NextNumber())
-        + Vector2.new(r:NextNumber(-2, 2), r:NextNumber(-2, 2)) * self.scale
-    r:NextNumber(-2, 2)
-    local angle = i.direction - math.pi / 2 + r:NextNumber(-i.spread / 2, i.spread / 2)
+    local pos = self.previous:Lerp(self.position, random(0, 1))
+        + Vector2.new(random(-2, 2), random(-2, 2)) * self.scale
+    random(-2, 2)
+    local angle = i.direction - math.pi / 2 + random(-i.spread / 2, i.spread / 2)
     if i.relative and self.position ~= self.previous then
         local d = self.previous - self.position
         angle += math.atan2(d.Y, d.X) + math.pi / 2
@@ -103,6 +109,7 @@ function ParticleSystem:spawn()
     end
     local sprite = table.remove(self.spritePool) or Sprite.new(self.parent, self.resources)
     sprite:setCell(self.cell)
+    sprite:SetPickID(self.pickable and 0 or 0xff000000)
     local particle = {
         sprite = sprite,
         position = pos,
@@ -119,6 +126,47 @@ function ParticleSystem:spawn()
     }
     table.insert(self.particles, particle)
     self:drawParticle(particle)
+end
+
+function ParticleSystem:setRandomSource(rng)
+    assert(rng and type(rng.next) == "function", "Missing RNG")
+    self.rng = rng
+end
+
+function ParticleSystem:setParticleScale(scale)
+    assert(scale >= 0 and scale < math.huge, "Invalid scale")
+    self.scale = scale
+end
+
+function ParticleSystem:setPickable(pickable)
+    self.pickable = pickable == true
+    for _, particle in self.particles do
+        particle.sprite:SetPickID(self.pickable and 0 or 0xff000000)
+    end
+end
+
+function ParticleSystem:setColor(r, g, b, a)
+    self.color = Color3.fromRGB(r, g, b)
+    self.alpha = math.clamp(a / 255, 0, 1)
+end
+
+function ParticleSystem:setPartSpriteMask(left, top, right, bottom)
+    self.mask = left >= 0 and { left, top, right, bottom } or nil
+    for _, particle in self.particles do
+        self:drawParticle(particle)
+    end
+end
+
+function ParticleSystem:setAutoDelete(enabled)
+    self.autoDelete = enabled == true
+end
+
+function ParticleSystem:emitterAge()
+    return self.age
+end
+
+function ParticleSystem:emitting()
+    return self.age ~= -2
 end
 
 function ParticleSystem:setLifetimeScale(scale)
@@ -139,6 +187,17 @@ end
 function ParticleSystem:drawParticle(p)
     if not self.cell or not self.visible then
         p.sprite.gui.Visible = false
+        return
+    end
+    local cell = self.cell
+    if self.mask then
+        local m = self.mask
+        cell = self.resources:clipCell(cell, m[1], m[2], m[3] - m[1], m[4] - m[2])
+    end
+    if p.sprite.cell ~= cell then
+        p.sprite:setCell(cell)
+    end
+    if not cell then
         return
     end
     local i = self.info
@@ -173,7 +232,7 @@ end
 
 function ParticleSystem:play(mode)
     local points = self.info.pathPoints or {}
-    if mode ~= nil and mode ~= -1 then
+    if mode ~= nil and mode ~= -1 and mode ~= 3 then
         self.pathMode = mode
     elseif self.pathMode == -1 then
         self.pathMode = self.info.pathMode or 0

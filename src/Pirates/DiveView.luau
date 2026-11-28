@@ -17,6 +17,8 @@ function DiveView.open(root, canvas, resources, onClose)
     local anim
     local lastGears = 0
     local ended = false
+    local animationTime = 0
+    local pointer
     local function art(name, parent)
         local s = Hydra.Sprite.new(parent, resources)
         s:setCell(resources:cell(sheet, name))
@@ -74,6 +76,20 @@ function DiveView.open(root, canvas, resources, onClose)
     end
     local robotFallback = Widgets.text(panel, "Robot", "DIVER", 70, 95, 64, 40, 215)
     local rope = Widgets.frame(panel, "Rope", 100, 0, 2, 115, Color3.fromRGB(194, 175, 136), 205)
+    local ropeLayer = Widgets.frame(panel, "RopeArt", 0, 0, 202, 115, nil, 205)
+    ropeLayer.ClipsDescendants = true
+    local ropeCell = resources:cell(sheet, "diving_rope")
+    local ropeSprites = {}
+    if ropeCell and ropeCell.h > 0 then
+        ropeCell = table.clone(ropeCell)
+        ropeCell.ox, ropeCell.oy = 0, 0
+        ropeCell.ow, ropeCell.oh = ropeCell.w, ropeCell.h
+        for _ = 1, math.ceil(115 / ropeCell.h) do
+            local sprite = Hydra.Sprite.new(ropeLayer, resources)
+            sprite:setCell(ropeCell)
+            table.insert(ropeSprites, sprite)
+        end
+    end
     local gear = Widgets.text(layer, "GearCount", "Gears: 0", 245, 31, 150, 24, 240)
     local time = Widgets.text(layer, "Time", "00:00:20", 245, 280, 150, 24, 240)
     local title = Widgets.text(layer, "Title", "DIVING", 210, 0, 220, 22, 240)
@@ -95,66 +111,64 @@ function DiveView.open(root, canvas, resources, onClose)
         layer:Destroy()
         onClose(sim.gears)
     end
-    local left = Widgets.button(layer, "Left", "◀", 219, 338, 58, 42, function()
-        sim.targetX = math.clamp(sim.targetX - 45, 238, 402)
-    end)
-    local right = Widgets.button(layer, "Right", "▶", 363, 338, 58, 42, function()
-        sim.targetX = math.clamp(sim.targetX + 45, 238, 402)
-    end)
-    local leave = Widgets.button(layer, "Exit", "Surface", 281, 338, 78, 42, function()
-        if sim.finished then
-            close()
-        else
-            sim:SaveYourself()
-        end
-    end)
-    for _, v in ipairs({ { left, -1 }, { right, 1 } }) do
-        table.insert(
-            connections,
-            v[1].InputBegan:Connect(function(i)
-                if
-                    i.UserInputType == Enum.UserInputType.MouseButton1
-                    or i.UserInputType == Enum.UserInputType.Touch
-                then
-                    sim.direction = v[2]
-                end
-            end)
-        )
+    local function button(name, text, x, w)
+        -- Pointer gestures are handled once by the input stream, not Activated.
+        return Widgets.button(layer, name, text, x, 340, w, 42, function() end)
     end
-    local function inputEnd(i)
-        if
-            i.UserInputType == Enum.UserInputType.MouseButton1
-            or i.UserInputType == Enum.UserInputType.Touch
-            or i.KeyCode == Enum.KeyCode.Left
-            or i.KeyCode == Enum.KeyCode.Right
-            or i.KeyCode == Enum.KeyCode.A
-            or i.KeyCode == Enum.KeyCode.D
-        then
-            sim.direction = 0
-        end
+    local left = button("Left", "◀", 219, 81)
+    local right = button("Right", "▶", 340, 81)
+    local leave = button("Exit", "↑", 300, 40)
+    local function pointerPoint(input)
+        local p = canvas:point(input.Position)
+        return p.X, p.Y
     end
-    table.insert(connections, UserInputService.InputEnded:Connect(inputEnd))
-    table.insert(
-        connections,
-        UserInputService.InputBegan:Connect(function(i, processed)
-            if processed then
+    table.insert(connections, UserInputService.InputBegan:Connect(function(input, processed)
+        local kind = input.UserInputType
+        if kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch then
+            if pointer then
                 return
             end
-            if i.KeyCode == Enum.KeyCode.Left or i.KeyCode == Enum.KeyCode.A then
+            local x, y = pointerPoint(input)
+            if x >= 210 and x <= 430 and y >= 22 and y <= 390 then
+                pointer = input
+                sim:touchDown(x, y)
+            end
+        elseif not processed and not sim.finished then
+            if input.KeyCode == Enum.KeyCode.Left or input.KeyCode == Enum.KeyCode.A then
                 sim.direction = -1
-            elseif i.KeyCode == Enum.KeyCode.Right or i.KeyCode == Enum.KeyCode.D then
+            elseif input.KeyCode == Enum.KeyCode.Right or input.KeyCode == Enum.KeyCode.D then
                 sim.direction = 1
-            elseif
-                i.UserInputType == Enum.UserInputType.MouseButton1
-                or i.UserInputType == Enum.UserInputType.Touch
-            then
-                local p = canvas:point(i.Position)
-                if p.X >= 219 and p.X <= 421 and p.Y >= 29 and p.Y <= 310 then
-                    sim.targetX = math.clamp(p.X, 238, 402)
+            end
+        end
+    end))
+    table.insert(connections, UserInputService.InputChanged:Connect(function(input)
+        if pointer and (input == pointer or (
+            pointer.UserInputType == Enum.UserInputType.MouseButton1
+            and input.UserInputType == Enum.UserInputType.MouseMovement
+        )) then
+            sim:touchDrag(pointerPoint(input))
+        end
+    end))
+    table.insert(connections, UserInputService.InputEnded:Connect(function(input)
+        if pointer == input then
+            pointer = nil
+            if input.UserInputState == Enum.UserInputState.Cancel then
+                sim:touchCancel()
+            else
+                sim:touchUp(pointerPoint(input))
+                if sim.confirmed then
+                    close()
                 end
             end
-        end)
-    )
+        elseif input.KeyCode == Enum.KeyCode.Left or input.KeyCode == Enum.KeyCode.Right
+            or input.KeyCode == Enum.KeyCode.A or input.KeyCode == Enum.KeyCode.D then
+            sim.direction = 0
+        end
+    end))
+    table.insert(connections, UserInputService.WindowFocusReleased:Connect(function()
+        pointer = nil
+        sim:touchCancel()
+    end))
     table.insert(
         connections,
         RunService.RenderStepped:Connect(function(dt)
@@ -173,12 +187,18 @@ function DiveView.open(root, canvas, resources, onClose)
                     or "idle"
                 if anim.comp.name ~= name and robotGroup[name] then
                     anim:setAnimation(name)
+                    animationTime = 0
+                else
+                    animationTime += math.min(dt, 0.1)
                 end
                 anim.origin = Vector2.new(
                     sim.x - 219 - anim.comp.width / 2,
                     sim.y - 29 - anim.comp.height / 2
                 )
-                anim:seek(anim.comp.duration > 0 and sim.elapsed % anim.comp.duration or 0)
+                local duration = anim.comp.duration
+                local time = duration > 0 and (sim.finished and math.min(animationTime, duration)
+                    or animationTime % duration) or 0
+                anim:seek(time)
                 for _, s in ipairs(anim.sprites) do
                     if s.gui.Visible then
                         animated = true
@@ -201,6 +221,12 @@ function DiveView.open(root, canvas, resources, onClose)
             end
             robotFallback.Position = UDim2.fromOffset(sim.x - 219 - 32, sim.y - 29 - 20)
             rope.Position = UDim2.fromOffset(sim.x - 219 + 3, 0)
+            local hasRope = false
+            for index, sprite in ropeSprites do
+                sprite:pose(sim.x - 219 + 3 - ropeCell.w / 2, (index - 1) * ropeCell.h, 1, 1, 0, 1, 205)
+                hasRope = hasRope or sprite.gui.Visible
+            end
+            rope.Visible = not hasRope
             for item, v in pairs(visuals) do
                 if not table.find(sim.items, item) then
                     v.sprite:destroy()
