@@ -1,0 +1,1 @@
+return {["image"]="gfx/fx/texture_explosion_puff.png",["cells"]={["explosion_puff_01"]={["x"]=92,["y"]=2,["w"]=24,["h"]=60,["ox"]=18,["oy"]=29,["ow"]=64,["oh"]=96},["explosion_puff_02"]={["x"]=86,["y"]=64,["w"]=36,["h"]=70,["ox"]=14,["oy"]=16,["ow"]=64,["oh"]=96}}}

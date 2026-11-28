@@ -1,0 +1,1 @@
+return {["image"]="gfx/raft_items/texture_dragon_blaster.png",["cells"]={["dragon_blaster"]={["x"]=2,["y"]=2,["w"]=96,["h"]=84,["ox"]=0,["oy"]=0,["ow"]=96,["oh"]=84},["thunder_puff"]={["x"]=100,["y"]=2,["w"]=10,["h"]=10,["ox"]=0,["oy"]=0,["ow"]=10,["oh"]=10}}}

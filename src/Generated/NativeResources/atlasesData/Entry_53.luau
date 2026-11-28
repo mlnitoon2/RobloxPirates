@@ -1,0 +1,1 @@
+return {["image"]="gfx/raft_items/texture_siamese_cannon.png",["cells"]={["siamese_cannon_back"]={["x"]=0,["y"]=52,["w"]=78,["h"]=76,["ox"]=0,["oy"]=0,["ow"]=78,["oh"]=76},["siamese_cannon_front"]={["x"]=0,["y"]=0,["w"]=110,["h"]=50,["ox"]=0,["oy"]=1,["ow"]=110,["oh"]=66}}}

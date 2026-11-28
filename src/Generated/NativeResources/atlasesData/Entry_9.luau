@@ -1,0 +1,1 @@
+return {["image"]="gfx/raft_items/texture_barnacle_boiler.png",["cells"]={["item_barnacle_boiler_back"]={["x"]=0,["y"]=92,["w"]=114,["h"]=36,["ox"]=6,["oy"]=0,["ow"]=128,["oh"]=38},["item_barnacle_boiler_front"]={["x"]=0,["y"]=0,["w"]=122,["h"]=90,["ox"]=4,["oy"]=0,["ow"]=128,["oh"]=90}}}

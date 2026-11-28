@@ -1,0 +1,1 @@
+return {["image"]="gfx/raft_items/texture_mcdagger.png",["cells"]={["mcdagger_jerk_knife02"]={["x"]=58,["y"]=46,["w"]=44,["h"]=26,["ox"]=8,["oy"]=28,["ow"]=52,["oh"]=66},["mcdagger_jerk_pipe03"]={["x"]=68,["y"]=74,["w"]=34,["h"]=26,["ox"]=3,["oy"]=19,["ow"]=44,["oh"]=66},["mcdagger_robot01"]={["x"]=0,["y"]=0,["w"]=56,["h"]=76,["ox"]=0,["oy"]=0,["ow"]=56,["oh"]=76}}}

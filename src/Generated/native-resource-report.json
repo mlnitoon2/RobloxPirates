@@ -1,0 +1,20 @@
+{
+  "counts": {
+    "atlas_cells": 819,
+    "rotated_cells_require_pack": 42,
+    "menus": 55,
+    "templates": 46,
+    "atlases": 62,
+    "images": 84,
+    "animations": 44,
+    "particles": 23,
+    "nineSlices": 2,
+    "compositions": 169
+  },
+  "warnings": [
+    "xml_bin/achievements.bin: truncated animation",
+    "xml_bin/blue_highway.bin: truncated animation",
+    "xml_bin/game_manifest.bin: truncated animation",
+    "xml_bin/openfeint.bin: truncated animation"
+  ]
+}

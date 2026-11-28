@@ -1,0 +1,1 @@
+return {["image"]="gfx/raft_items/texture_cauldron_cannon.png",["cells"]={["culdron_cannon_01"]={["x"]=2,["y"]=2,["w"]=96,["h"]=78,["ox"]=0,["oy"]=10,["ow"]=96,["oh"]=96},["culdron_cannon_02"]={["x"]=2,["y"]=82,["w"]=32,["h"]=30,["ox"]=0,["oy"]=2,["ow"]=32,["oh"]=32}}}

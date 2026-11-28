@@ -1,0 +1,1 @@
+return {["image"]="gfx/raft_items/texture_tight_squeeze.png",["cells"]={["tight_squeeze"]={["x"]=0,["y"]=0,["w"]=86,["h"]=80,["ox"]=1,["oy"]=2,["ow"]=110,["oh"]=86},["tight_squeeze_robot_01"]={["x"]=87,["y"]=0,["w"]=38,["h"]=48,["ox"]=57,["oy"]=28,["ow"]=110,["oh"]=86},["tight_squeeze_tail"]={["x"]=0,["y"]=81,["w"]=64,["h"]=46,["ox"]=45,["oy"]=38,["ow"]=110,["oh"]=86}}}
