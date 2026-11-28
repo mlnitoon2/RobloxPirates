@@ -249,7 +249,7 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
     local busy = false
     local confirming = false
     local rewardShowing = false
-    local audio=Hydra.SoundEngine.new(resources)
+    local audio = Hydra.SoundEngine.new(resources)
     local profileConnection
     local show
     local refreshDetails

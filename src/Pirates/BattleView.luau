@@ -178,7 +178,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             end
         end
     end
-    local initializedPosition=false
+    local initializedPosition = false
     local placementView
     local stageHint
     local connection
@@ -221,7 +221,9 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
         local function button(name, text, x0, y0, w, fn, icon)
             local button = Widgets.button(controls, name, text, x0, y0, w, 36, fn)
             button.ZIndex = 335
-            button.Activated:Connect(function() sfx:play("audio/sfx/menu_button_down.wav") end)
+            button.Activated:Connect(function()
+                sfx:play("audio/sfx/menu_button_down.wav")
+            end)
             local art = nativeSprite(button, resources, icon or "btn_long_green", 0, 0, w, 36, 332)
             if art then
                 button.BackgroundTransparency = 1
@@ -257,19 +259,42 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             end
         end
         if b.phase == "Encounter" then
-            nativeText(controls,resources,"EncounterPrompt","We're under attack! All hands on deck!",40,12,560,35,340)
+            nativeText(
+                controls,
+                resources,
+                "EncounterPrompt",
+                "We're under attack! All hands on deck!",
+                40,
+                12,
+                560,
+                35,
+                340
+            )
             button("Attack", "Attack", 155, 55, 150, function()
                 b:encounterResponse(true)
             end)
             button("Decline", "Decline", 335, 55, 150, function()
                 b:encounterResponse(false)
             end)
-        elseif b.phase=="Positioning" and not gameClient.opponent then
-            nativeText(controls,resources,"LoadingOpponent","Loading opponent's fleet...",40,30,560,35,340)
+        elseif b.phase == "Positioning" and not gameClient.opponent then
+            nativeText(
+                controls,
+                resources,
+                "LoadingOpponent",
+                "Loading opponent's fleet...",
+                40,
+                30,
+                560,
+                35,
+                340
+            )
         elseif b.phase == "Positioning" and b.animationRemaining > 0 then
             Widgets.text(controls, "Playback", "Resolving battle...", 0, 25, 640, 50, 240)
         elseif b.phase == "Positioning" and b.attacker and not b.positioned then
-            if not initializedPosition then initialPosition();initializedPosition=true end
+            if not initializedPosition then
+                initialPosition()
+                initializedPosition = true
+            end
             stageHint = Widgets.text(
                 controls,
                 "StageHint",
@@ -704,7 +729,8 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             .. tostring(b.waitingRetaliation)
             .. ":"
             .. tostring(b.autoAttack)
-            .. ":" .. tostring(gameClient.opponent~=nil)
+            .. ":"
+            .. tostring(gameClient.opponent ~= nil)
         if key ~= phaseKey and not b.pending then
             phaseKey = key
             rebuild()
