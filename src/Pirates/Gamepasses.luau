@@ -5,7 +5,7 @@ return {
         GamePassID = 0,
         Price = 399,
         Key = "vip",
-        Description = "+25% earned gold, yellow captain name and a VIP badge.",
+        Description = "+25% earned gold, yellow captain name and a [VIP] tag.",
     },
     {
         Name = "2x Dive",

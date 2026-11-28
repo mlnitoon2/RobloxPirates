@@ -429,12 +429,12 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
                 local label = Instance.new("TextLabel")
                 label.Name = "SonarPirate"
                 label.BackgroundTransparency = 1
-                label.Text = (pirate.boss and "BOSS: " or "")
+                label.Text = (pirate.vip and "[VIP] " or "")..(pirate.boss and "BOSS: " or "")
                     .. pirate.display_name
                     .. "\n"
                     .. pirate.battle_points
                     .. " BP"
-                label.TextColor3 = pirate.boss and Color3.fromRGB(255, 205, 95)
+                label.TextColor3 = (pirate.boss or pirate.vip) and Color3.fromRGB(255, 205, 95)
                     or Color3.new(1, 1, 1)
                 label.Font = Enum.Font.SourceSansBold
                 label.TextSize = 10

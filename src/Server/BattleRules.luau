@@ -80,6 +80,7 @@ function BattleRules.new(ownProfile, opponentProfile, attacker, tuning)
         ownRafts = ownRafts,
         opponentRafts = opponentRafts,
         opponentName = opponentProfile.display_name,
+        opponentVIP=opponentProfile.perks and opponentProfile.perks.vip==true or false,
         won = false,
         loadedDice = ownProfile.loaded_dice == true,
         botTier = opponentProfile.bot_tier or 2,
@@ -95,7 +96,7 @@ function BattleRules.startPackets(battle)
         }),
         packet(
             "gs_opponent",
-            { player_object = { display_name = battle.opponentName, rafts = battle.opponentRafts } }
+            { player_object = { display_name = battle.opponentName, vip=battle.opponentVIP, rafts = battle.opponentRafts } }
         ),
     }
 end

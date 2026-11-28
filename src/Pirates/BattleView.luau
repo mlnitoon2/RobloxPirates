@@ -52,8 +52,9 @@ local function makeMeter(parent, resources, x, color)
     name.TextStrokeTransparency = 0.2
     local maximum = 1
     local lastValue, lastIdentity
-    return function(value, playerName, identity)
-        name.Text = playerName or ""
+    return function(value, playerName, identity, vip)
+        name.Text = (vip and "[VIP] " or "")..(playerName or "")
+        name.TextColor3=vip and Color3.fromRGB(255,220,55) or Color3.new(1,1,1)
         if identity ~= lastIdentity then
             lastIdentity = identity
             maximum = math.max(1, value)
@@ -728,12 +729,14 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
         ownMeter(
             selectedBP(gameClient.player, b.ownRaft, b.whole),
             gameClient.player.playerName,
-            b.whole and "fleet" or b.ownRaft
+            b.whole and "fleet" or b.ownRaft,
+            gameClient.player.vip
         )
         enemyMeter(
             selectedBP(enemy, b.enemyRaft, b.whole),
             enemy and ((b.boss and "BOSS: " or "") .. enemy.playerName),
-            b.whole and "fleet" or b.enemyRaft
+            b.whole and "fleet" or b.enemyRaft,
+            enemy and enemy.vip
         )
         title.Visible = (b.phase == "Over" and b.animationRemaining <= 0) or b.phase == "Desynced"
         local waiting = gameClient.liveBattle

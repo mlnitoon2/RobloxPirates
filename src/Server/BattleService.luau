@@ -86,6 +86,7 @@ local function startBattle(player, opponentUserId, debugBattle)
             if row and row.rafts then
                 opponentProfile = {
                     display_name = row.display_name,
+                    perks={vip=row.vip==true},
                     rafts = row.rafts,
                     world = { fleet_battle = row.fleet_battle == true },
                     bot_tier = row.bot_tier,
@@ -128,6 +129,7 @@ local function startBattle(player, opponentUserId, debugBattle)
             end
             opponentProfile = {
                 display_name = row.display_name,
+                perks={vip=row.vip==true},
                 rafts = row.rafts,
                 world = { fleet_battle = row.fleet_battle == true },
                 bot_tier = row.bot_tier,
@@ -278,7 +280,7 @@ local function process(player, command, parameters)
                     and profile
                     and os.time() - (profile.last_live_reward_at or 0) >= REWARD_COOLDOWN
                     and math.min(
-                        staged.bossReward or 25,
+                        math.floor((staged.bossReward or 25)*(profile.perks and profile.perks.vip and 1.25 or 1)),
                         2147483647 - (profile.materials["4"] or 0)
                     )
                 or 0

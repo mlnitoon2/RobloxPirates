@@ -5,6 +5,8 @@ local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 
 local Products = require(script.Parent.DevProducts)
+local Passes=require(script.Parent.Gamepasses)
+local CodesView=require(script.Parent.CodesView)
 local Widgets = require(script.Parent.Widgets)
 
 local NativeGeometry = require(script.Parent.NativeGeometry)
@@ -21,6 +23,7 @@ local tabs = {
     { name = "Inventory", icon = "shop_tab_inventory" },
     { name = "Misc", icon = "shop_tab_misc" },
     { name = "Settings", icon = "shop_tab_free" },
+    { name = "Gamepasses", icon = "shop_tab_misc" },
     { name = "Gold", icon = "shop_tab_gold" },
     { name = "Diamonds", icon = "shop_tab_diamond" },
 }
@@ -352,6 +355,7 @@ local function makeEntries(catalogue, profile, tabName)
     elseif tabName == "Settings" then
         entries = {
             { name = "Help", setting = "help", sheet = "rp_menu.xml", sprite = "rp_help" },
+            {name="Codes",setting="codes",sheet="rp_menu.xml",sprite="shop_tab_inventory"},
             {
                 name = "Sound",
                 setting = "sound",
@@ -366,6 +370,10 @@ local function makeEntries(catalogue, profile, tabName)
                 sprite = "rp_store_logout",
             },
         }
+    elseif tabName=="Gamepasses" then
+        for _,pass in Passes do
+            table.insert(entries,{name=pass.Name,pass=pass,sheet="rp_menu.xml",sprite="shop_tab_misc",owned=(data.perks or {})[pass.Key]==true or Players.LocalPlayer:GetAttribute("PiratesPass_"..pass.Key)==true,locked=pass.GamePassID==0})
+        end
     elseif tabName == "Inventory" then
         for _, material in catalogue.static.materials do
             table.insert(entries, {
@@ -491,6 +499,14 @@ function StoreView.open(
         end)
     end
 
+    local function openCodes()
+        if helpView or closed then return end
+        frame.Visible=false
+        helpView=CodesView.open(parent,resources,profile,catalogue,function()
+            helpView=nil
+            if not closed then frame.Visible=true;show(activeTab,true) end
+        end)
+    end
     local function close()
         if closed then
             return
@@ -675,6 +691,7 @@ function StoreView.open(
             local description = entry.setting == "help"
                     and "Build and arm your raft, dive for salvage, and sail into Pirate Waters to battle other captains."
                 or entry.setting == "sound" and "Toggle sound effects. Use Options to adjust music and sound volume."
+                or entry.setting=="codes" and "Enter a promotional code to collect free supplies."
                 or "Return to the title screen."
             bodyText(
                 details,
@@ -707,6 +724,8 @@ function StoreView.open(
                         show(activeTab, true)
                     end
                 end
+            elseif entry.setting=="codes" then
+                actionLabel="Enter code";action=openCodes
             elseif entry.setting == "logout" then
                 actionLabel = "Logout"
                 action = function()
@@ -875,8 +894,20 @@ function StoreView.open(
                 1,
                 false
             )
+        elseif entry.pass then
+            local pass=entry.pass
+            bodyText(details,resources,"Description",entry.owned and "You own this gamepass." or "Permanent captain upgrade.",132,34,280,48,240,0.9,true)
+            local info=nativeButton(details,resources,"Info","btn_long_blue","Info",15,112,105,35,function()
+                status.Text=pass.Description
+                bodyText(details,resources,"PassInfo",pass.Description,132,62,280,45,245,0.85,true)
+            end)
+            actionLabel=entry.owned and "Owned" or entry.locked and "Not configured" or "Buy with Robux"
+            if not entry.owned and not entry.locked then action=function()
+                local ok=pcall(MarketplaceService.PromptGamePassPurchase,MarketplaceService,Players.LocalPlayer,pass.GamePassID)
+                if not ok then status.Text="Purchase unavailable" end
+            end end
         elseif entry.product then
-            local grants = entry.product.Grants or { ["11"] = entry.product.Amount }
+            local grants = entry.product.Grants or (entry.product.Amount and {["11"]=entry.product.Amount}) or {}
             local lines = {}
             local keys = {}
             for id in grants do
@@ -892,7 +923,7 @@ function StoreView.open(
                     tostring(grants[id]) .. " " .. (material and material.name or id)
                 )
             end
-            local description = table.concat(lines, ", ")
+            local description = entry.product.RepairAll and "Fully repair all existing rafts and equipment. Does not finish construction. Delivered outside battle." or table.concat(lines, ", ")
             if (entry.product.Tab or "Diamonds") == "Diamonds" then
                 description ..= ". Exchange diamonds for gold in the Gold tab."
             end
@@ -1056,7 +1087,7 @@ function StoreView.open(
             local price = entry.setting and ""
                 or entry.owned and "Owned"
                 or entry.amount ~= nil and tostring(entry.amount)
-                or entry.product and (entry.locked and "Not configured" or "Robux")
+                or (entry.product or entry.pass) and (entry.locked and "Not configured" or "Robux")
                 or entry.locked and "Locked"
                 or entry.storeItem and tostring(entry.storeItem.price)
                 or ""
@@ -1071,6 +1102,7 @@ function StoreView.open(
                 ITEM_WIDTH - 4,
                 ITEM_HEIGHT - 4,
                 function()
+                    if entry.setting=="codes" then openCodes();return end
                     if entry.setting == "help" then
                         openHandbook()
                         return
@@ -1120,13 +1152,16 @@ function StoreView.open(
     end
 
     for index, tab in tabs do
-        local currency = index >= 5
-        local x = currency and (index == 5 and 366 or 490) or (index - 1) * 56 + 8
-        local w = currency and 118 or 53
+        local currency = tab.name=="Gold" or tab.name=="Diamonds"
+        local x = currency and (tab.name=="Gold" and 366 or 490) or (index - 1) * 52 + 8
+        local w = currency and 118 or 49
         local tabFrame = backing(tabStrip, resources, tab.name .. "Tab", x, 14, w, 88, 223)
         tabFrames[tab.name] = tabFrame
         -- The MenuTabCurrency icon is right-aligned with the amount to its left.
-        image(tabFrame, resources, MENU_SHEET, tab.icon, currency and w - 49 or 2, 3, 49, 40, 249)
+        image(tabFrame, resources, MENU_SHEET, tab.icon, currency and w - 49 or 2, 3, 45, 40, 249)
+        if tab.name=="Gamepasses" then
+            local label=Widgets.text(tabFrame,"PassLabel","Passes",0,38,w,18,253);label.TextSize=10
+        end
         if currency then
             local font = resources.data.fonts and resources.data.fonts.blue_highway
             if font and resources:image(font.image) ~= "" then
@@ -1178,6 +1213,12 @@ function StoreView.open(
         end
     end)
 
+    local passConnection=MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player,_,purchased)
+        if player==Players.LocalPlayer and purchased and not closed then
+            task.defer(function() if not closed then profile:request("refresh_perks",{});show(activeTab,true) end end)
+        end
+    end)
+    frame.Destroying:Connect(function() passConnection:Disconnect() end)
     show(activeTab, false)
     return { close = close }
 end

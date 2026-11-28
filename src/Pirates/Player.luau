@@ -63,6 +63,7 @@ end
 
 function Player:initWithProfile(profile)
     self.playerName = profile.display_name or ""
+    self.vip=profile.vip==true or (profile.perks and profile.perks.vip==true) or false
     self.rafts = {}
     for _, raft in profile.rafts do
         local entry = {
