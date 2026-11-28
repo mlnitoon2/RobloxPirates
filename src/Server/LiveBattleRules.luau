@@ -63,7 +63,11 @@ function LiveBattleRules.new(attackerProfile, defenderProfile, tuning)
     return {
         fleets = { attackFleet, defenseFleet },
         originalIds = { attackIds, defenseIds },
-        whole = attackerProfile.world and defenderProfile.world and attackerProfile.world.fleet_battle == true and defenderProfile.world.fleet_battle == true or false,
+        whole = attackerProfile.world
+                and defenderProfile.world
+                and attackerProfile.world.fleet_battle == true
+                and defenderProfile.world.fleet_battle == true
+            or false,
         phase = "position",
         sync = 0,
         attackSide = 1,
@@ -155,7 +159,12 @@ function LiveBattleRules.selectOwn(match, side, id)
         return false
     end
     if match.whole then
-        for _, r in match.fleets[side].rafts do if combatRaft(r) then id=r.user_raft_id; break end end
+        for _, r in match.fleets[side].rafts do
+            if combatRaft(r) then
+                id = r.user_raft_id
+                break
+            end
+        end
     end
     match.raftPicks = match.raftPicks or {}
     if match.raftPicks[side] then
@@ -246,7 +255,9 @@ function LiveBattleRules.submit(match, side, count, roll, weaponId, targetId)
     end
 
     local own, enemy = match.targets[side], match.targets[3 - side]
-    if match.whole then weaponId,targetId=nil,nil end
+    if match.whole then
+        weaponId, targetId = nil, nil
+    end
     local weapon
     if weaponId and weaponId ~= 0 then
         weapon = findOperational(own, weaponId)
@@ -280,7 +291,12 @@ function LiveBattleRules.submit(match, side, count, roll, weaponId, targetId)
     local damagePerPip = match.tuning.BATTLE_DAMAGE_PER_PIP or 10
     local attackingSide = match.attackSide
     local defendingSide = 3 - attackingSide
-    local results, attackDamage, defenseDamage = Combat.rollPools(match.submissions[attackingSide],match.submissions[defendingSide],roll,roll)
+    local results, attackDamage, defenseDamage = Combat.rollPools(
+        match.submissions[attackingSide],
+        match.submissions[defendingSide],
+        roll,
+        roll
+    )
     local damage = {}
     damage[attackingSide] = defenseDamage * damagePerPip
     damage[defendingSide] = attackDamage * damagePerPip
@@ -290,59 +306,71 @@ function LiveBattleRules.submit(match, side, count, roll, weaponId, targetId)
 
     local fleetUpdates = {}
     for sideIndex, selected in match.targets do
-        local affected = match.whole and match.fleets[sideIndex].rafts or {selected}
+        local affected = match.whole and match.fleets[sideIndex].rafts or { selected }
         for _, raft in affected do
-            if match.whole and not Combat.isExposed(raft) then continue end
-        -- Provisional allocation: operational components absorb damage first.
-        -- Stable original component IDs determine the order, never client input.
-        local remaining = damage[sideIndex]
-        local components = table.clone(raft.components)
-        local preferred = match.selections[3 - sideIndex].target
-        table.sort(components, function(left, right)
-            if left.user_raft_component_id == preferred then
-                return right.user_raft_component_id ~= preferred
-            end
-            if right.user_raft_component_id == preferred then
-                return false
-            end
-            if match.tuning.BATTLE_DAMAGE_PER_PIP and isWeapon(left) ~= isWeapon(right) then
-                return isWeapon(left)
-            end
-            return left.user_raft_component_id < right.user_raft_component_id
-        end)
-        for _, component in components do
-            if remaining <= 0 then
-                break
-            end
-            if component.state ~= 0 or component.current_bp <= 0 then
+            if match.whole and not Combat.isExposed(raft) then
                 continue
             end
-            local absorbed = math.min(component.current_bp, remaining)
-            component.current_bp -= absorbed
-            remaining -= absorbed
-            if component.current_bp == 0 then
-                component.state = 2
+            -- Provisional allocation: operational components absorb damage first.
+            -- Stable original component IDs determine the order, never client input.
+            local remaining = damage[sideIndex]
+            local components = table.clone(raft.components)
+            local preferred = match.selections[3 - sideIndex].target
+            table.sort(components, function(left, right)
+                if left.user_raft_component_id == preferred then
+                    return right.user_raft_component_id ~= preferred
+                end
+                if right.user_raft_component_id == preferred then
+                    return false
+                end
+                if match.tuning.BATTLE_DAMAGE_PER_PIP and isWeapon(left) ~= isWeapon(right) then
+                    return isWeapon(left)
+                end
+                return left.user_raft_component_id < right.user_raft_component_id
+            end)
+            for _, component in components do
+                if remaining <= 0 then
+                    break
+                end
+                if component.state ~= 0 or component.current_bp <= 0 then
+                    continue
+                end
+                local absorbed = math.min(component.current_bp, remaining)
+                component.current_bp -= absorbed
+                remaining -= absorbed
+                if component.current_bp == 0 then
+                    component.state = 2
+                end
+                table.insert(componentTargets, {
+                    user_raft = raft.user_raft_id,
+                    user_raft_component_id = component.user_raft_component_id,
+                    current_bp = component.current_bp,
+                    state = component.state,
+                })
             end
-            table.insert(componentTargets, {
-                user_raft = raft.user_raft_id,
-                user_raft_component_id = component.user_raft_component_id,
-                current_bp = component.current_bp,
-                state = component.state,
-            })
-        end
-        raft.current_bp = math.max(0, raft.current_bp - remaining)
-        if raft.current_bp == 0 then
-            raft.state = 2
-        end
-        local update = {user_raft_id=raft.user_raft_id,current_bp=raft.current_bp,state=raft.state}
-        if match.whole then table.insert(fleetUpdates,update) end
-        if selected == raft then targets[sideIndex]=update end
+            raft.current_bp = math.max(0, raft.current_bp - remaining)
+            if raft.current_bp == 0 then
+                raft.state = 2
+            end
+            local update = {
+                user_raft_id = raft.user_raft_id,
+                current_bp = raft.current_bp,
+                state = raft.state,
+            }
+            if match.whole then
+                table.insert(fleetUpdates, update)
+            end
+            if selected == raft then
+                targets[sideIndex] = update
+            end
         end
     end
 
     results[1].attack_component_id = match.selections[attackingSide].weapon
     results[1].defend_component_id = match.selections[defendingSide].weapon
-    if match.whole then results[1].target_rafts = fleetUpdates end
+    if match.whole then
+        results[1].target_rafts = fleetUpdates
+    end
     results[1].target_raft = targets[defendingSide]
     results[1].other_target_raft = targets[attackingSide]
     results[1].target_components = componentTargets
@@ -361,7 +389,9 @@ function LiveBattleRules.submit(match, side, count, roll, weaponId, targetId)
             end
         end
         if alive[1] and alive[2] then
-            if not match.whole then match.phase = "select" end
+            if not match.whole then
+                match.phase = "select"
+            end
         else
             match.phase = "over"
             match.winner = alive[1] == alive[2] and 0 or (alive[1] and 1 or 2)
@@ -407,13 +437,23 @@ end
 
 function LiveBattleRules.damageForSide(match, side)
     local output = {}
-    local rafts = match.whole and match.fleets[side].rafts or {match.targets[side]}
+    local rafts = match.whole and match.fleets[side].rafts or { match.targets[side] }
     for _, target in rafts do
         local components = {}
         for _, component in target.components do
-            table.insert(components,{id=component.user_raft_component_id,bp=component.current_bp})
+            table.insert(
+                components,
+                { id = component.user_raft_component_id, bp = component.current_bp }
+            )
         end
-        table.insert(output,{id=match.originalIds[side][target.user_raft_id],bp=target.current_bp,components=components})
+        table.insert(
+            output,
+            {
+                id = match.originalIds[side][target.user_raft_id],
+                bp = target.current_bp,
+                components = components,
+            }
+        )
     end
     return output
 end

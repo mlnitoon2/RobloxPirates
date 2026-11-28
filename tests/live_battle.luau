@@ -118,27 +118,58 @@ assert(not Rules.combatRaft(armed))
 print("Weapon exhaustion checks passed")
 
 local Combat = require("../src/Server/BattleCombat")
-local rows,a,d = Combat.rollPools(3,1,function() return 6 end,function() return 2 end)
-assert(#rows==3 and rows[1].attack_count==3 and rows[1].defend_count==1)
-assert(rows[2].defense_active==false and a==10 and d==0)
+local rows, a, d = Combat.rollPools(3, 1, function()
+    return 6
+end, function()
+    return 2
+end)
+assert(#rows == 3 and rows[1].attack_count == 3 and rows[1].defend_count == 1)
+assert(rows[2].defense_active == false and a == 10 and d == 0)
 local function fullProfile()
-    return {world={fleet_battle=true},rafts={
-        {user_raft_id=1,raft_id=5,pos_x=0,pos_y=0,state=0,current_bp=1000,components={{user_raft_component_id=10,component_id=6,state=0,current_bp=100}}},
-        {user_raft_id=2,raft_id=5,pos_x=0,pos_y=1,state=0,current_bp=1000,components={{user_raft_component_id=11,component_id=6,state=0,current_bp=100}}},
-        {user_raft_id=3,raft_id=41,pos_x=0,pos_y=2,state=0,current_bp=1000,components={}}
-    }}
+    return {
+        world = { fleet_battle = true },
+        rafts = {
+            {
+                user_raft_id = 1,
+                raft_id = 5,
+                pos_x = 0,
+                pos_y = 0,
+                state = 0,
+                current_bp = 1000,
+                components = { { user_raft_component_id = 10, component_id = 6, state = 0, current_bp = 100 } },
+            },
+            {
+                user_raft_id = 2,
+                raft_id = 5,
+                pos_x = 0,
+                pos_y = 1,
+                state = 0,
+                current_bp = 1000,
+                components = { { user_raft_component_id = 11, component_id = 6, state = 0, current_bp = 100 } },
+            },
+            { user_raft_id = 3, raft_id = 41, pos_x = 0, pos_y = 2, state = 0, current_bp = 1000, components = {} },
+        },
+    }
 end
-local broad=Rules.new(fullProfile(),fullProfile(),{BATTLE_DAMAGE_PER_PIP=30})
-assert(broad.whole and Rules.position(broad,1,0))
-assert(Rules.selectOwn(broad,1,1))
-assert(Rules.selectOwn(broad,2,4))
-assert(Rules.ready(broad,1) and Rules.ready(broad,2))
-local function high() return 6 end
-assert(Rules.submit(broad,1,1,high))
-local tick=0
-local ok,results=Rules.submit(broad,2,1,function() tick+=1; return tick%2==1 and 6 or 1 end)
-assert(ok and #results[1].target_rafts==4)
-assert(broad.fleets[2].rafts[1].components[1].current_bp==0 and broad.fleets[2].rafts[2].components[1].current_bp==0)
-assert(broad.fleets[2].rafts[3].current_bp==1000 and broad.phase=="over")
-assert(#Rules.damageForSide(broad,2)==3)
+local broad = Rules.new(fullProfile(), fullProfile(), { BATTLE_DAMAGE_PER_PIP = 30 })
+assert(broad.whole and Rules.position(broad, 1, 0))
+assert(Rules.selectOwn(broad, 1, 1))
+assert(Rules.selectOwn(broad, 2, 4))
+assert(Rules.ready(broad, 1) and Rules.ready(broad, 2))
+local function high()
+    return 6
+end
+assert(Rules.submit(broad, 1, 1, high))
+local tick = 0
+local ok, results = Rules.submit(broad, 2, 1, function()
+    tick += 1
+    return tick % 2 == 1 and 6 or 1
+end)
+assert(ok and #results[1].target_rafts == 4)
+assert(
+    broad.fleets[2].rafts[1].components[1].current_bp == 0
+        and broad.fleets[2].rafts[2].components[1].current_bp == 0
+)
+assert(broad.fleets[2].rafts[3].current_bp == 1000 and broad.phase == "over")
+assert(#Rules.damageForSide(broad, 2) == 3)
 print("Independent dice and whole-fleet combat passed")

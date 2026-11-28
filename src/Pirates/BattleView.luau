@@ -91,11 +91,15 @@ local function selectedBP(player, id, whole)
         return 0
     end
     if whole then
-        local sum=0
-        for _,r in player.rafts do
-            if r.state==0 and r.type~=1 and r.type~=41 then
-                sum+=r.bp
-                for _,p in r.components do if p.state==0 then sum+=p.bp end end
+        local sum = 0
+        for _, r in player.rafts do
+            if r.state == 0 and r.type ~= 1 and r.type ~= 41 then
+                sum += r.bp
+                for _, p in r.components do
+                    if p.state == 0 then
+                        sum += p.bp
+                    end
+                end
             end
         end
         return sum
@@ -426,7 +430,8 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             end
             local function refresh()
                 placementView:show(gameClient.player, gameClient.opponent, x, y, ownId, enemyId)
-                stageHint.Text = ownId and (b.whole and "Whole fleet at risk. Confirm to engage." or "Select your raft, then confirm.")
+                stageHint.Text = ownId
+                        and (b.whole and "Whole fleet at risk. Confirm to engage." or "Select your raft, then confirm.")
                     or "Build or repair a combat raft first."
                 if battleMenus.positioning then
                     battleMenus:setPlacementState(ownId and 2 or 1)
@@ -696,7 +701,9 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                 title.Text ..= "  +" .. totalPlunder .. " materials"
             end
         else
-            title.Text = (b.whole and "Fleet Battle" or b.phase) .. "  |  " .. (b.attacker and "Attacker" or "Defender")
+            title.Text = (b.whole and "Fleet Battle" or b.phase)
+                .. "  |  "
+                .. (b.attacker and "Attacker" or "Defender")
         end
         local enemy = gameClient.opponent
         ownMeter(selectedBP(gameClient.player, b.ownRaft, b.whole), gameClient.player.playerName)
@@ -859,7 +866,12 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
         for i, row in ipairs(b.rolls) do
             for side = 0, 1 do
                 local attack = side == 0
-                if (attack and row.attack_active == false) or (not attack and row.defense_active == false) then continue end
+                if
+                    (attack and row.attack_active == false)
+                    or (not attack and row.defense_active == false)
+                then
+                    continue
+                end
                 local own = attack == b.resultAttacker
                 local value = attack and row.attack_roll or row.defense_roll
                 local win = elapsed >= ROLL_SECONDS

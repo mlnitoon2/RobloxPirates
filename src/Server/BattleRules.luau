@@ -338,14 +338,11 @@ function BattleRules.apply(battle, command, parameters, rollDice)
                 for _, raft in fleet do
                     if Combat.isExposed(raft) then
                         hit(raft, amount)
-                        table.insert(
-                            updates,
-                            {
-                                user_raft_id = raft.user_raft_id,
-                                current_bp = raft.current_bp,
-                                state = raft.state,
-                            }
-                        )
+                        table.insert(updates, {
+                            user_raft_id = raft.user_raft_id,
+                            current_bp = raft.current_bp,
+                            state = raft.state,
+                        })
                     end
                 end
             end
