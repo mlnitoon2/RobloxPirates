@@ -209,7 +209,9 @@ local function canRemoveRaft(data, removed)
             if
                 raft ~= removed
                 and not seen[raft]
-                and math.abs(current.pos_x - raft.pos_x) + math.abs(current.pos_y - raft.pos_y) == 1
+                and math.abs(current.pos_x - raft.pos_x)
+                        + math.abs(current.pos_y - raft.pos_y)
+                    == 1
             then
                 seen[raft] = true
                 table.insert(queue, raft)
@@ -403,15 +405,12 @@ function Rules.apply(data, c, cmd, p, now)
                     then
                         part.current_bp = partDefinition.battle_points
                         part.state = 0
-                        table.insert(
-                            children,
-                            {
-                                user_raft_component_id = part.user_raft_component_id,
-                                battle_points = part.current_bp,
-                                current_bp = part.current_bp,
-                                state = 0,
-                            }
-                        )
+                        table.insert(children, {
+                            user_raft_component_id = part.user_raft_component_id,
+                            battle_points = part.current_bp,
+                            current_bp = part.current_bp,
+                            state = 0,
+                        })
                     end
                 end
             elseif obj.current_bp >= def.battle_points and obj.state == 0 then

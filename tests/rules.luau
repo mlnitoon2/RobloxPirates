@@ -127,10 +127,24 @@ core.components[1].state = 2
 core.components[1].current_bp = 0
 assert(Rules.apply(data, c, "gs_salvage", { parent_id = 1, object_id = 2 }, 200))
 assert(#core.components == 0 and data.materials["4"] == gold)
-local bridge =
-    { user_raft_id = 10, raft_id = 5, pos_x = 1, pos_y = 0, state = 2, current_bp = 0, components = {} }
-local far =
-    { user_raft_id = 11, raft_id = 5, pos_x = 2, pos_y = 0, state = 0, current_bp = 1000, components = {} }
+local bridge = {
+    user_raft_id = 10,
+    raft_id = 5,
+    pos_x = 1,
+    pos_y = 0,
+    state = 2,
+    current_bp = 0,
+    components = {},
+}
+local far = {
+    user_raft_id = 11,
+    raft_id = 5,
+    pos_x = 2,
+    pos_y = 0,
+    state = 0,
+    current_bp = 1000,
+    components = {},
+}
 table.insert(data.rafts, bridge)
 table.insert(data.rafts, far)
 assert(not Rules.apply(data, c, "gs_salvage", { parent_id = 0, object_id = 10 }, 200))

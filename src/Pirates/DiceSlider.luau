@@ -13,69 +13,90 @@ function DiceSlider.mount(parent, resources, count, onChanged)
     local left = (640 - TRACK_WIDTH) / 2
     local root = Widgets.frame(parent, "BattleDiceSlider", left, 29, TRACK_WIDTH, 43, nil, 250)
     local icons = {}
-    local function create(name,x,y,sx,sy)
-        local sprite=Hydra.Sprite.new(root,resources)
-        if not sprite:setCell(resources:cell(SHEET,name)) then
+    local function create(name, x, y, sx, sy)
+        local sprite = Hydra.Sprite.new(root, resources)
+        if not sprite:setCell(resources:cell(SHEET, name)) then
             sprite:destroy()
             return nil
         end
-        sprite:pose(x,y,sx or 1,sy or 1,0,1,251)
+        sprite:pose(x, y, sx or 1, sy or 1, 0, 1, 251)
         return sprite
     end
-    local complete=true
-    for index=1,8 do
-        icons[index]=create("dice_sm_green00"..index,(index-1)*SLOT_WIDTH+6,0)
-        if not icons[index] then complete=false end
+    local complete = true
+    for index = 1, 8 do
+        icons[index] = create("dice_sm_green00" .. index, (index - 1) * SLOT_WIDTH + 6, 0)
+        if not icons[index] then
+            complete = false
+        end
     end
-    local arrow=create("battle_slider_arrow",0,20)
+    local arrow = create("battle_slider_arrow", 0, 20)
     if not complete or not arrow then
         root:Destroy()
         return nil
     end
-    create("battle_slider_left",0,19)
-    for index=1,7 do create("battle_slider_mid",23+(index-1)*37,19,37/23,1) end
-    create("battle_slider_right",TRACK_WIDTH-23,19)
-    local current=math.clamp(count,1,8)
-    local function redraw()
-        for index,sprite in icons do
-            local color=index<=current and Color3.new(1,1,1) or Color3.new(0.5,0.5,0.5)
-            sprite:pose((index-1)*SLOT_WIDTH+6,0,1,1,0,1,252,color)
-        end
-        arrow:pose((current-0.5)*SLOT_WIDTH-16,20,1,1,0,1,253)
+    create("battle_slider_left", 0, 19)
+    for index = 1, 7 do
+        create("battle_slider_mid", 23 + (index - 1) * 37, 19, 37 / 23, 1)
     end
-    local input=Instance.new("TextButton")
-    input.Name="SliderTouch"
-    input.Text=""
-    input.BackgroundTransparency=1
-    input.Size=UDim2.fromScale(1,1)
-    input.ZIndex=254
-    input.Parent=root
+    create("battle_slider_right", TRACK_WIDTH - 23, 19)
+    local current = math.clamp(count, 1, 8)
+    local function redraw()
+        for index, sprite in icons do
+            local color = index <= current and Color3.new(1, 1, 1) or Color3.new(0.5, 0.5, 0.5)
+            sprite:pose((index - 1) * SLOT_WIDTH + 6, 0, 1, 1, 0, 1, 252, color)
+        end
+        arrow:pose((current - 0.5) * SLOT_WIDTH - 16, 20, 1, 1, 0, 1, 253)
+    end
+    local input = Instance.new("TextButton")
+    input.Name = "SliderTouch"
+    input.Text = ""
+    input.BackgroundTransparency = 1
+    input.Size = UDim2.fromScale(1, 1)
+    input.ZIndex = 254
+    input.Parent = root
 
     local dragging
     local function selectPosition(position)
-        local width=root.AbsoluteSize.X
-        if width<=0 then return end
-        local nextCount=math.clamp(math.floor((position.X-root.AbsolutePosition.X)/width*8)+1,1,8)
-        if nextCount~=current then
-            current=nextCount
+        local width = root.AbsoluteSize.X
+        if width <= 0 then
+            return
+        end
+        local nextCount =
+            math.clamp(math.floor((position.X - root.AbsolutePosition.X) / width * 8) + 1, 1, 8)
+        if nextCount ~= current then
+            current = nextCount
             redraw()
             onChanged(current)
         end
     end
 
     input.InputBegan:Connect(function(event)
-        if event.UserInputType==Enum.UserInputType.Touch or event.UserInputType==Enum.UserInputType.MouseButton1 then
-            dragging=event
+        if
+            event.UserInputType == Enum.UserInputType.Touch
+            or event.UserInputType == Enum.UserInputType.MouseButton1
+        then
+            dragging = event
             selectPosition(event.Position)
         end
     end)
-    local moved=UserInputService.InputChanged:Connect(function(event)
-        if dragging and (event==dragging or (dragging.UserInputType==Enum.UserInputType.MouseButton1 and event.UserInputType==Enum.UserInputType.MouseMovement)) then
+    local moved = UserInputService.InputChanged:Connect(function(event)
+        if
+            dragging
+            and (
+                event == dragging
+                or (
+                    dragging.UserInputType == Enum.UserInputType.MouseButton1
+                    and event.UserInputType == Enum.UserInputType.MouseMovement
+                )
+            )
+        then
             selectPosition(event.Position)
         end
     end)
-    local ended=UserInputService.InputEnded:Connect(function(event)
-        if event==dragging then dragging=nil end
+    local ended = UserInputService.InputEnded:Connect(function(event)
+        if event == dragging then
+            dragging = nil
+        end
     end)
     root.Destroying:Connect(function()
         moved:Disconnect()

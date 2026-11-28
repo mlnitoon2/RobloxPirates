@@ -199,9 +199,9 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                 end
             else
                 local label = Widgets.text(controls, "Count", "Dice: " .. count, 0, 0, 640, 28, 240)
-                local slider=DiceSlider.mount(controls,resources,count,function(value)
-                    count=value
-                    label.Text="Dice: "..count
+                local slider = DiceSlider.mount(controls, resources, count, function(value)
+                    count = value
+                    label.Text = "Dice: " .. count
                 end)
                 if not slider then
                     for i = 1, 8 do
