@@ -19,3 +19,15 @@ assert(dive.finished and not dive.confirmed)
 dive:touchUp(320, 350)
 assert(dive.confirmed)
 print("Native diving touch, drag and finish confirmation passed")
+
+local mineDive=setmetatable({duration=20},DivingGame)
+mineDive:Reset()
+mineDive.items={{kind="Mine",x=mineDive.x,y=mineDive.y+mineDive.speed*.1}}
+mineDive:tick(.1)
+assert(mineDive.finished and mineDive.mineHit and #mineDive.items==0)
+local time=mineDive.elapsed
+mineDive:tick(.1)
+assert(mineDive.elapsed==time)
+mineDive:touchUp(320,350)
+assert(mineDive.confirmed)
+print("Mine collision and finish transition passed")

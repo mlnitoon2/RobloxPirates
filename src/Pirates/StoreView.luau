@@ -225,6 +225,7 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
     local status = Widgets.text(frame, "Status", "", 95, 241, 450, 27, 245)
     local tabStrip = Widgets.frame(frame, "Tabs", 0, 236, 640, 64, nil, 220)
     local tabFrames, currencyLabels = {}, {}
+    tabStrip.ClipsDescendants = true
 
     local scroll = Instance.new("ScrollingFrame")
     scroll.Name = "ItemList"
@@ -508,7 +509,7 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
         scroll.CanvasPosition = Vector2.new(
             math.min(
                 previousOffset,
-                math.max(0, #activeEntries * ITEM_WIDTH - scroll.AbsoluteWindowSize.X)
+                math.max(0, #activeEntries * ITEM_WIDTH - (scroll.AbsoluteWindowSize.X / math.max(0.001, frame.AbsoluteSize.X / SCREEN_WIDTH)))
             ),
             0
         )
@@ -577,7 +578,7 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
         for name, label in currencyLabels do
             local id = name == "Gold" and "4" or "11"
             local amount = tostring(profile.data.materials[id] or 0)
-            if label.draw then
+            if type(label) == "table" then
                 label:draw(
                     amount,
                     70,
@@ -640,7 +641,7 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
     nativeButton(frame, resources, "RightArrow", "shop_arrow", "", 613, 330, 25, 32, function()
         scroll.CanvasPosition = Vector2.new(
             math.min(
-                math.max(0, scroll.CanvasSize.X.Offset - scroll.AbsoluteWindowSize.X),
+                math.max(0, scroll.CanvasSize.X.Offset - (scroll.AbsoluteWindowSize.X / math.max(0.001, frame.AbsoluteSize.X / SCREEN_WIDTH))),
                 scroll.CanvasPosition.X + ITEM_WIDTH * 2
             ),
             0
