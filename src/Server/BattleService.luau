@@ -89,6 +89,8 @@ local function startBattle(player, opponentUserId, debugBattle)
                     rafts = row.rafts,
                     world = { fleet_battle = row.fleet_battle == true },
                     bot_tier = row.bot_tier,
+                    boss = row.boss == true,
+                    boss_reward = row.boss_reward,
                 }
             end
         end
@@ -129,6 +131,8 @@ local function startBattle(player, opponentUserId, debugBattle)
                 rafts = row.rafts,
                 world = { fleet_battle = row.fleet_battle == true },
                 bot_tier = row.bot_tier,
+                boss = row.boss == true,
+                boss_reward = row.boss_reward,
             }
         end
     end
@@ -164,6 +168,8 @@ local function startBattle(player, opponentUserId, debugBattle)
     )
     battle.debug = debugBattle == true
     battle.bot = opponentUserId < 0
+    battle.boss = opponentProfile.boss == true
+    battle.bossReward = opponentProfile.boss_reward or 25
     battle.whole = not battle.debug and ownProfile.world.fleet_battle == true
     battle.fairFight = not battle.debug or opponentUserId < 0
     battle.id = HttpService:GenerateGUID(false)
@@ -265,6 +271,12 @@ local function process(player, command, parameters)
             end
         end
         staged.nextRollAt = os.clock() + 2.5
+        if staged.phase=="over" then
+            local profile=PlayerDataService.getProfile(player)
+            local reward=not staged.debug and staged.won and profile and os.time()-(profile.last_live_reward_at or 0)>=REWARD_COOLDOWN and math.min(staged.bossReward or 25,2147483647-(profile.materials["4"] or 0)) or 0
+            staged.reward=reward
+            for _,packet in packets do if packet.command=="gs_battle_over" then packet.data.gold_reward=reward; packet.data.boss=staged.boss end end
+        end
     end
     battle = staged
     battles[player] = battle
@@ -278,10 +290,7 @@ local function process(player, command, parameters)
             if not profile then
                 return { success = false, message = "Unable to collect reward" }
             end
-            local reward = battle.won
-                    and os.time() - (profile.last_live_reward_at or 0) >= REWARD_COOLDOWN
-                    and 25
-                or 0
+            local reward = battle.reward or 0
             local committed = PlayerDataService.commitBattleRound(
                 player,
                 battle.id,
@@ -289,7 +298,7 @@ local function process(player, command, parameters)
                 {},
                 reward,
                 {},
-                battle.won and "win" or "loss"
+                battle.won and (battle.boss and "boss_win" or "win") or "loss"
             )
             if not committed then
                 return { success = false, message = "Unable to collect reward" }

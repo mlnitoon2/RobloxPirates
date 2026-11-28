@@ -440,4 +440,5 @@ return {
         visible = true,
         rewards = { ["11"] = 5 },
     },
+    {id=1121,name="Boss hunter",description="Defeat a zone boss and collect your victory reward.",event="boss_win",target=1,quest_type_id=2,group=2,visible=true,popup_immediately=false,rewards={["4"]=250,["9"]=2}},
 }

@@ -18,12 +18,10 @@ local sonarVisible = {}
 
 local function filtered(player, zone, rows)
     local scan = sonarVisible[player]
-    if not scan or scan.zone ~= zone or os.clock() >= scan.expires then
-        return {}
-    end
+    local valid = scan and scan.zone == zone and os.clock() < scan.expires
     local out = {}
     for _, row in rows do
-        if scan.ids[row.user_id] then
+        if row.boss or (valid and scan.ids[row.user_id]) then
             table.insert(out, row)
         end
     end
@@ -174,6 +172,8 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
             local rows = World.list(player, updatedProfile.world.zone)
             result.encounter = World.encounter(player, updatedProfile, rows)
             result.infos = filtered(player, updatedProfile.world.zone, rows)
+        elseif command=="zone_goto" or command=="set_fleet_battle" then
+            result.infos=filtered(player,updatedProfile.world.zone,World.list(player,updatedProfile.world.zone))
         end
 
         -- Replica handles synchronization. The remote returns acknowledgement only.
@@ -288,8 +288,9 @@ function PlayerDataService.commitBattleRound(
             Rules.updateDaring(updatedProfile, catalogue, os.time())
             if outcome then
                 Rules.advanceQuest(updatedProfile, catalogue, "battle_finish")
-                if outcome == "win" then
+                if outcome == "win" or outcome=="boss_win" then
                     Rules.advanceQuest(updatedProfile, catalogue, "battle_win")
+                    if outcome=="boss_win" then Rules.advanceQuest(updatedProfile,catalogue,"boss_win") end
                 end
             end
         end
