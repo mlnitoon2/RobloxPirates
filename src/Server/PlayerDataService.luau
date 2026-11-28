@@ -41,7 +41,7 @@ function PlayerDataService.initialize(player: Player): boolean
 
     local updatedProfile = PlayerState.Clone(profile, true)
     updatedProfile.perks = PassService.refresh(player)
-    Rules.applyVIPDaily(updatedProfile,os.time())
+    Rules.applyVIPDaily(updatedProfile, os.time())
     Rules.initialize(updatedProfile, catalogue, os.time(), player.DisplayName)
     updatedProfile.revision = (updatedProfile.revision or 0) + 1
 
@@ -113,7 +113,7 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
         local updatedProfile = PlayerState.Clone(profile, true)
         local accepted, result
         updatedProfile.perks = PassService.get(player)
-        Rules.applyVIPDaily(updatedProfile,os.time())
+        Rules.applyVIPDaily(updatedProfile, os.time())
         Rules.updateDaring(updatedProfile, catalogue, os.time())
         if command == "admin_cheat" and parameters.type == "reset_everything" then
             updatedProfile =
@@ -122,7 +122,7 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
                 PlayerState.Clone(profile.product_receipts or {}, true)
             updatedProfile.materials["11"] = profile.materials["11"] or 0
             updatedProfile.redeemed_codes = PlayerState.Clone(profile.redeemed_codes or {}, true)
-            updatedProfile.vip_daily_day=profile.vip_daily_day
+            updatedProfile.vip_daily_day = profile.vip_daily_day
             updatedProfile.perks = PassService.get(player)
             Rules.initialize(updatedProfile, catalogue, os.time(), player.DisplayName)
             accepted, result = true, {}

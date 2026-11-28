@@ -27,7 +27,8 @@ function DiceSlider.mount(parent, resources, count, maximum, onChanged, zOffset)
     end
     local complete = true
     for index = 1, 8 do
-        icons[index] = create("dice_sm_green00" .. index, (index - 1) * SLOT_WIDTH + (SLOT_WIDTH-26)/2, 0)
+        icons[index] =
+            create("dice_sm_green00" .. index, (index - 1) * SLOT_WIDTH + (SLOT_WIDTH - 26) / 2, 0)
         if not icons[index] then
             complete = false
         end
@@ -39,7 +40,13 @@ function DiceSlider.mount(parent, resources, count, maximum, onChanged, zOffset)
     end
     create("battle_slider_left", 0, 19)
     for index = 1, 7 do
-        create("battle_slider_mid", 23 + (index - 1) * (TRACK_WIDTH-46)/7, 19, (TRACK_WIDTH-46)/7/23, 1)
+        create(
+            "battle_slider_mid",
+            23 + (index - 1) * (TRACK_WIDTH - 46) / 7,
+            19,
+            (TRACK_WIDTH - 46) / 7 / 23,
+            1
+        )
     end
     create("battle_slider_right", TRACK_WIDTH - 23, 19)
     local current = math.clamp(count, 1, maximum)

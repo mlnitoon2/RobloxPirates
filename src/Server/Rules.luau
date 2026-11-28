@@ -84,12 +84,16 @@ local function change(data, id, amount)
     return true
 end
 
-function Rules.applyVIPDaily(data,now)
-    local day=math.floor(now/86400)
-    if not (data.perks and data.perks.vip) or (data.vip_daily_day or -1)>=day then return false end
-    if balance(data,12)>MAX_BALANCE-3 then return false end
-    change(data,12,3)
-    data.vip_daily_day=day
+function Rules.applyVIPDaily(data, now)
+    local day = math.floor(now / 86400)
+    if not (data.perks and data.perks.vip) or (data.vip_daily_day or -1) >= day then
+        return false
+    end
+    if balance(data, 12) > MAX_BALANCE - 3 then
+        return false
+    end
+    change(data, 12, 3)
+    data.vip_daily_day = day
     return true
 end
 

@@ -11,7 +11,7 @@ local BattleService = require(ServerScriptService.PiratesServerModules.BattleSer
 local LiveBattleService = require(ServerScriptService.PiratesServerModules.LiveBattleService)
 local ProductService = require(ServerScriptService.PiratesServerModules.ProductService)
 local PassService = require(ServerScriptService.PiratesServerModules.PassService)
-local World=require(ServerScriptService.PiratesServerModules.WorldDirectory)
+local World = require(ServerScriptService.PiratesServerModules.WorldDirectory)
 
 assert(
     #StaticData.grid_objects > 0 and #StaticData.blueprints > 0,

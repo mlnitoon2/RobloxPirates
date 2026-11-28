@@ -18,8 +18,8 @@ local cache = {}
 local pending = {}
 local lastZone = {}
 local ghostCache, ghostLocal, ghostWrites = {}, {}, {}
-local lastLiveWrite={}
-local MAX_LOCAL_GHOSTS=100
+local lastLiveWrite = {}
+local MAX_LOCAL_GHOSTS = 100
 local GHOST_TTL = 7 * 24 * 60 * 60
 local GHOST_BASE = 1000000000000
 
@@ -116,12 +116,16 @@ local function saveGhost(row, force)
     ghost.job_id = nil
     ghost.updated = os.time()
     ghostLocal[ghost.user_id] = ghost
-    local count,oldest,oldestTime=0,nil,math.huge
-    for id,item in ghostLocal do
-        count+=1
-        if id~=ghost.user_id and item.updated<oldestTime then oldest,oldestTime=id,item.updated end
+    local count, oldest, oldestTime = 0, nil, math.huge
+    for id, item in ghostLocal do
+        count += 1
+        if id ~= ghost.user_id and item.updated < oldestTime then
+            oldest, oldestTime = id, item.updated
+        end
     end
-    if count>MAX_LOCAL_GHOSTS and oldest then ghostLocal[oldest]=nil end
+    if count > MAX_LOCAL_GHOSTS and oldest then
+        ghostLocal[oldest] = nil
+    end
     if RunService:IsStudio() then
         return
     end
@@ -214,7 +218,7 @@ function World.publish(player, profile, locked)
         available = not locked,
         rafts = copyFleet(profile),
     }
-    local previousRow=localRows[id]
+    local previousRow = localRows[id]
     localRows[id] = row
     -- Do not publish a truncated fleet. Oversized fleets remain visible but
     -- unavailable for remote snapshot challenges.
@@ -227,10 +231,20 @@ function World.publish(player, profile, locked)
     if RunService:IsStudio() or id <= 0 then
         return
     end
-    if pending[id] then return end
-    local previous=lastLiveWrite[id]
-    local moved=not previousRow or previousRow.zone~=row.zone or previousRow.map_x~=row.map_x or previousRow.map_y~=row.map_y or previousRow.available~=row.available or previousRow.fleet_battle~=row.fleet_battle or previousRow.safe~=row.safe
-    if previous and not moved and os.clock()-previous<15 then return end
+    if pending[id] then
+        return
+    end
+    local previous = lastLiveWrite[id]
+    local moved = not previousRow
+        or previousRow.zone ~= row.zone
+        or previousRow.map_x ~= row.map_x
+        or previousRow.map_y ~= row.map_y
+        or previousRow.available ~= row.available
+        or previousRow.fleet_battle ~= row.fleet_battle
+        or previousRow.safe ~= row.safe
+    if previous and not moved and os.clock() - previous < 15 then
+        return
+    end
     pending[id] = true
     task.spawn(function()
         -- Serialize writes per player; coalesce changes during a yielding call.
@@ -249,7 +263,7 @@ function World.publish(player, profile, locked)
             end)
             if ok then
                 lastZone[id] = sent.zone
-                lastLiveWrite[id]=os.clock()
+                lastLiveWrite[id] = os.clock()
             else
                 report(err)
             end
@@ -266,7 +280,7 @@ function World.remove(player)
     end
     localRows[id] = nil
     ghostWrites[id] = nil
-    lastLiveWrite[id]=nil
+    lastLiveWrite[id] = nil
     local zone = lastZone[id] or (row and row.zone)
     lastZone[id] = nil
     -- A TTL also cleans up crashed servers. Avoid racing a newer session.
@@ -766,23 +780,33 @@ function World.emptyTile(player, profile)
     return bestX, bestY
 end
 -- Keep idle live captains visible without cloning their full profile every tick.
+
 function World.start()
     task.spawn(function()
         while task.wait(5) do
             if not RunService:IsStudio() then
-                for id,row in localRows do
-                    if not pending[id] and os.clock()-(lastLiveWrite[id] or 0)>=25 then
-                        pending[id]=true
+                for id, row in localRows do
+                    if not pending[id] and os.clock() - (lastLiveWrite[id] or 0) >= 25 then
+                        pending[id] = true
                         task.spawn(function()
-                            local sent=localRows[id]
+                            local sent = localRows[id]
                             if sent then
-                                local copy=table.clone(sent)
-                                copy.updated=os.time()
-                                local ok,err=pcall(function() store(copy.zone):SetAsync(tostring(id),copy,TTL,copy.updated) end)
-                                if ok then lastLiveWrite[id]=os.clock();lastZone[id]=copy.zone else report(err) end
-                                if localRows[id]==sent then localRows[id]=copy end
+                                local copy = table.clone(sent)
+                                copy.updated = os.time()
+                                local ok, err = pcall(function()
+                                    store(copy.zone):SetAsync(tostring(id), copy, TTL, copy.updated)
+                                end)
+                                if ok then
+                                    lastLiveWrite[id] = os.clock()
+                                    lastZone[id] = copy.zone
+                                else
+                                    report(err)
+                                end
+                                if localRows[id] == sent then
+                                    localRows[id] = copy
+                                end
                             end
-                            pending[id]=nil
+                            pending[id] = nil
                         end)
                     end
                 end
