@@ -1,6 +1,6 @@
 -- Snapshot battle rules reconstructed from RaftPrivate/server.py.
 local BattleRules = {}
-local Combat = if script then require(script.Parent.BattleCombat) else require('./BattleCombat')
+local Combat = if script then require(script.Parent.BattleCombat) else require("./BattleCombat")
 
 local function integer(value, minimum, maximum)
     return type(value) == "number"
@@ -88,7 +88,10 @@ end
 
 function BattleRules.startPackets(battle)
     return {
-        packet("gs_start_battle", { attacker = battle.attacker, whole_fleet = battle.whole == true }),
+        packet(
+            "gs_start_battle",
+            { attacker = battle.attacker, whole_fleet = battle.whole == true }
+        ),
         packet(
             "gs_opponent",
             { player_object = { display_name = battle.opponentName, rafts = battle.opponentRafts } }
@@ -191,7 +194,12 @@ function BattleRules.apply(battle, command, parameters, rollDice)
             or (battle.attacker and parameters.attack_raft or parameters.defend_raft)
         local ownRaft = findRaft(battle.ownRafts, ownId)
         if battle.whole then
-            for _, candidate in battle.ownRafts do if combatRaft(candidate) then ownRaft=candidate; break end end
+            for _, candidate in battle.ownRafts do
+                if combatRaft(candidate) then
+                    ownRaft = candidate
+                    break
+                end
+            end
         end
         local opponentRaft
         for _, candidate in battle.opponentRafts do
@@ -248,13 +256,28 @@ function BattleRules.apply(battle, command, parameters, rollDice)
 
         local botCount = count
         if battle.bot then
-            local cap = battle.attacker and battle.tuning.BATTLE_MAX_DEFEND_DICE or battle.tuning.BATTLE_MAX_ATTACK_DICE
-            botCount = Combat.botDice(battle.whole and battle.opponentRafts or {battle.opponentRaft}, battle.whole and battle.ownRafts or {battle.ownRaft}, maxDice(battle.opponentRafts,cap), battle.botTier, rollDice)
+            local cap = battle.attacker and battle.tuning.BATTLE_MAX_DEFEND_DICE
+                or battle.tuning.BATTLE_MAX_ATTACK_DICE
+            botCount = Combat.botDice(
+                battle.whole and battle.opponentRafts or { battle.opponentRaft },
+                battle.whole and battle.ownRafts or { battle.ownRaft },
+                maxDice(battle.opponentRafts, cap),
+                battle.botTier,
+                rollDice
+            )
         end
-        local attackCount, defendCount = battle.attacker and count or botCount, battle.attacker and botCount or count
-        local results, attackDamage, defenseDamage = Combat.rollPools(attackCount,defendCount,
-            function() return battle.loadedDice and battle.attacker and 6 or rollDice() end,
-            function() return battle.loadedDice and not battle.attacker and 6 or rollDice() end)
+        local attackCount, defendCount =
+            battle.attacker and count or botCount, battle.attacker and botCount or count
+        local results, attackDamage, defenseDamage = Combat.rollPools(
+            attackCount,
+            defendCount,
+            function()
+                return battle.loadedDice and battle.attacker and 6 or rollDice()
+            end,
+            function()
+                return battle.loadedDice and not battle.attacker and 6 or rollDice()
+            end
+        )
         local damage = battle.attacker and attackDamage or defenseDamage
         local counterDamage = battle.attacker and defenseDamage or attackDamage
 
@@ -310,12 +333,19 @@ function BattleRules.apply(battle, command, parameters, rollDice)
         local damagePerPip = battle.tuning.BATTLE_DAMAGE_PER_PIP or 10
         if battle.whole then
             local updates = {}
-            for _, fleet in {battle.ownRafts,battle.opponentRafts} do
-                local amount = (fleet==battle.ownRafts and counterDamage or damage)*damagePerPip
+            for _, fleet in { battle.ownRafts, battle.opponentRafts } do
+                local amount = (fleet == battle.ownRafts and counterDamage or damage) * damagePerPip
                 for _, raft in fleet do
                     if Combat.isExposed(raft) then
-                        hit(raft,amount)
-                        table.insert(updates,{user_raft_id=raft.user_raft_id,current_bp=raft.current_bp,state=raft.state})
+                        hit(raft, amount)
+                        table.insert(
+                            updates,
+                            {
+                                user_raft_id = raft.user_raft_id,
+                                current_bp = raft.current_bp,
+                                state = raft.state,
+                            }
+                        )
                     end
                 end
             end
@@ -325,7 +355,11 @@ function BattleRules.apply(battle, command, parameters, rollDice)
             if battle.fairFight and counterDamage > 0 then
                 local own = battle.ownRaft
                 hit(own, counterDamage * damagePerPip)
-                results[1].other_target_raft = { user_raft_id = own.user_raft_id, current_bp = own.current_bp, state = own.state }
+                results[1].other_target_raft = {
+                    user_raft_id = own.user_raft_id,
+                    current_bp = own.current_bp,
+                    state = own.state,
+                }
             end
         end
         results[1].target_components = componentTargets
