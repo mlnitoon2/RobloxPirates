@@ -1,6 +1,7 @@
 return {
     Resources = require(script.Resources),
     Sprite = require(script.Sprite),
+    Picking = require(script.Picking),
     Canvas = require(script.Canvas),
     AEAnim = require(script.AEAnim),
     MenuRedux = require(script.MenuRedux),

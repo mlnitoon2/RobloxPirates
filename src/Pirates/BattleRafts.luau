@@ -65,8 +65,8 @@ function BattleRafts:show(player, id)
     self.renderer:draw(raft, self.ocean)
 end
 
-function BattleRafts:fire()
-    self.renderer:playAttack()
+function BattleRafts:fire(componentId)
+    self.renderer:playAttack(componentId)
 end
 
 function BattleRafts:destroy()

@@ -50,8 +50,8 @@ function AEAnim:outerMatrix()
     local xScale = self.scale * (self.hflip and -1 or 1)
     local yScale = self.scale * (self.vflip and -1 or 1)
     local cosine, sine = math.cos(math.rad(self.rotation)), math.sin(math.rad(self.rotation))
-    local xOffset = self.hflip and self.comp.width * self.scale or 0
-    local yOffset = self.vflip and self.comp.height * self.scale or 0
+    local xOffset = self.hflip and (self.comp.width or 0) * self.scale or 0
+    local yOffset = self.vflip and (self.comp.height or 0) * self.scale or 0
     return {
         cosine * xScale,
         sine * xScale,
@@ -78,6 +78,7 @@ function AEAnim:seek(t, dt)
     end
     local outer = self:outerMatrix()
     local textSeen = {}
+    self.pickLayers = {}
     for i, source in ipairs(frame) do
         local d = table.clone(source)
         local m = Pose.multiply(outer, { d.a, d.b, d.c, d.d, d.tx, d.ty })
@@ -130,6 +131,8 @@ function AEAnim:seek(t, dt)
             cell = self.resources:raw(path, { x = d.cropX, y = d.cropY, w = d.cropW, h = d.cropH })
         end
         if sprite:setCell(cell) then
+            sprite:SetPickID(self.pickID)
+            self.pickLayers[i] = d.name
             local sx = math.sqrt(d.a * d.a + d.b * d.b)
             local sy = sx > 1e-8 and (d.a * d.d - d.b * d.c) / sx or 0
             local angle = math.deg(math.atan2(d.b, d.a))
@@ -402,6 +405,16 @@ end
 
 function AEAnim:GetPickID()
     return self.pickID
+end
+
+function AEAnim:pick(point)
+    if not self.visible or self.destroyed then return nil end
+    for index = #self.sprites, 1, -1 do
+        local sprite = self.sprites[index]
+        if self.pickLayers and self.pickLayers[index] and sprite:hitTest(point) then
+            return self.pickID, self.pickLayers[index]
+        end
+    end
 end
 
 function AEAnim:getLayerPose(name)

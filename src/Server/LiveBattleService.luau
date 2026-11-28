@@ -321,7 +321,7 @@ local function process(player, command, parameters)
         local count = side == 1 and parameters.attack_dice or parameters.defend_dice
         local accepted, results = LiveBattleRules.submit(match, side, count, function()
             return random:NextInteger(1, 6)
-        end)
+        end, parameters.weapon_id, parameters.target_component_id)
         if not accepted then
             return fail("Invalid dice selection")
         end

@@ -61,6 +61,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
     local animations = {}
     local phaseKey = ""
     local count, ownIndex, enemyIndex = 1, 1, 1
+    local weaponId, targetId = 0, 0
     local x, y = 0, 0
     local connection
     local closed = false
@@ -176,9 +177,44 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                         label.Text = "Dice: " .. count
                     end)
                 end
-                button("Roll", b.attacker and "Attack" or "Defend", 210, 80, 220, function()
-                    b:dice(count)
-                end)
+                if gameClient.liveBattle then
+                    local function choices(player, raftId, weaponsOnly)
+                        local list = {{id = 0, name = "Auto"}}
+                        local raft = player and player.rafts[raftId]
+                        for _, part in raft and raft.components or {} do
+                            local def = catalogue.objects[part.type]
+                            local id = part.type
+                            local weapon = id == 2 or id == 4 or (type(id)=="number" and id>=6 and id<=39 and id~=13 and id~=14 and id~=39)
+                            if def and part.state == 0 and part.bp > 0 and (not weaponsOnly or weapon) then
+                                table.insert(list, {id=part.id,name=def.name})
+                            end
+                        end
+                        table.sort(list,function(left,right) return left.id<right.id end)
+                        return list
+                    end
+                    local weapons = choices(gameClient.player,b.ownRaft,true)
+                    local targets = choices(gameClient.opponent,b.enemyRaft,false)
+                    local function selector(name, items, selectedId, x, setter)
+                        local index=1
+                        for i,item in items do if item.id==selectedId then index=i;break end end
+                        setter(items[index].id)
+                        local control
+                        control=button(name,name..": "..items[index].name,x,77,195,function()
+                            index=index%#items+1
+                            setter(items[index].id)
+                            control.Text=name..": "..items[index].name
+                        end)
+                    end
+                    selector("Weapon",weapons,weaponId,5,function(id) weaponId=id end)
+                    selector("Target",targets,targetId,205,function(id) targetId=id end)
+                    button("Roll",b.attacker and "Attack" or "Defend",405,77,225,function()
+                        b:dice(count,weaponId,targetId)
+                    end)
+                else
+                    button("Roll", b.attacker and "Attack" or "Defend", 210, 80, 220, function()
+                        b:dice(count)
+                    end)
+                end
             end
         elseif b.phase == "Over" then
             button("Plunder", "Continue", 210, 55, 220, function()
@@ -276,8 +312,14 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
         end
         if b.resultSequence > lastResultSequence then
             lastResultSequence = b.resultSequence
-            ownScene:fire()
-            enemyScene:fire()
+            local row = b.rolls[1] or {}
+            if gameClient.liveBattle then
+                ownScene:fire(b.resultAttacker and row.attack_component_id or row.defend_component_id)
+                enemyScene:fire(b.resultAttacker and row.defend_component_id or row.attack_component_id)
+            else
+                ownScene:fire()
+                enemyScene:fire()
+            end
         end
         if b.animationRemaining <= 0 then
             if next(animations) then
