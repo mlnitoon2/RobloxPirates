@@ -44,12 +44,14 @@ assert(ok and not changed and wallet.materials["11"] == 15)
 assert(not ProductGrant.apply(wallet, "receipt-2", { Amount = -1 }))
 print("Developer product receipt mutation passed")
 
-local multi={Grants={["4"]=500,["2"]=250,["3"]=150}}
-assert(ProductGrant.apply(wallet,"multi",multi))
-assert(wallet.materials["4"]==500 and wallet.materials["2"]==250 and wallet.materials["3"]==150)
-assert(ProductGrant.apply(wallet,"multi",multi))
-assert(wallet.materials["4"]==500)
-assert(not ProductGrant.apply(wallet,"invalid",{Grants={["2"]=10,["99"]=1}}))
-assert(wallet.materials["2"]==250 and not wallet.product_receipts.invalid)
-assert(not ProductGrant.apply(wallet,"empty",{}))
+local multi = { Grants = { ["4"] = 500, ["2"] = 250, ["3"] = 150 } }
+assert(ProductGrant.apply(wallet, "multi", multi))
+assert(
+    wallet.materials["4"] == 500 and wallet.materials["2"] == 250 and wallet.materials["3"] == 150
+)
+assert(ProductGrant.apply(wallet, "multi", multi))
+assert(wallet.materials["4"] == 500)
+assert(not ProductGrant.apply(wallet, "invalid", { Grants = { ["2"] = 10, ["99"] = 1 } }))
+assert(wallet.materials["2"] == 250 and not wallet.product_receipts.invalid)
+assert(not ProductGrant.apply(wallet, "empty", {}))
 print("Atomic multi-material grants passed")

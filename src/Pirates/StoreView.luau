@@ -194,7 +194,10 @@ local topics = {
                 "Sonar",
                 "A ping reveals matching captains for four seconds. Sail onto a pirate to engage.",
             },
-            { "Daring", "Stay in pirate waters with repaired equipment to fill your Daring Meter." },
+            {
+                "Daring",
+                "Stay in pirate waters with repaired equipment to fill your Daring Meter.",
+            },
         },
     },
     {
@@ -464,9 +467,18 @@ local function makeEntries(catalogue, profile, tabName)
         end
     end
 
-    for _,product in Products do
-        if (product.Tab or "Diamonds")==tabName then
-            table.insert(entries,{name=product.Name,product=product,sheet="rp_menu.xml",sprite=product.Sprite or "shop_tab_diamond",locked=product.DevProductID==0})
+    for _, product in Products do
+        if (product.Tab or "Diamonds") == tabName then
+            table.insert(
+                entries,
+                {
+                    name = product.Name,
+                    product = product,
+                    sheet = "rp_menu.xml",
+                    sprite = product.Sprite or "shop_tab_diamond",
+                    locked = product.DevProductID == 0,
+                }
+            )
         end
     end
     return entries
@@ -933,18 +945,39 @@ function StoreView.open(
                 false
             )
         elseif entry.product then
-            local grants=entry.product.Grants or {["11"]=entry.product.Amount}
-            local lines={}
-            local keys={}
-            for id in grants do table.insert(keys,id) end
-            table.sort(keys,function(a,b) return tonumber(a)<tonumber(b) end)
-            for _,id in keys do
-                local material=catalogue.materials[tonumber(id)]
-                table.insert(lines,tostring(grants[id]).." "..(material and material.name or id))
+            local grants = entry.product.Grants or { ["11"] = entry.product.Amount }
+            local lines = {}
+            local keys = {}
+            for id in grants do
+                table.insert(keys, id)
             end
-            local description=table.concat(lines,", ")
-            if (entry.product.Tab or "Diamonds")=="Diamonds" then description..=". Exchange diamonds for gold in the Gold tab." end
-            bodyText(details,resources,"Description",description,132,34,280,70,240,0.9,true)
+            table.sort(keys, function(a, b)
+                return tonumber(a) < tonumber(b)
+            end)
+            for _, id in keys do
+                local material = catalogue.materials[tonumber(id)]
+                table.insert(
+                    lines,
+                    tostring(grants[id]) .. " " .. (material and material.name or id)
+                )
+            end
+            local description = table.concat(lines, ", ")
+            if (entry.product.Tab or "Diamonds") == "Diamonds" then
+                description ..= ". Exchange diamonds for gold in the Gold tab."
+            end
+            bodyText(
+                details,
+                resources,
+                "Description",
+                description,
+                132,
+                34,
+                280,
+                70,
+                240,
+                0.9,
+                true
+            )
             actionLabel = entry.locked and "Not configured" or "Buy with Robux"
             if not entry.locked then
                 action = function()
