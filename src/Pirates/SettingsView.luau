@@ -2,12 +2,11 @@ local Hydra = require(game:GetService("ReplicatedStorage").Hydra)
 local Widgets = require(script.Parent.Widgets)
 local UserInputService = game:GetService("UserInputService")
 local SettingsView = {}
-local SHEET = "xml_resources/rp_menu.xml"
 
 function SettingsView.open(parent, resources, _kind, profile, _catalogue, onClose)
     local root = Widgets.frame(parent, "PirateOptions", 0, 0, 640, 400, nil, 600)
-    local shade = Hydra.Canvas.modalShade(root, 599, 0.32)
-    local panel = Widgets.frame(root, "Panel", 138, 60, 364, 280, Color3.fromRGB(9, 29, 35), 610)
+    local shade = Hydra.Canvas.modalShade(root, 599, 0.20)
+    local panel = Widgets.frame(root, "Panel", 70, 35, 500, 330, Color3.fromRGB(9, 29, 35), 610)
     panel.Active = true
     local cell = resources:raw("gfx/menu/popup_bg.png")
     if cell and resources:image(cell.image) ~= "" then
@@ -16,8 +15,8 @@ function SettingsView.open(parent, resources, _kind, profile, _catalogue, onClos
             resources,
             cell,
             { left = 16, right = 16, top = 16, bottom = 16 },
-            364,
-            280,
+            500,
+            330,
             611
         )
     end
@@ -36,16 +35,16 @@ function SettingsView.open(parent, resources, _kind, profile, _catalogue, onClos
         l.TextStrokeTransparency = 0.25
         return l
     end
-    local title = text("Title", "Options", 0, 8, 364, 34, 23)
+    local title = text("Title", "Options", 0, 8, 500, 34, 23)
     local font = resources.data.fonts.rp_font_title
     if font and resources:image(font.image) ~= "" then
         local b = Hydra.BitmapFont.new(panel, resources, font)
         b.root.Position = title.Position
         b.root.Size = title.Size
-        b:draw("Options", 364, 34, 1, false, true, "CENTER", Color3.new(1, 1, 1), 635, 1, true)
+        b:draw("Options", 500, 34, 1, false, true, "CENTER", Color3.new(1, 1, 1), 635, 1, true)
         title.Visible = false
     end
-    local errorLabel = text("Status", "", 8, 227, 348, 20, 12)
+    local errorLabel = text("Status", "", 8, 303, 484, 20, 12)
     local function destroy()
         if closed then
             return
@@ -74,33 +73,32 @@ function SettingsView.open(parent, resources, _kind, profile, _catalogue, onClos
     end
     for i, row in { { "SFX", "Sound", "sfx" }, { "Music", "Music", "music" } } do
         local channel, label, key = table.unpack(row)
-        local y = 52 + (i - 1) * 82
-        local amount = text(key, label, 0, y, 364, 24, 17)
-        local track =
-            Widgets.frame(panel, "Track", 75, y + 34, 214, 12, Color3.fromRGB(41, 76, 82), 620)
-        local fill = Widgets.frame(track, "Fill", 0, 0, 0, 12, Color3.fromRGB(106, 198, 62), 621)
-        local peg = Widgets.frame(track, "Peg", 0, -6, 19, 24, Color3.fromRGB(240, 215, 142), 622)
-        local mute = Widgets.button(panel, "Mute" .. key, "", 12, y + 28, 52, 32, function() end)
-        mute.ZIndex = 635
-        local previousVolume = values[key] > 0 and values[key] or 100
+        local y = 62 + (i - 1) * 107
+        local cyan = Color3.fromRGB(79, 204, 237)
+        local plate = Widgets.frame(panel, "TitleHolder", 150, y, 200, 32, Color3.fromRGB(35, 55, 62), 620)
+        local amount = text(key, string.upper(label), 150, y, 200, 32, 20)
+        amount.TextColor3 = cyan
+        local track = Widgets.frame(panel, "Track", 165, y + 56, 170, 14, Color3.fromRGB(40, 65, 78), 620)
+        local fill = Widgets.frame(track, "Fill", 0, 0, 0, 14, cyan, 621)
+        local peg = Widgets.frame(track, "Peg", 0, -8, 24, 30, Color3.fromRGB(195, 215, 221), 622)
         local function set(n)
             values[key] = math.clamp(math.round(n), 0, 100)
-            if values[key] > 0 then
-                previousVolume = values[key]
-            end
             Hydra.SoundEngine.setChannelVolume(channel, values[key] / 100)
-            fill.Size = UDim2.fromOffset(214 * values[key] / 100, 12)
-            peg.Position = UDim2.fromOffset(214 * values[key] / 100 - 9, -6)
-            amount.Text = label .. "  " .. values[key] .. "%"
-            mute.Text = values[key] == 0 and "Off" or "On"
-            mute.BackgroundColor3 = values[key] == 0 and Color3.fromRGB(172, 52, 40)
-                or Color3.fromRGB(61, 137, 53)
+            fill.Size = UDim2.fromOffset(170 * values[key] / 100, 14)
+            peg.Position = UDim2.fromOffset(170 * values[key] / 100 - 12, -8)
+            amount.Text = string.upper(label) .. "  " .. values[key] .. "%"
         end
-        mute.Activated:Connect(function()
-            set(values[key] > 0 and 0 or previousVolume)
-            sound:play("audio/sfx/menu_button_down.wav")
-        end)
-        local hit = Widgets.button(panel, "Adjust" .. key, "", 68, y + 20, 228, 43, function() end)
+        for _, direction in {-1, 1} do
+            local arrow = Widgets.button(panel, key .. tostring(direction), direction == -1 and "◀" or "▶",
+                direction == -1 and 9 or 435, y + 33, 56, 56, function()
+                    set(values[key] + direction * 10)
+                    sound:play("audio/sfx/menu_button_down.wav")
+                end)
+            arrow.ZIndex = 635
+            arrow.TextSize = 26
+            arrow.TextColor3 = cyan
+        end
+        local hit = Widgets.button(panel, "Adjust" .. key, "", 149, y + 38, 202, 50, function() end)
         hit.BackgroundTransparency = 1
         hit.ZIndex = 635
         local pointer
@@ -146,14 +144,15 @@ function SettingsView.open(parent, resources, _kind, profile, _catalogue, onClos
         )
         set(values[key])
     end
-    local ok = Widgets.button(panel, "Save", "OK", 115, 249, 134, 28, save)
-    ok.ZIndex = 640
-    local cancel = Widgets.button(panel, "Close", "X", 326, 5, 32, 32, function()
-        Hydra.SoundEngine.setChannelVolume("Music", (tonumber(saved.music) or 100) / 100)
-        Hydra.SoundEngine.setChannelVolume("SFX", (tonumber(saved.sfx) or 100) / 100)
-        destroy()
-    end)
-    cancel.ZIndex = 640
-    return { close = destroy }
+    local back = Widgets.button(panel, "Back", "BACK", 175, 275, 150, 32, save)
+    back.ZIndex = 640
+    back.TextColor3 = Color3.fromRGB(79, 204, 237)
+    return { close = function()
+        if not closed then
+            Hydra.SoundEngine.setChannelVolume("Music", (tonumber(saved.music) or 100) / 100)
+            Hydra.SoundEngine.setChannelVolume("SFX", (tonumber(saved.sfx) or 100) / 100)
+            destroy()
+        end
+    end }
 end
 return SettingsView

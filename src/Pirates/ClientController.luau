@@ -666,6 +666,20 @@ function ClientController.start(ownerScript: LocalScript)
             placing = placing and t ~= Enum.UserInputType.MouseButton2,
         }
     end)
+    local pinchScale = 1
+    connect(UserInputService.TouchPinch, function(positions, scale, _, state, processed)
+        if processed or not fleet or dive or overlay or battleOverlay then return end
+        if state == Enum.UserInputState.Begin then
+            pinchScale = 1
+            dragGesture = nil
+        elseif state == Enum.UserInputState.Change and #positions >= 2 then
+            dragGesture = nil
+            local point = canvas:point((positions[1] + positions[2]) / 2)
+            ocean:ZoomAt(math.clamp(scale / math.max(0.001, pinchScale), 0.75, 1.33), point)
+            pinchScale = scale
+            needsRedraw = true
+        end
+    end)
     connect(UserInputService.InputChanged, function(input)
         if not fleet or dive or overlay or battleOverlay then
             return

@@ -74,8 +74,8 @@ function BattleMenus:setPlacementState(state)
     local text = self.positioning:GetComponent("InstructionText", "Text")
     local labels = {
         [0] = "Choose attack position",
-        [1] = "Choose attacking raft",
-        [2] = "Choose defending raft",
+        [1] = "Choose your own raft",
+        [2] = "Confirm your raft",
         [3] = "Invalid attack position",
     }
     self.bus:Send({ name = "rp::MsgBattlePlacementState", state_ = state })

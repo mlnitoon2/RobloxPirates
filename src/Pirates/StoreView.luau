@@ -16,7 +16,7 @@ local tabs = {
     { name = "Blueprints", icon = "shop_tab_blueprints" },
     { name = "Inventory", icon = "shop_tab_inventory" },
     { name = "Misc", icon = "shop_tab_misc" },
-    { name = "Settings", icon = "rp_sound_on" },
+    { name = "Settings", icon = "shop_tab_free" },
     { name = "Gold", icon = "shop_tab_gold" },
     { name = "Diamonds", icon = "shop_tab_diamond" },
 }
