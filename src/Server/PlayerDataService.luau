@@ -6,6 +6,7 @@ local StaticData = require(ReplicatedStorage.StaticData)
 local Rules = require(script.Parent.Rules)
 local BattleSettlement = require(script.Parent.BattleSettlement)
 local ProductGrant = require(script.Parent.ProductGrant)
+local PassService=require(script.Parent.PassService)
 local World = require(script.Parent.WorldDirectory)
 
 local PlayerDataService = {}
@@ -39,6 +40,7 @@ function PlayerDataService.initialize(player: Player): boolean
     end
 
     local updatedProfile = PlayerState.Clone(profile, true)
+    updatedProfile.perks=PassService.refresh(player)
     Rules.initialize(updatedProfile, catalogue, os.time(), player.DisplayName)
     updatedProfile.revision = (updatedProfile.revision or 0) + 1
 
@@ -109,6 +111,7 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
         -- Stage dependent changes before publishing a consistent profile update.
         local updatedProfile = PlayerState.Clone(profile, true)
         local accepted, result
+        updatedProfile.perks=PassService.get(player)
         Rules.updateDaring(updatedProfile, catalogue, os.time())
         if command == "admin_cheat" and parameters.type == "reset_everything" then
             updatedProfile =
@@ -116,6 +119,8 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
             updatedProfile.product_receipts =
                 PlayerState.Clone(profile.product_receipts or {}, true)
             updatedProfile.materials["11"] = profile.materials["11"] or 0
+            updatedProfile.redeemed_codes=PlayerState.Clone(profile.redeemed_codes or {},true)
+            updatedProfile.perks=PassService.get(player)
             Rules.initialize(updatedProfile, catalogue, os.time(), player.DisplayName)
             accepted, result = true, {}
         elseif command == "admin_cheat" and parameters.type == "player_dup" then
@@ -135,6 +140,8 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
             updatedProfile.rafts = PlayerState.Clone(starter.rafts, true)
             updatedProfile.active_dives = {}
             accepted, result = true, {}
+        elseif command=="refresh_perks" then
+            accepted,result=true,{}
         else
             accepted, result =
                 Rules.apply(updatedProfile, catalogue, command, parameters, os.time())
@@ -345,11 +352,11 @@ function PlayerDataService.grantProduct(player, purchaseId, product)
     while
         player.Parent == Players
         and os.clock() < deadline
-        and (not PlayerDataService.isReady(player) or busyPlayers[player])
+        and (not PlayerDataService.isReady(player) or busyPlayers[player] or (product.RepairAll and battleLockedPlayers[player]))
     do
         task.wait(0.15)
     end
-    if not PlayerDataService.isReady(player) or busyPlayers[player] then
+    if not PlayerDataService.isReady(player) or busyPlayers[player] or (product.RepairAll and battleLockedPlayers[player]) then
         return false
     end
     if type(PlayerState.GetProfile) ~= "function" then
@@ -377,7 +384,7 @@ function PlayerDataService.grantProduct(player, purchaseId, product)
             return false
         end
         local updated = PlayerState.Clone(current, true)
-        local valid, changed = ProductGrant.apply(updated, purchaseId, product)
+        local valid, changed = ProductGrant.apply(updated, purchaseId, product, catalogue)
         if not valid then
             return false
         end

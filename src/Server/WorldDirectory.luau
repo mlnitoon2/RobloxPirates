@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Static = require(ReplicatedStorage.StaticData)
 local Bosses = require(ReplicatedStorage.StaticData.Bosses)
 local BossFleet = require(script.Parent.BossFleet)
+local Crew=require(script.Parent.CrewGenerator)
 local Rules = require(script.Parent.Rules)
 local catalogue = Rules.catalogue(Static)
 local World = {}
@@ -76,6 +77,7 @@ local function public(row)
     return {
         user_id = row.user_id,
         display_name = row.display_name,
+        vip = row.vip == true,
         zone = row.zone,
         map_x = row.map_x,
         map_y = row.map_y,
@@ -94,6 +96,7 @@ function World.publish(player, profile, locked)
     local row = {
         user_id = id,
         display_name = profile.display_name,
+        vip = profile.perks and profile.perks.vip == true or false,
         zone = profile.world.zone,
         map_x = profile.world.x,
         map_y = profile.world.y,
@@ -344,42 +347,7 @@ local function botFleet(zone, tier, rng)
             state = 0,
             components = {},
         }
-        local number = tier == 1 and 1 or tier == 2 and 2 or tier == 3 and 3 or 4
-        for j = 1, number do
-            local maxWeapon = math.min(38, 8 + (zone - 1) * 4 + (tier - 1) * 3)
-            local weapon = tier == 1 and rng:NextInteger(6, 8) or rng:NextInteger(6, maxWeapon)
-            local def = definitions[weapon]
-            if def then
-                for attempt = 1, 28 do
-                    local px, py = rng:NextInteger(0, 5), rng:NextInteger(0, 5)
-                    if Rules.canPlace(catalogue, raft, weapon, px, py, false) then
-                        nextId += 1
-                        table.insert(raft.components, {
-                            user_raft_component_id = nextId,
-                            component_id = weapon,
-                            pos_x = px,
-                            pos_y = py,
-                            current_bp = def.bp,
-                            state = 0,
-                            flipped = 0,
-                        })
-                        break
-                    end
-                end
-            end
-        end
-        if #raft.components == 0 then
-            nextId += 1
-            table.insert(raft.components, {
-                user_raft_component_id = nextId,
-                component_id = 6,
-                pos_x = 2,
-                pos_y = 2,
-                current_bp = definitions[6].bp,
-                state = 0,
-                flipped = 0,
-            })
-        end
+        nextId=Crew.populate(catalogue,raft,zone,tier,rng,nextId,Rules.canPlace)
         table.insert(fleet, raft)
     end
     return fleet

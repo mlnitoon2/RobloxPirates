@@ -7,8 +7,8 @@ local Widgets = require(script.Parent.Widgets)
 local DiveView = {}
 local sheet = "xml_resources/rp_diving.xml"
 
-function DiveView.open(root, canvas, resources, onClose)
-    local sim = DivingGame.new()
+function DiveView.open(root, canvas, resources, onClose, duration)
+    local sim = DivingGame.new(nil,duration)
     local layer = Widgets.frame(root, "Dive", 0, 0, 640, 400, nil, 200)
     local shade = Hydra.Sprite.new(layer, resources)
     shade:setCell(resources:raw("gfx/menu/menu_overlay.png"))

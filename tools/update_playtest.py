@@ -28,7 +28,7 @@ def get(url):
 def merge_products(upstream, local):
     # Product names are stable keys. Preserve configured IDs across catalogue
     # additions, but use upstream grant definitions; never silently drop IDs.
-    pattern = re.compile(r'Name\s*=\s*"([^"]+)"(?:(?!\bName\s*=).)*?DevProductID\s*=\s*(\d+)', re.S)
+    pattern = re.compile(r'Name\s*=\s*"([^"]+)"(?:(?!\bName\s*=).)*?(?:DevProductID|GamePassID)\s*=\s*(\d+)', re.S)
     old = dict(pattern.findall(local.decode("utf-8")))
     new = dict(pattern.findall(upstream.decode("utf-8")))
     if not old or not new or any(name not in new and int(id_) for name,id_ in old.items()):
@@ -51,7 +51,7 @@ def main():
             data=get(f"https://raw.githubusercontent.com/{REPO}/{revision}/{path}")
             actual=hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()
             if actual!=hashes[path]: raise ValueError("Integrity check failed: "+path)
-            if path == "src/Pirates/DevProducts.luau" and (ROOT/path).is_file():
+            if path in ("src/Pirates/DevProducts.luau","src/Pirates/Gamepasses.luau") and (ROOT/path).is_file():
                 data=merge_products(data,(ROOT/path).read_bytes())
                 print("Merged developer products; preserved configured IDs")
             payload[path]=data

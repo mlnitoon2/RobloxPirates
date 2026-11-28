@@ -1,3 +1,5 @@
+local Codes=if script then require(script.Parent.Codes) else require("./Codes")
+local Crew=if script then require(script.Parent.CrewGenerator) else require("./CrewGenerator")
 -- Pure domain logic adapted from RaftPrivate's construction, world and tutorial modules.
 local Rules = {}
 local MAX_BALANCE = 2147483647
@@ -86,6 +88,7 @@ local function rewardQuest(data, q)
     for id, amount in pairs(q.rewards or {}) do
         local material = tonumber(id)
         if material and integer(amount, 0, MAX_BALANCE) then
+            if material==4 and data.perks and data.perks.vip then amount=math.floor(amount*1.25) end
             change(data, material, math.min(amount, MAX_BALANCE - balance(data, material)))
         end
     end
@@ -322,7 +325,18 @@ end
 
 function Rules.apply(data, c, cmd, p, now)
     local parent, id = p.parent_id, p.object_id
-    if cmd == "gs_settings" then
+    if cmd=="redeem_code" then
+        if type(p.code)~="string" or #p.code>64 then return fail("Invalid code") end
+        local key=string.upper(string.match(p.code,"^%s*(.-)%s*$") or "")
+        local grants=Codes[key]
+        if not grants then return fail("Unknown code") end
+        data.redeemed_codes=data.redeemed_codes or {}
+        if data.redeemed_codes[key] then return fail("Code already redeemed") end
+        for id,amount in grants do if balance(data,tonumber(id))>MAX_BALANCE-amount then return fail("Inventory full") end end
+        for id,amount in grants do change(data,tonumber(id),amount) end
+        data.redeemed_codes[key]=true
+        return success({materials=grants})
+    elseif cmd == "gs_settings" then
         if not integer(p.music, 0, 100) or not integer(p.sfx, 0, 100) then
             return fail("Invalid settings")
         end
@@ -349,6 +363,20 @@ function Rules.apply(data, c, cmd, p, now)
         elseif p.type == "loaded_dice" or p.type == "unloaded_dice" then
             data.loaded_dice = p.type == "loaded_dice"
             return success()
+        elseif p.type=="fill_fighters_realistic" then
+            local rng=Random.new()
+            local added=0
+            for _,raft in data.rafts do
+                for i=#raft.components,1,-1 do
+                    if Crew.isFighter(raft.components[i].component_id) then table.remove(raft.components,i) end
+                end
+                if raft.state==0 and raft.raft_id~=1 and raft.raft_id~=41 then
+                    local n
+                    data.next_object_id,n=Crew.populate(c,raft,data.world.zone, rng:NextInteger(1,4),rng,data.next_object_id,canPlace)
+                    added+=n
+                end
+            end
+            return success({added=added})
         elseif p.type == "fill_fighters" then
             local large, small = {}, {}
             for id = 2, 38 do
@@ -761,26 +789,31 @@ function Rules.apply(data, c, cmd, p, now)
         local key = diveKey(parent, id)
         if cmd == "dive_start" then
             if not data.active_dives[key] then
-                data.active_dives[key] = now + 8
+                data.dive_multipliers=data.dive_multipliers or {}
+                local multiplier=data.perks and data.perks.double_dive and 2 or 1
+                data.dive_multipliers[tostring(id)]=multiplier
+                data.active_dives[key] = now + 20*multiplier
                 advanceQuest(data, c, "dive_start")
             end
-            return success({ finish_at = data.active_dives[key] })
+            return success({ finish_at = data.active_dives[key], duration=20*((data.dive_multipliers or {})[tostring(id)] or 1) })
         end
         local finish = data.active_dives[key]
         if not finish or now < finish then
             return fail("Dive is not ready to collect")
         end
-        for _, k in ipairs({ 2, 3, 4 }) do
-            if balance(data, k) > MAX_BALANCE - 5 then
+        local quantity=5*((data.dive_multipliers or {})[tostring(id)] or 1)
+        local gold=math.floor(quantity*(data.perks and data.perks.vip and 1.25 or 1))
+        local grants={["2"]=quantity,["3"]=quantity,["4"]=gold}
+        for k,amount in grants do
+            if balance(data, tonumber(k)) > MAX_BALANCE - amount then
                 return fail("Inventory full")
             end
         end
         data.active_dives[key] = nil
-        for _, k in ipairs({ 2, 3, 4 }) do
-            change(data, k, 5)
-        end
+        if data.dive_multipliers then data.dive_multipliers[tostring(id)]=nil end
+        for k,amount in grants do change(data,tonumber(k),amount) end
         advanceQuest(data, c, "dive_collect")
-        return success({ materials = { ["2"] = 5, ["3"] = 5, ["4"] = 5 } })
+        return success({materials=grants})
     elseif cmd == "purchase_item" then
         if type(p.itemname) ~= "string" or #p.itemname > 100 then
             return fail("Invalid item")
@@ -979,7 +1012,7 @@ function Rules.apply(data, c, cmd, p, now)
         data.daring_paused = false
         -- Original localization confirms a reward, but the server-side table
         -- was lost. Use a modest reconstructed level-scaled gold reward.
-        local gold = math.min(25 + 5 * data.daring_level, MAX_BALANCE - balance(data, 4))
+        local gold = math.min(math.floor((25+5*data.daring_level)*(data.perks and data.perks.vip and 1.25 or 1)), MAX_BALANCE - balance(data,4))
         change(data, 4, gold)
         advanceQuest(data, c, "daring_level")
         return success({ gold = gold, level = data.daring_level })

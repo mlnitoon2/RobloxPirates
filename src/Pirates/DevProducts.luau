@@ -127,4 +127,6 @@ return {
         Sprite = "reward_sonar",
         Grants = { ["12"] = 150 },
     },
+    {Name="Whale Anchor",Price=1499,DevProductID=0,Tab="Diamonds",Amount=1200},
+    {Name="Repair All",Price=49,DevProductID=0,Tab="Misc",RepairAll=true,Sprite="btn_mat_metal"},
 }

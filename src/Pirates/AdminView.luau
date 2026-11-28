@@ -8,6 +8,7 @@ local AdminView = {}
 local names = {
     "fast_build",
     "fill_fighters",
+    "fill_fighters_realistic",
     "get_lots_of_stuff",
     "clear_quests",
     "start_battle",

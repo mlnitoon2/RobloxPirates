@@ -10,6 +10,7 @@ local SmartBloxService = require(ServerScriptService.PiratesServerModules.SmartB
 local BattleService = require(ServerScriptService.PiratesServerModules.BattleService)
 local LiveBattleService = require(ServerScriptService.PiratesServerModules.LiveBattleService)
 local ProductService = require(ServerScriptService.PiratesServerModules.ProductService)
+local PassService=require(ServerScriptService.PiratesServerModules.PassService)
 
 assert(
     #StaticData.grid_objects > 0 and #StaticData.blueprints > 0,
@@ -54,6 +55,7 @@ for _, player in Players:GetPlayers() do
     task.spawn(onPlayerAdded, player)
 end
 
+PassService.start()
 ProductService.start()
 RequestService.start()
 BattleService.start()
