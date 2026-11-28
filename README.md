@@ -1,8 +1,8 @@
 # Raft Pirates — Roblox port
 
-![Estimated client progress](https://img.shields.io/badge/Client_port-71%25-orange)
+![Estimated client progress](https://img.shields.io/badge/Client_port-73%25-orange)
 
-**Estimated client port progress: 71%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
+**Estimated client port progress: 73%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
 
 Raft Pirates, reconstructed for Roblox using HydraLuau. The repository remains named RobloxPirates. In-game branding retains the original Raft Pirates title. This is an in-development Roblox client and server, not a finished game.
 
@@ -40,6 +40,8 @@ Connect the plugin and press Play. HydraLuau is vendored at a recorded commit so
 Pass 5 replaces preview build objects and prices with the imported private-server catalogue. Server-backed construction, purchases, world state and tutorial progression are partially implemented. Snapshot battles are now available; live two-player combat, full progression and dynamic menus remain incomplete. Shop and inventory use PlayerState-backed data when the static pack is installed. Static menu data is included but not a verified recreation. PlayerState is required for persistence; the original combat backend and complete SmartBlox responses remain unfinished.
 
 ## Pass 12
+
+Live battle placement now checks actual fleet overlap, wreckage-only contact and adjacent rafts, following the reconstructed C++ BattleShipPlacementSprite and BattlePlacementScreen implementations. The placement grid previews the two fleets and highlights contact; this is a provisional interface, not the original rendered fleet screen.
 
 Live combat supports server-validated weapon and component targeting and selected weapon firing animations. Weapon classification and target preference are provisional adaptations using the static component IDs; exact original weapon characteristics remain unknown. Hydra's transformed picking and clipping utilities are vendored.
 

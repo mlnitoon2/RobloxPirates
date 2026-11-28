@@ -46,6 +46,28 @@ function LiveBattleRules.new(attackerProfile, defenderProfile)
     }
 end
 
+function LiveBattleRules.placement(match, x, y)
+    local adjacent = { {}, {} }
+    local wreckage = false
+    local contact = false
+    for _, own in match.fleets[1].rafts do
+        for _, enemy in match.fleets[2].rafts do
+            local distance = math.abs((own.pos_x or 0)+x-(enemy.pos_x or 0)) + math.abs((own.pos_y or 0)+y-(enemy.pos_y or 0))
+            if distance == 0 then return false, adjacent end
+            if distance == 1 and own.state ~= 2 then
+                if enemy.state ~= 2 then
+                    contact = true
+                    adjacent[1][own.user_raft_id] = true
+                    adjacent[2][enemy.user_raft_id] = true
+                else
+                    wreckage = true
+                end
+            end
+        end
+    end
+    return #match.fleets[1].rafts>0 and #match.fleets[2].rafts>0 and (not wreckage or contact), adjacent
+end
+
 function LiveBattleRules.position(match, x, y)
     if
         match.phase ~= "position"
@@ -59,6 +81,9 @@ function LiveBattleRules.position(match, x, y)
         return false
     end
 
+    local allowed, adjacent = LiveBattleRules.placement(match,x,y)
+    if not allowed then return false end
+    match.adjacent = adjacent
     match.position = { x = x, y = y }
     match.phase = "select"
     match.sync += 1

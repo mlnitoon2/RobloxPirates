@@ -16,7 +16,7 @@ local function profile()
     }
 end
 local match = Rules.new(profile(), profile())
-assert(Rules.position(match, 0, 0) and Rules.select(match, 1, 2))
+assert(Rules.position(match, 1, 0) and Rules.select(match, 1, 2))
 assert(Rules.ready(match, 1) and Rules.ready(match, 2))
 assert(not Rules.submit(match, 1, 1, function()
     return 6

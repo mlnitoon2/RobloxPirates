@@ -4,6 +4,7 @@ local RunService = game:GetService("RunService")
 local Hydra = require(ReplicatedStorage.Hydra)
 local Widgets = require(script.Parent.Widgets)
 local BattleRafts = require(script.Parent.BattleRafts)
+local BattlePlacementView = require(script.Parent.BattlePlacementView)
 local BattleMenus = require(script.Parent.BattleMenus)
 local BattleView = {}
 
@@ -62,7 +63,8 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
     local phaseKey = ""
     local count, ownIndex, enemyIndex = 1, 1, 1
     local weaponId, targetId = 0, 0
-    local x, y = 0, 0
+    local x, y = gameClient.liveBattle and 1 or 0, 0
+    local placementView
     local connection
     local closed = false
     local function clearDice()
@@ -81,6 +83,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
         closed = true
         connection:Disconnect()
         clearDice()
+        if placementView then placementView:destroy() end
         battleMenus:destroy()
         ownScene:destroy()
         enemyScene:destroy()
@@ -89,6 +92,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
     end
     local function rebuild()
         controls:ClearAllChildren()
+        if placementView then placementView:destroy(); placementView=nil end
         local function button(name, text, x0, y0, w, fn)
             return Widgets.button(controls, name, text, x0, y0, w, 36, fn)
         end
@@ -101,8 +105,11 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             end)
         elseif b.phase == "Positioning" and b.attacker and not b.positioned then
             local label = Widgets.text(controls, "Position", "", 0, 0, 640, 28, 240)
+            local valid = true
+            if gameClient.liveBattle and gameClient.opponent then placementView = BattlePlacementView.new(frame) end
             local function refresh()
-                label.Text = string.format("Attack position: %d, %d", x, y)
+                if placementView then valid = placementView:show(gameClient.player,gameClient.opponent,x,y) end
+                label.Text = string.format("Attack position: %d, %d%s", x, y, valid and "" or " • Invalid")
             end
             refresh()
             for i, d in ipairs({
@@ -122,7 +129,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                 end)
             end
             button("Confirm", "Confirm", 430, 38, 185, function()
-                b:position(x, y)
+                if valid then b:position(x, y) end
             end)
         elseif b.phase == "Positioning" and gameClient.liveBattle and not b.attacker then
             Widgets.text(

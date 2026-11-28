@@ -11,7 +11,7 @@ end
 
 local own, enemy = profile(17), profile(17)
 local match = LiveRules.new(own, enemy)
-assert(LiveRules.position(match, 0, 0) and LiveRules.select(match, 1, 2))
+assert(LiveRules.position(match, 1, 0) and LiveRules.select(match, 1, 2))
 assert(LiveRules.ready(match, 1) and LiveRules.ready(match, 2))
 assert(LiveRules.submit(match, 1, 1, function()
     return 6

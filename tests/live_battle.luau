@@ -14,7 +14,7 @@ local second = {
 local match = Rules.new(first, second)
 assert(match.fleets[1].rafts[1].user_raft_id ~= match.fleets[2].rafts[1].user_raft_id)
 assert(not Rules.select(match, 1, 2))
-assert(Rules.position(match, 0, 0))
+assert(Rules.position(match, 1, 0))
 assert(Rules.select(match, 1, 2))
 assert(not Rules.submit(match, 1, 1, function()
     return 6
