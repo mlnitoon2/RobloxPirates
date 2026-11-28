@@ -601,7 +601,7 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
                 if not busy and not dialog and not profile.busy then
                     request("world_map", {})
                 end
-                task.wait(10)
+                task.wait(15)
             end
         end)
         local canvas = parent.Parent

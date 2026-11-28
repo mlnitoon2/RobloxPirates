@@ -255,7 +255,7 @@ local function process(player, command, parameters)
         return process(player, "invite_battle", { opponentUserId = row.targetId })
     elseif command == "invite_battle" then
         local targetId = parameters.opponentUserId
-        if type(targetId) ~= "number" or targetId % 1 ~= 0 or targetId <= 0 then
+        if type(targetId) ~= "number" or targetId % 1 ~= 0 or targetId == 0 then
             return fail("Invalid opponent")
         end
 
@@ -269,6 +269,8 @@ local function process(player, command, parameters)
             end
             local own = PlayerDataService.getProfile(player)
             local target = own and World.lookup(player, own.world.zone, targetId)
+            own=PlayerDataService.getProfile(player)
+            if not own or (target and target.zone~=own.world.zone) then return fail("Sail to an available pirate first") end
             if
                 not target
                 or target.bot

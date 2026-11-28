@@ -258,7 +258,7 @@ local function remoteRows(zone)
         return {}
     end
     local current = cache[zone]
-    if current and os.clock() - current.at < 10 then
+    if current and os.clock() - current.at < 15 then
         return current.rows
     end
     local ok, items = pcall(function()
