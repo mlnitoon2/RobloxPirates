@@ -128,6 +128,17 @@ function BattleRules.apply(battle, command, parameters, rollDice)
             return false, "Invalid battle position"
         end
 
+        if battle.fairFight then
+            local collision,wreckage,contact=false,false,false
+            for _,a in battle.ownRafts do
+                for _,b in battle.opponentRafts do
+                    local d=math.abs((a.pos_x or 0)+x-(b.pos_x or 0))+math.abs((a.pos_y or 0)+y-(b.pos_y or 0))
+                    if d==0 then collision=true end
+                    if d==1 and a.state~=2 then if b.state==2 then wreckage=true else contact=true end end
+                end
+            end
+            if collision or (wreckage and not contact) then return false,"Invalid attack position" end
+        end
         battle.positioned = true
         local response = packet(
             command,

@@ -8,12 +8,12 @@ local BattleRafts = {}
 BattleRafts.__index = BattleRafts
 
 function BattleRafts.new(parent, resources, catalogue, centerX)
-    local root = Widgets.frame(parent, "RaftScene", centerX - 145, 68, 290, 164, nil, 201)
+    local root=Widgets.frame(parent,"RaftScene",centerX-153,55,306,280,nil,201)
     root.ClipsDescendants = true
     local ocean = OceanView.new(19)
-    ocean.position = Vector2.new(145, 104)
+    ocean.position=Vector2.new(153,142)
     ocean.offset = Vector2.new(2.5, 2.5)
-    ocean.zoom = 0.82
+    ocean.zoom=.96
 
     return setmetatable({
         root = root,
@@ -56,6 +56,7 @@ function BattleRafts:show(player, id)
             bp = part.bp,
             state = part.state,
             finish_at = part.finish_at,
+            flipped=part.flipped,
         }
     end
 

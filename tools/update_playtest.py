@@ -34,6 +34,11 @@ src/Server/BattleRules.luau
 src/Server/LiveBattleService.luau
 src/Server/WorldDirectory.luau
 src/Pirates/BattleLobby.luau
+src/Pirates/BattleView.luau
+src/Pirates/BattlePlacementView.luau
+src/Pirates/BattleRafts.luau
+src/Pirates/BattleMenus.luau
+src/Pirates/DiceSlider.luau
 src/Pirates/RaftRenderer.luau
 src/Pirates/FleetView.luau
 src/Pirates/DiveView.luau

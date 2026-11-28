@@ -11,6 +11,23 @@ local DiceSlider = require(script.Parent.DiceSlider)
 local BattleView = {}
 
 local MENU_SHEET = "xml_resources/rp_menu.xml"
+local function nativeSprite(parent,resources,name,x,y,w,h,z)
+    local cell=resources:cell(MENU_SHEET,name)
+    if not cell or resources:image(cell.image)=="" then return nil end
+    local s=Hydra.Sprite.new(parent,resources)
+    s:setCell(cell);s:pose(x,y,w/(cell.ow or cell.w),h/(cell.oh or cell.h),0,1,z)
+    return s
+end
+local function nativeText(parent,resources,name,value,x,y,w,h,z)
+    local font=resources.data.fonts.rp_font_title
+    if font and resources:image(font.image)~="" then
+        local label=Hydra.BitmapFont.new(parent,resources,font)
+        label.root.Name=name;label.root.Position=UDim2.fromOffset(x,y);label.root.Size=UDim2.fromOffset(w,h)
+        label:draw(value,w,h,.9,false,true,"CENTER",Color3.new(1,1,1),z,1,true)
+        return label
+    end
+    return Widgets.text(parent,name,value,x,y,w,h,z)
+end
 
 local function makeMeter(parent, resources, x, color)
     local base = Hydra.Sprite.new(parent, resources)
@@ -20,10 +37,14 @@ local function makeMeter(parent, resources, x, color)
     if base:setCell(baseCell) then
         base:pose(x, 3, 1, 1, 0, 1, 241)
     end
-    local label = Widgets.text(parent, "BattlePoints", "", x, 4, 147, 19, 246)
+    local label=Widgets.text(parent,"BattlePoints","",x,7,147,19,246)
+    local name=Widgets.text(parent,"Captain","",x,27,147,22,246)
+    label.TextColor3=Color3.new(1,1,1);name.TextColor3=Color3.new(1,1,1)
+    label.TextStrokeTransparency=.2;name.TextStrokeTransparency=.2
     local maximum = 1
     local lastValue
-    return function(value)
+    return function(value,playerName)
+        name.Text=playerName or ""
         if lastValue == value then
             return
         end
@@ -34,7 +55,7 @@ local function makeMeter(parent, resources, x, color)
         local cropped = fillCell
             and resources:clipCell(fillCell, 0, 0, math.floor(fillCell.w * ratio), fillCell.h)
         if fill:setCell(cropped) then
-            fill:pose(x + 5, 26, 1, 1, 0, 1, 242)
+            fill:pose(x+5,3,1,1,0,1,242)
         end
     end
 end
@@ -57,7 +78,13 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             or NativeTuning.BATTLE_MAX_DEFEND_DICE
         return math.max(1, math.min(math.floor(gameClient.player:currentBP() / 2), cap, 8))
     end
-    local frame = Widgets.frame(parent, "Battle", 0, 0, 640, 400, Color3.fromRGB(36, 133, 168), 200)
+    local frame=Widgets.frame(parent,"Battle",0,0,640,400,Color3.fromRGB(0,145,171),200)
+    local grad=Instance.new("UIGradient");grad.Color=ColorSequence.new(Color3.fromRGB(0,165,188),Color3.fromRGB(0,109,144));grad.Rotation=90;grad.Parent=frame
+    local divider=nativeSprite(frame,resources,"battle_divider",292,0,55,384,300)
+    if divider then divider.gui.Visible=false end
+    local intro
+    local introShown=false
+    local introUntil=0
     local battleMenus = BattleMenus.new(frame, resources, b)
     local triedResult = false
     local triedSwapSync
@@ -78,7 +105,27 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
     local phaseKey = ""
     local count, ownIndex, enemyIndex = 1, 1, 1
     local weaponId, targetId = 0, 0
-    local x, y = gameClient.liveBattle and 1 or 0, 0
+    local x,y=1,0
+    local function initialPosition()
+        if not gameClient.opponent then return end
+        for radius=1,12 do
+            for dx=-radius,radius do
+                for dy=-radius,radius do
+                    if math.max(math.abs(dx),math.abs(dy))~=radius then continue end
+                    local collision,contact=false,false
+                    for _,a in gameClient.player.rafts do
+                        for _,e in gameClient.opponent.rafts do
+                            local d=math.abs(a.x+dx-e.x)+math.abs(a.y+dy-e.y)
+                            if d==0 then collision=true end
+                            if d==1 and a.state==0 and e.state==0 then contact=true end
+                        end
+                    end
+                    if not collision and contact then x,y=dx,dy;return end
+                end
+            end
+        end
+    end
+    initialPosition()
     local placementView
     local connection
     local closed = false
@@ -115,8 +162,20 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             placementView:destroy()
             placementView = nil
         end
-        local function button(name, text, x0, y0, w, fn)
-            return Widgets.button(controls, name, text, x0, y0, w, 36, fn)
+        local function button(name,text,x0,y0,w,fn,icon)
+            local button=Widgets.button(controls,name,text,x0,y0,w,36,fn)
+            button.ZIndex=335
+            local art=nativeSprite(button,resources,icon or "btn_long_green",0,0,w,36,332)
+            if art then
+                button.BackgroundTransparency=1;button.TextTransparency=1
+                if text~="" then nativeText(button,resources,"Caption",text,0,0,w,36,334) end
+            end
+            return button
+        end
+        local function backing(x0,y0,w,h)
+            local panel=Widgets.frame(controls,"NativeBottom",x0,y0,w,h,Color3.fromRGB(8,28,31),305)
+            local cell=resources:raw("gfx/menu/popup_bg.png")
+            if cell and resources:image(cell.image)~="" then Hydra.NineSlice.new(panel,resources,cell,{left=16,right=16,top=16,bottom=16},w,h,306) end
         end
         if b.phase == "Encounter" then
             button("Attack", "Attack", 155, 55, 150, function()
@@ -127,82 +186,40 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             end)
         elseif b.phase == "Positioning" and b.animationRemaining > 0 then
             Widgets.text(controls, "Playback", "Resolving battle...", 0, 25, 640, 50, 240)
-        elseif b.phase == "Positioning" and b.attacker and not b.positioned then
-            local label = Widgets.text(controls, "Position", "", 0, 0, 640, 28, 240)
-            local valid = true
-            if gameClient.liveBattle and gameClient.opponent then
-                placementView = BattlePlacementView.new(frame)
-            end
+        elseif b.phase=="Positioning" and b.attacker and not b.positioned then
+            local valid=false
             local function refresh()
-                if placementView then
-                    valid = placementView:show(gameClient.player, gameClient.opponent, x, y)
-                end
-                label.Text =
-                    string.format("Attack position: %d, %d%s", x, y, valid and "" or " • Invalid")
+                valid=placementView:show(gameClient.player,gameClient.opponent,x,y)
+                if battleMenus.positioning then battleMenus:setPlacementState(valid and 0 or 3) end
             end
+            placementView=BattlePlacementView.new(frame,resources,function(nx,ny)
+                if nx~=x or ny~=y then x,y=nx,ny;refresh() end
+            end,nil)
             refresh()
-            for i, d in ipairs({
-                { -1, 0, "Left" },
-                { 1, 0, "Right" },
-                { 0, -1, "Up" },
-                {
-                    0,
-                    1,
-                    "Down",
-                },
-            }) do
-                button(d[3], d[3], 20 + (i - 1) * 100, 38, 94, function()
-                    x = math.clamp(x + d[1], -12, 12)
-                    y = math.clamp(y + d[2], -12, 12)
-                    refresh()
-                end)
-            end
-            button("Confirm", "Confirm", 430, 38, 185, function()
-                if valid then
-                    b:position(x, y)
-                end
-            end)
-        elseif b.phase == "Positioning" and gameClient.liveBattle and not b.attacker then
-            Widgets.text(
-                controls,
-                "Waiting",
-                "Waiting for attacker to select rafts",
-                20,
-                30,
-                600,
-                50,
-                240
-            )
-        elseif b.phase == "Positioning" then
-            local own, enemy = ids(gameClient.player), ids(gameClient.opponent)
-            local label = Widgets.text(controls, "Selection", "", 0, 0, 640, 28, 240)
+            backing(228,101,184,59)
+            button("Cancel","",275,110,42,function() b:retreat() end,"btn_no")
+            button("Confirm","",322,110,42,function() if valid then b:position(x,y) end end,"btn_yes")
+        elseif b.phase=="Positioning" and gameClient.liveBattle and not b.attacker then
+            placementView=BattlePlacementView.new(frame,resources,nil,nil)
+            placementView:show(gameClient.player,gameClient.opponent,x,y)
+            nativeText(controls,resources,"Waiting","Waiting for attacker",100,105,440,38,335)
+        elseif b.phase=="Positioning" then
+            local own,enemy=ids(gameClient.player),ids(gameClient.opponent)
+            local ownId,enemyId
             local function refresh()
-                ownIndex = math.clamp(ownIndex, 1, math.max(1, #own))
-                enemyIndex = math.clamp(enemyIndex, 1, math.max(1, #enemy))
-                label.Text = "Own raft: "
-                    .. tostring(own[ownIndex] or "None")
-                    .. "  |  Enemy raft: "
-                    .. tostring(enemy[enemyIndex] or "None")
+                placementView:show(gameClient.player,gameClient.opponent,x,y,ownId,enemyId)
+                if battleMenus.positioning then battleMenus:setPlacementState(ownId and 2 or 1) end
             end
+            placementView=BattlePlacementView.new(frame,resources,nil,function(side,id)
+                if side==1 then ownId=id;ownIndex=table.find(own,id) or 1 else enemyId=id;enemyIndex=table.find(enemy,id) or 1 end
+                refresh()
+            end)
             refresh()
-            button("Own", "Next own raft", 12, 35, 285, function()
-                if #own > 0 then
-                    ownIndex = ownIndex % #own + 1
-                    refresh()
-                end
-            end)
-            button("Enemy", "Next enemy raft", 343, 35, 285, function()
-                if #enemy > 0 then
-                    enemyIndex = enemyIndex % #enemy + 1
-                    refresh()
-                end
-            end)
-            button("Select", "Select rafts", 210, 80, 220, function()
-                if own[ownIndex] and enemy[enemyIndex] then
-                    b:selectRafts(own[ownIndex], enemy[enemyIndex])
-                end
-            end)
-        elseif b.phase == "Fighting" then
+            backing(228,101,184,59)
+            button("Cancel","",275,110,42,function() b:retreat() end,"btn_no")
+            button("Confirm","",322,110,42,function() if ownId and enemyId then b:selectRafts(ownId,enemyId) end end,"btn_yes")
+        elseif b.phase=="Fighting" then
+            backing(92,73,456,87)
             if b.animationRemaining > 0 or b.pendingSwap then
                 Widgets.text(controls, "Playback", "Resolving battle...", 0, 25, 640, 50, 240)
             elseif b.waitingRetaliation then
@@ -217,7 +234,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                     240
                 )
             elseif b.needReady then
-                button("Ready", b.swap and "Confirm stance" or "Ready", 210, 55, 220, function()
+                button("Ready",b.swap and "Confirm stance" or "Ready",210,35,220,function()
                     b:ready(b.swap)
                 end)
                 if b.swap then
@@ -242,6 +259,10 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                     count = value
                     label.Text = "Dice: " .. count .. " / " .. maxDice
                 end)
+                label.Visible=false
+                if slider then slider.Position=UDim2.fromOffset(168,113)
+                    for _,g in slider:GetDescendants() do if g:IsA("GuiObject") then g.ZIndex+=90 end end
+                end
                 if not slider then
                     for i = 1, maxDice do
                         button("Dice" .. i, tostring(i), 16 + (i - 1) * 76, 35, 70, function()
@@ -297,7 +318,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                             name,
                             name .. ": " .. items[index].name,
                             x,
-                            77,
+                            34,
                             195,
                             function()
                                 index = index % #items + 1
@@ -312,13 +333,11 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                     selector("Target", targets, targetId, 205, function(id)
                         targetId = id
                     end)
-                    button("Roll", b.attacker and "Attack" or "Defend", 405, 77, 225, function()
-                        b:dice(count, weaponId, targetId)
-                    end)
+                    button("Roll",b.attacker and "Attack" or "Defend",405,34,225,function()
+                        b:dice(count,weaponId,targetId)
+                    end,"btn_long_red")
                 else
-                    button("Roll", b.attacker and "Attack" or "Defend", 210, 80, 220, function()
-                        b:dice(count)
-                    end)
+                    button("Roll",b.attacker and "Attack" or "Defend",440,35,150,function() b:dice(count) end,"btn_long_red")
                 end
             end
         elseif b.phase == "Over" then
@@ -336,20 +355,21 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
         then
             button(
                 "AutoAttack",
-                b.autoAttack and "Cancel auto" or (b.attacker and "Auto attack" or "Auto defend"),
-                5,
-                120,
-                150,
+                b.autoAttack and (b.attacker and "Manual Attack" or "Manual Defend") or (b.attacker and "Auto Attack" or "Auto Defend"),
+                210,
+                76,
+                220,
                 function()
                     b:setAutoAttack(not b.autoAttack)
                     phaseKey = nil
-                end
+                end,
+                b.autoAttack and "btn_long_red" or "btn_long_green"
             )
         end
-        if b.phase == "Fighting" or b.phase == "Positioning" or b.phase == "Desynced" then
-            button("Retreat", "Retreat", 535, 120, 98, function()
-                b:retreat()
-            end)
+        if b.phase=="Fighting" or b.phase=="Desynced" then
+            button("Retreat","",96,77,52,function() b:retreat() end,"btn_retreat")
+        elseif b.phase=="Positioning" and not battleMenus.positioning and not b.attacker then
+            button("Retreat","",535,120,52,function() b:retreat() end,"btn_retreat")
         end
     end
     connection = RunService.PreRender:Connect(function(dt)
@@ -416,8 +436,22 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             title.Text = b.phase .. "  |  " .. (b.attacker and "Attacker" or "Defender")
         end
         local enemy = gameClient.opponent
-        ownMeter(gameClient.player:currentBP())
-        enemyMeter(enemy and enemy:currentBP() or 0)
+        ownMeter(gameClient.player:currentBP(),gameClient.player.playerName)
+        enemyMeter(enemy and enemy:currentBP() or 0,enemy and enemy.playerName)
+        title.Visible=b.phase=="Over" or b.phase=="Desynced"
+        info.Visible=b.message~=""
+        if divider then divider.gui.Visible=b.phase=="Fighting" or b.phase=="Over" end
+        if b.phase=="Fighting" and enemy and not introShown then
+            introShown=true;introUntil=os.clock()+1.8
+            intro=Widgets.frame(frame,"BattleIntroduction",0,115,640,156,Color3.new(0,0,0),370)
+            intro.BackgroundTransparency=.28
+            nativeSprite(intro,resources,"rp_rank_001",100,-35,125,125,375)
+            nativeSprite(intro,resources,"rp_rank_002",415,-35,125,125,375)
+            nativeSprite(intro,resources,"battle_vs",282,45,75,45,376)
+            nativeText(intro,resources,"OwnCaptain",gameClient.player.playerName,38,90,245,54,378)
+            nativeText(intro,resources,"EnemyCaptain",enemy.playerName,357,90,245,54,378)
+        end
+        if intro and os.clock()>=introUntil then intro:Destroy();intro=nil end
         info.Text = b.message ~= "" and b.message
             or string.format(
                 "%s: %d BP  |  %s: %d BP",
@@ -462,8 +496,12 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             .. b.phase
         if sceneKey ~= lastSceneKey then
             lastSceneKey = sceneKey
-            ownScene:show(gameClient.player, ownId)
-            enemyScene:show(enemy, enemyId)
+            if b.phase=="Positioning" and b.animationRemaining<=0 then
+                ownScene.root.Visible=false;enemyScene.root.Visible=false
+            else
+                ownScene:show(gameClient.player,ownId)
+                enemyScene:show(enemy,enemyId)
+            end
         end
         if b.resultSequence > lastResultSequence then
             lastResultSequence = b.resultSequence
@@ -482,7 +520,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                 enemyScene:fire()
             end
         end
-        if not autoTask then
+        if not autoTask and not intro then
             local maximum = diceLimit()
             local action, amount = b:nextAutoAction(maximum)
             if action then
