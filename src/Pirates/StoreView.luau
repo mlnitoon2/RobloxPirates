@@ -131,56 +131,174 @@ end
 
 -- Short, actionable pages for landscape mobile and desktop.
 local topics = {
-    {"Start","shop_tab_blueprints",{
-        {"First steps","Build a wooden raft and an inexpensive fighter. Keep the diving unit working."},
-        {"Quests","Open the quest book and follow the current objective to earn progression rewards."},
-        {"Controls","Drag to pan. Scroll or pinch to zoom. Tap a component to open its actions."},
-    }},
-    {"Building","shop_tab_blueprints",{
-        {"Blueprints","Buy each blueprint once. Every new copy costs construction materials."},
-        {"Placement","Green outline = valid. Red = blocked. Empty cells in hollow objects are usable."},
-        {"Construction","Tap a building site to see its timer. Use Time Pieces to finish early."},
-    }},
-    {"Diving","shop_tab_inventory",{
-        {"Collect salvage","Tap the diving unit, steer left or right and collect gears."},
-        {"Avoid mines","Watch the next row of obstacles and leave yourself a clear escape lane."},
-        {"Collect rewards","Return to the raft and collect the completed dive to replenish materials."},
-    }},
-    {"Map","shop_tab_misc",{
-        {"Sailing","Tap water to move. Each move uses one action. Safe waters protect you from encounters."},
-        {"Sonar","A ping reveals matching captains for four seconds. Sail onto a pirate to engage."},
-        {"Daring","Stay in pirate waters with repaired equipment to fill your Daring Meter."},
-    }},
-    {"Combat","rp_help",{
-        {"Engage","Position the fleet, choose an armed raft and confirm. The opponent picks their own."},
-        {"Dice","Choose how many dice to roll. Both sides submit independently. Auto mode waits between rolls."},
-        {"Victory","Destroy the opposing fighters or force a retreat. Repair your fleet afterward."},
-    }},
-    {"Fleet war","rp_help",{
-        {"Opt in","Enable Whole Fleet on the map. Only opponents using that mode can engage you."},
-        {"High risk","Every exposed section takes damage in the same exchange. Core and water sections are protected."},
-        {"Prepare","Bring a healthy fleet, repair materials and a plan to retreat if the fight turns against you."},
-    }},
-    {"Economy","shop_tab_gold",{
-        {"Spend wisely","Save gold for useful blueprints before buying expensive upgrades."},
-        {"Diamonds","The Diamonds tab contains optional premium currency packs. The Gold tab exchanges diamonds for gold."},
-        {"Materials","Dive regularly and keep reserve materials for repairs. Check costs before building."},
-    }},
-    {"Repairs","shop_tab_inventory",{
-        {"Damage","BP labels show which rafts or fighters are damaged. Tap the affected object."},
-        {"Repair","Repair restores eligible equipment. Repair All covers eligible components on a section."},
-        {"Destroyed","Salvage destroyed objects if repair is unavailable, then replace them."},
-    }},
-    {"Strategy","rp_help",{
-        {"Build in stages","Spread fighters across several rafts. Losing one section should not end your entire battle."},
-        {"Choose fights","Compare enemy BP and keep enough materials to recover. Avoid stronger fleets when learning."},
-        {"Dice and retreat","More dice can increase both damage and exposure. Stop auto mode or retreat when the risk is too high."},
-    }},
-    {"Options","rp_sound_on",{
-        {"Audio","Use the right-side Options button to adjust effects and music independently."},
-        {"Preferences","Change battle mode on the map when you are not fighting."},
-        {"Logout","Return to the title screen from the options tab. Your progress is saved by the server."},
-    }},
+    {
+        "Start",
+        "shop_tab_blueprints",
+        {
+            {
+                "First steps",
+                "Build a wooden raft and an inexpensive fighter. Keep the diving unit working.",
+            },
+            {
+                "Quests",
+                "Open the quest book and follow the current objective to earn progression rewards.",
+            },
+            {
+                "Controls",
+                "Drag to pan. Scroll or pinch to zoom. Tap a component to open its actions.",
+            },
+        },
+    },
+    {
+        "Building",
+        "shop_tab_blueprints",
+        {
+            {
+                "Blueprints",
+                "Buy each blueprint once. Every new copy costs construction materials.",
+            },
+            {
+                "Placement",
+                "Green outline = valid. Red = blocked. Empty cells in hollow objects are usable.",
+            },
+            {
+                "Construction",
+                "Tap a building site to see its timer. Use Time Pieces to finish early.",
+            },
+        },
+    },
+    {
+        "Diving",
+        "shop_tab_inventory",
+        {
+            { "Collect salvage", "Tap the diving unit, steer left or right and collect gears." },
+            {
+                "Avoid mines",
+                "Watch the next row of obstacles and leave yourself a clear escape lane.",
+            },
+            {
+                "Collect rewards",
+                "Return to the raft and collect the completed dive to replenish materials.",
+            },
+        },
+    },
+    {
+        "Map",
+        "shop_tab_misc",
+        {
+            {
+                "Sailing",
+                "Tap water to move. Each move uses one action. Safe waters protect you from encounters.",
+            },
+            {
+                "Sonar",
+                "A ping reveals matching captains for four seconds. Sail onto a pirate to engage.",
+            },
+            { "Daring", "Stay in pirate waters with repaired equipment to fill your Daring Meter." },
+        },
+    },
+    {
+        "Combat",
+        "rp_help",
+        {
+            {
+                "Engage",
+                "Position the fleet, choose an armed raft and confirm. The opponent picks their own.",
+            },
+            {
+                "Dice",
+                "Choose how many dice to roll. Both sides submit independently. Auto mode waits between rolls.",
+            },
+            {
+                "Victory",
+                "Destroy the opposing fighters or force a retreat. Repair your fleet afterward.",
+            },
+        },
+    },
+    {
+        "Fleet war",
+        "rp_help",
+        {
+            {
+                "Opt in",
+                "Enable Whole Fleet on the map. Only opponents using that mode can engage you.",
+            },
+            {
+                "High risk",
+                "Every exposed section takes damage in the same exchange. Core and water sections are protected.",
+            },
+            {
+                "Prepare",
+                "Bring a healthy fleet, repair materials and a plan to retreat if the fight turns against you.",
+            },
+        },
+    },
+    {
+        "Economy",
+        "shop_tab_gold",
+        {
+            { "Spend wisely", "Save gold for useful blueprints before buying expensive upgrades." },
+            {
+                "Diamonds",
+                "The Diamonds tab contains optional premium currency packs. The Gold tab exchanges diamonds for gold.",
+            },
+            {
+                "Materials",
+                "Dive regularly and keep reserve materials for repairs. Check costs before building.",
+            },
+        },
+    },
+    {
+        "Repairs",
+        "shop_tab_inventory",
+        {
+            {
+                "Damage",
+                "BP labels show which rafts or fighters are damaged. Tap the affected object.",
+            },
+            {
+                "Repair",
+                "Repair restores eligible equipment. Repair All covers eligible components on a section.",
+            },
+            {
+                "Destroyed",
+                "Salvage destroyed objects if repair is unavailable, then replace them.",
+            },
+        },
+    },
+    {
+        "Strategy",
+        "rp_help",
+        {
+            {
+                "Build in stages",
+                "Spread fighters across several rafts. Losing one section should not end your entire battle.",
+            },
+            {
+                "Choose fights",
+                "Compare enemy BP and keep enough materials to recover. Avoid stronger fleets when learning.",
+            },
+            {
+                "Dice and retreat",
+                "More dice can increase both damage and exposure. Stop auto mode or retreat when the risk is too high.",
+            },
+        },
+    },
+    {
+        "Options",
+        "rp_sound_on",
+        {
+            {
+                "Audio",
+                "Use the right-side Options button to adjust effects and music independently.",
+            },
+            { "Preferences", "Change battle mode on the map when you are not fighting." },
+            {
+                "Logout",
+                "Return to the title screen from the options tab. Your progress is saved by the server.",
+            },
+        },
+    },
 }
 
 local function openHelp(parent, resources, onClose)
@@ -210,15 +328,15 @@ local function openHelp(parent, resources, onClose)
         end
         for i, section in topics[index][3] do
             local y = (i - 1) * 69
-            local heading = Widgets.text(contents,"Heading"..i,section[1],0,y,516,22,291)
+            local heading = Widgets.text(contents, "Heading" .. i, section[1], 0, y, 516, 22, 291)
             heading.TextXAlignment = Enum.TextXAlignment.Left
-            heading.TextColor3 = Color3.fromRGB(244,205,117)
+            heading.TextColor3 = Color3.fromRGB(244, 205, 117)
             heading.TextSize = 18
-            local body = Widgets.text(contents,"Text"..i,section[2],0,y+23,516,44,291)
+            local body = Widgets.text(contents, "Text" .. i, section[2], 0, y + 23, 516, 44, 291)
             body.Font = Enum.Font.Gotham
             body.TextSize = 15
             body.TextWrapped = true
-            body.TextColor3 = Color3.new(1,1,1)
+            body.TextColor3 = Color3.new(1, 1, 1)
             body.TextXAlignment = Enum.TextXAlignment.Left
             body.TextYAlignment = Enum.TextYAlignment.Top
         end
@@ -228,8 +346,8 @@ local function openHelp(parent, resources, onClose)
             tabStrip,
             "HelpTab" .. i,
             "",
-            ((i - 1)%5) * 112,
-            math.floor((i - 1)/5)*55,
+            ((i - 1) % 5) * 112,
+            math.floor((i - 1) / 5) * 55,
             108,
             51,
             function()
@@ -239,9 +357,9 @@ local function openHelp(parent, resources, onClose)
         slot.ZIndex = 289
         tabs[i] = slot
         image(slot, resources, MENU_SHEET, topic[2], 6, 12, 25, 25, 290)
-        local caption=Widgets.text(slot,"Caption",topic[1],32,0,74,51,291)
-        caption.TextSize=13
-        caption.TextWrapped=true
+        local caption = Widgets.text(slot, "Caption", topic[1], 32, 0, 74, 51, 291)
+        caption.TextSize = 13
+        caption.TextWrapped = true
     end
     local back = nativeButton(root, resources, "Back", "btn_return", "", 563, 21, 33, 33, close)
     back.ZIndex = 320
@@ -328,16 +446,13 @@ local function makeEntries(catalogue, profile, tabName)
         end)
     elseif tabName == "Diamonds" then
         for _, product in Products do
-            table.insert(
-                entries,
-                {
-                    name = product.Name,
-                    product = product,
-                    sheet = "rp_menu.xml",
-                    sprite = "shop_tab_diamond",
-                    locked = product.DevProductID == 0,
-                }
-            )
+            table.insert(entries, {
+                name = product.Name,
+                product = product,
+                sheet = "rp_menu.xml",
+                sprite = "shop_tab_diamond",
+                locked = product.DevProductID == 0,
+            })
         end
     else
         for _, item in catalogue.static.store_items do
