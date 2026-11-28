@@ -176,7 +176,7 @@ function BattleMenus:showResult()
     end
 
     local result = self.battle.lastResult or {}
-    local title = result.draw and "Draw" or result.winner and "Victory!" or "Battle over"
+    local title = result.forfeit and "Enemy surrendered!" or result.draw and "Draw" or result.winner and "Victory!" or "Battle over"
     local materials = 0
     for _, amount in result.plunder_materials or {} do
         materials += amount

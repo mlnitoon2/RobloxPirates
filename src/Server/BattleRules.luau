@@ -54,6 +54,33 @@ local function copyRaft(raft)
     return result
 end
 
+-- Only combat-capable sections contribute to a bot's remaining morale.
+-- Damage to protected core/water sections never affects surrender odds.
+function BattleRules.combatBP(rafts)
+    local total=0
+    for _,raft in rafts do
+        if combatRaft(raft) then
+            total+=math.max(0,raft.current_bp)
+            for _,part in raft.components or {} do
+                if part.state==0 then total+=math.max(0,part.current_bp or 0) end
+            end
+        end
+    end
+    return total
+end
+
+function BattleRules.forfeitChance(battle)
+    if not battle.bot or battle.boss or battle.snapshot or battle.debug or battle.phase=="over" or (battle.roundsFought or 0)<2 then return 0 end
+    local remaining=BattleRules.combatBP(battle.opponentRafts)
+    local initial=battle.initialBotBP or 0
+    local own=BattleRules.combatBP(battle.ownRafts)
+    if initial<=0 or remaining<=0 or own<=0 or remaining>own*0.6 then return 0 end
+    local fraction=remaining/initial
+    if fraction<=0.15 then return 4 end
+    if fraction<=0.30 then return 2 end
+    return 0
+end
+
 function BattleRules.new(ownProfile, opponentProfile, attacker, tuning)
     local highestId = 1000000
     local ownRafts = {}
@@ -84,6 +111,8 @@ function BattleRules.new(ownProfile, opponentProfile, attacker, tuning)
         won = false,
         loadedDice = ownProfile.loaded_dice == true,
         botTier = opponentProfile.bot_tier or 2,
+        initialBotBP=BattleRules.combatBP(opponentRafts),
+        roundsFought=0,
     }
 end
 
@@ -130,7 +159,7 @@ function BattleRules.maxDice(battle)
     return maxDice(battle.ownRafts, cap)
 end
 
-function BattleRules.apply(battle, command, parameters, rollDice)
+function BattleRules.apply(battle, command, parameters, rollDice, rollPercent)
     if command == "gs_battle_retreat" then
         -- Retreat is an exit, not a combat mutation. A stale dice sync cannot trap a player.
         if battle.phase == "over" then
@@ -405,6 +434,15 @@ function BattleRules.apply(battle, command, parameters, rollDice)
                 battle.ownRaft = nil
                 battle.opponentRaft = nil
             end
+        end
+
+        battle.roundsFought=(battle.roundsFought or 0)+1
+        local chance=BattleRules.forfeitChance(battle)
+        if chance>0 and rollPercent and rollPercent()<=chance then
+            battle.phase="over"
+            battle.won=true
+            responses[1].data.reselect=nil
+            table.insert(responses,packet("gs_battle_over",{winner=true,draw=false,forfeit=true}))
         end
 
         return true, responses

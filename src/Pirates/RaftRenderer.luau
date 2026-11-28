@@ -62,30 +62,6 @@ function RaftRenderer:draw(raft, ocean)
     local scale = ocean.unit * 6 * ocean.zoom / 192
     local base =
         self.resources:raw(raft.definition and raft.definition.asset or "gfx/rafts/raft_core.png")
-    if self.enemy and raft.definition and raft.definition.id == 5 and base then
-        -- The original enemy wood is separately mapped by asset upload.
-        local enemyPath = "gfx/rafts/enemyraft_wood.png"
-        if self.resources:image(enemyPath) == "" then
-            for path in self.resources.lowerIds do
-                if
-                    path:match("enemyraft_wood%.")
-                    or path:match("enemy_raft_wood%.")
-                    or path:match("raft_wood_enemy%.")
-                then
-                    enemyPath = path
-                    break
-                end
-            end
-        end
-        if self.resources:image(enemyPath) ~= "" then
-            local enemyCell = self.resources:raw(enemyPath)
-            if not enemyCell then
-                enemyCell = table.clone(base)
-                enemyCell.image = enemyPath
-            end
-            base = enemyCell
-        end
-    end
     local originX, originY = NativeGeometry.raftOrigin(center.X, center.Y, scale)
     local origin = Vector2.new(originX, originY)
     local baseZ = self.basePriority or 5
@@ -100,13 +76,47 @@ function RaftRenderer:draw(raft, ocean)
             true
         )
     end
+    -- Keep a known-good hull under optional enemy artwork. A registered
+    -- asset ID does not guarantee that the image has loaded or is permitted.
+    if self.enemy and raft.definition and raft.definition.id == 5 and base and raft.state ~= 2 then
+        if self.enemyWoodPath == nil then
+            self.enemyWoodPath = false
+            for _, path in {"gfx/rafts/enemyraft_wood.png","gfx/rafts/enemyraft_wood.pvr","gfx/rafts/raft_wood_enemy.png","gfx/rafts/enemy_raft_wood.png"} do
+                if self.resources:image(path) ~= "" then self.enemyWoodPath=path; break end
+            end
+            if not self.enemyWoodPath then
+                for path in self.resources.lowerIds do
+                    if path:match("enemyraft_wood%.") or path:match("enemy_raft_wood%.") or path:match("raft_wood_enemy%.") then
+                        if self.resources:image(path)~="" then self.enemyWoodPath=path; break end
+                    end
+                end
+            end
+        end
+        if self.enemyWoodPath then
+            if not self.enemyWoodCell then
+                -- Standalone texture; use the regular hull's geometry, not
+                -- a potentially absent or incorrect imported crop.
+                local cell=table.clone(base)
+                cell.image=self.enemyWoodPath
+                self.enemyWoodCell=cell
+            end
+            if drawCell("enemyWood",self.enemyWoodCell,origin,scale,baseZ+1,true) then
+                local gui=self.sprites.enemyWood.gui
+                gui.ImageRectOffset=Vector2.zero
+                gui.ImageRectSize=Vector2.zero
+            end
+        end
+    end
     if raft.state == 2 then
         local damaged = self.resources:cell(
             self.enemy and "xml_resources/texture_busted_raft_enemy.xml"
                 or "xml_resources/texture_busted_raft.xml",
             self.enemy and "enemy_busted_raft_01" or "busted_raft_01"
         )
-        if drawCell("damagedRaft", damaged, center, scale, baseZ + 1) then
+        if not damaged or self.resources:image(damaged.image)=="" then
+            damaged=self.resources:cell("xml_resources/texture_busted_raft.xml","busted_raft_01")
+        end
+        if drawCell("damagedRaft", damaged, center, scale, baseZ + 2) and self.sprites.damagedRaft.gui.IsLoaded then
             if self.sprites.core then
                 self.sprites.core.gui.Visible = false
             end
