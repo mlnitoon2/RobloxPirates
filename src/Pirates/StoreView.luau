@@ -129,98 +129,58 @@ local function backing(parent, resources, name, x, y, width, height, priority)
     return panel
 end
 
--- Help uses the same original menu texture, bitmap fonts and buttons as the store.
+-- Short, actionable pages for landscape mobile and desktop.
 local topics = {
-    {
-        "Getting Started",
-        "shop_tab_blueprints",
-        {
-            {
-                "Build your raft",
-                "Open the main menu and choose Blueprints. Buy a blueprint once, then spend materials whenever you build it. Place the green outline on free tiles and confirm.",
-            },
-            {
-                "Keep building",
-                "Tap a construction site to see the time remaining. Finish a completed build or use a Fast Clock to finish early.",
-            },
-            {
-                "Controls",
-                "Drag to pan the sea. Scroll or pinch to zoom. Tap a raft or fighter for its available actions.",
-            },
-        },
-    },
-    {
-        "Salvage",
-        "shop_tab_inventory",
-        {
-            {
-                "Diving",
-                "Tap your diving unit to send it underwater. Steer left and right, collect gears, avoid mines, and collect the salvage when the dive finishes.",
-            },
-            {
-                "Materials",
-                "Spend salvaged materials on structures and weapons. The inventory tab shows your stock; the shop offers packs and missing materials.",
-            },
-            {
-                "Repairs",
-                "Tap a damaged section or fighter and choose Repair. Destroyed objects may be salvaged instead. Repair All fixes eligible components on a raft.",
-            },
-        },
-    },
-    {
-        "Navigation",
-        "shop_tab_misc",
-        {
-            {
-                "Pirate map",
-                "Tap a water tile to sail there. Each move uses one action. Land cannot be crossed. Safe waters protect you from encounters.",
-            },
-            {
-                "Sonar",
-                "Ping to reveal nearby captains for four seconds. Sail onto an eligible enemy to start battle. Sonar is consumed per ping.",
-            },
-            {
-                "Daring Meter",
-                "Sail in pirate waters and keep your fleet repaired to fill the meter and collect rewards.",
-            },
-        },
-    },
-    {
-        "Combat",
-        "rp_store_logout",
-        {
-            {
-                "Normal battles",
-                "Position your fleet and choose one armed raft. Your opponent chooses theirs. Roll dice to damage the opposing fighters; the battle continues until a side runs out of fighters or retreats.",
-            },
-            {
-                "Dice",
-                "Choose how many dice to commit. Auto Attack or Auto Defend submits your own maximum automatically; a real opponent must still submit theirs.",
-            },
-            {
-                "Whole Fleet",
-                "Switch modes on the map. Only matching captains appear. Every exposed non-core raft can take damage in one exchange. Your repairs may be much more expensive! Switch back to normal mode whenever not in battle.",
-            },
-        },
-    },
-    {
-        "Options",
-        "rp_sound_on",
-        {
-            {
-                "Sound",
-                "The Sound entry toggles effects. The right-side Options button lets you set music and effects independently.",
-            },
-            {
-                "Logout",
-                "Return to the title screen using Logout. Progress is stored by the server.",
-            },
-            {
-                "Battle preferences",
-                "Your map battle preference is saved. You can change it outside an active encounter.",
-            },
-        },
-    },
+    {"Start","shop_tab_blueprints",{
+        {"First steps","Build a wooden raft and an inexpensive fighter. Keep the diving unit working."},
+        {"Quests","Open the quest book and follow the current objective to earn progression rewards."},
+        {"Controls","Drag to pan. Scroll or pinch to zoom. Tap a component to open its actions."},
+    }},
+    {"Building","shop_tab_blueprints",{
+        {"Blueprints","Buy each blueprint once. Every new copy costs construction materials."},
+        {"Placement","Green outline = valid. Red = blocked. Empty cells in hollow objects are usable."},
+        {"Construction","Tap a building site to see its timer. Use Time Pieces to finish early."},
+    }},
+    {"Diving","shop_tab_inventory",{
+        {"Collect salvage","Tap the diving unit, steer left or right and collect gears."},
+        {"Avoid mines","Watch the next row of obstacles and leave yourself a clear escape lane."},
+        {"Collect rewards","Return to the raft and collect the completed dive to replenish materials."},
+    }},
+    {"Map","shop_tab_misc",{
+        {"Sailing","Tap water to move. Each move uses one action. Safe waters protect you from encounters."},
+        {"Sonar","A ping reveals matching captains for four seconds. Sail onto a pirate to engage."},
+        {"Daring","Stay in pirate waters with repaired equipment to fill your Daring Meter."},
+    }},
+    {"Combat","rp_help",{
+        {"Engage","Position the fleet, choose an armed raft and confirm. The opponent picks their own."},
+        {"Dice","Choose how many dice to roll. Both sides submit independently. Auto mode waits between rolls."},
+        {"Victory","Destroy the opposing fighters or force a retreat. Repair your fleet afterward."},
+    }},
+    {"Fleet war","rp_help",{
+        {"Opt in","Enable Whole Fleet on the map. Only opponents using that mode can engage you."},
+        {"High risk","Every exposed section takes damage in the same exchange. Core and water sections are protected."},
+        {"Prepare","Bring a healthy fleet, repair materials and a plan to retreat if the fight turns against you."},
+    }},
+    {"Economy","shop_tab_gold",{
+        {"Spend wisely","Save gold for useful blueprints before buying expensive upgrades."},
+        {"Diamonds","The Diamonds tab contains optional premium currency packs. The Gold tab exchanges diamonds for gold."},
+        {"Materials","Dive regularly and keep reserve materials for repairs. Check costs before building."},
+    }},
+    {"Repairs","shop_tab_inventory",{
+        {"Damage","BP labels show which rafts or fighters are damaged. Tap the affected object."},
+        {"Repair","Repair restores eligible equipment. Repair All covers eligible components on a section."},
+        {"Destroyed","Salvage destroyed objects if repair is unavailable, then replace them."},
+    }},
+    {"Strategy","rp_help",{
+        {"Build in stages","Spread fighters across several rafts. Losing one section should not end your entire battle."},
+        {"Choose fights","Compare enemy BP and keep enough materials to recover. Avoid stronger fleets when learning."},
+        {"Dice and retreat","More dice can increase both damage and exposure. Stop auto mode or retreat when the risk is too high."},
+    }},
+    {"Options","rp_sound_on",{
+        {"Audio","Use the right-side Options button to adjust effects and music independently."},
+        {"Preferences","Change battle mode on the map when you are not fighting."},
+        {"Logout","Return to the title screen from the options tab. Your progress is saved by the server."},
+    }},
 }
 
 local function openHelp(parent, resources, onClose)
@@ -228,10 +188,10 @@ local function openHelp(parent, resources, onClose)
     local capture = Widgets.button(root, "Capture", "", 0, 0, 640, 400, function() end)
     capture.BackgroundTransparency = 1
     capture.ZIndex = 280
-    local panel = backing(root, resources, "HelpPanel", 38, 30, 564, 275, 281)
+    local panel = backing(root, resources, "HelpPanel", 38, 16, 564, 260, 281)
     bodyText(panel, resources, "Heading", "Pirate Handbook", 0, 7, 564, 29, 290, 1.2, false)
-    local contents = Widgets.frame(panel, "Contents", 20, 41, 524, 225, nil, 286)
-    local tabStrip = Widgets.frame(root, "HelpTabs", 38, 308, 564, 72, nil, 285)
+    local contents = Widgets.frame(panel, "Contents", 24, 42, 516, 210, nil, 286)
+    local tabStrip = Widgets.frame(root, "HelpTabs", 38, 282, 564, 112, nil, 285)
     local closed = false
     local function close()
         if closed then
@@ -249,33 +209,18 @@ local function openHelp(parent, resources, onClose)
                 or Color3.fromRGB(37, 57, 62)
         end
         for i, section in topics[index][3] do
-            local y = (i - 1) * 74
-            bodyText(
-                contents,
-                resources,
-                "Heading" .. i,
-                section[1],
-                0,
-                y,
-                524,
-                20,
-                291,
-                1.0,
-                false
-            )
-            bodyText(
-                contents,
-                resources,
-                "Text" .. i,
-                section[2],
-                7,
-                y + 20,
-                510,
-                51,
-                291,
-                0.86,
-                true
-            )
+            local y = (i - 1) * 69
+            local heading = Widgets.text(contents,"Heading"..i,section[1],0,y,516,22,291)
+            heading.TextXAlignment = Enum.TextXAlignment.Left
+            heading.TextColor3 = Color3.fromRGB(244,205,117)
+            heading.TextSize = 18
+            local body = Widgets.text(contents,"Text"..i,section[2],0,y+23,516,44,291)
+            body.Font = Enum.Font.Gotham
+            body.TextSize = 15
+            body.TextWrapped = true
+            body.TextColor3 = Color3.new(1,1,1)
+            body.TextXAlignment = Enum.TextXAlignment.Left
+            body.TextYAlignment = Enum.TextYAlignment.Top
         end
     end
     for i, topic in topics do
@@ -283,20 +228,22 @@ local function openHelp(parent, resources, onClose)
             tabStrip,
             "HelpTab" .. i,
             "",
-            (i - 1) * 112,
-            0,
+            ((i - 1)%5) * 112,
+            math.floor((i - 1)/5)*55,
             108,
-            65,
+            51,
             function()
                 show(i)
             end
         )
         slot.ZIndex = 289
         tabs[i] = slot
-        image(slot, resources, MENU_SHEET, topic[2], 35, 2, 38, 36, 290)
-        bodyText(slot, resources, "Caption", topic[1], 2, 40, 104, 22, 291, 0.82, false)
+        image(slot, resources, MENU_SHEET, topic[2], 6, 12, 25, 25, 290)
+        local caption=Widgets.text(slot,"Caption",topic[1],32,0,74,51,291)
+        caption.TextSize=13
+        caption.TextWrapped=true
     end
-    local back = nativeButton(root, resources, "Back", "btn_return", "", 563, 35, 33, 33, close)
+    local back = nativeButton(root, resources, "Back", "btn_return", "", 563, 21, 33, 33, close)
     back.ZIndex = 320
     -- nativeButton was designed for the shop's lower Z range. Raise its artwork.
     for _, node in back:GetDescendants() do
