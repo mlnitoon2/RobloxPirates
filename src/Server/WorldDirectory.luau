@@ -101,8 +101,8 @@ function World.publish(player, profile, locked)
     localRows[id] = row
     -- Do not publish a truncated fleet. Oversized fleets remain visible but
     -- unavailable for remote snapshot challenges.
-    local encoded = HttpService:JSONEncode(row)
-    if #encoded > 30000 then
+    local encodedOK,encoded=pcall(HttpService.JSONEncode,HttpService,row)
+    if not encodedOK or #encoded > 30000 then
         row.rafts = nil
         row.available = false
     end

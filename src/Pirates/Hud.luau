@@ -317,7 +317,7 @@ function Hud.mount(parent, resources, actions)
     -- The options assets referenced by options.xml are absent from the APK.
     -- Use an available original sound icon to open the adapted settings panel.
     if actions.Admin then
-        Hud.button(root, resources, "Admin", "btn_mainmenu", "", 582, 105, 52, 48, actions.Admin)
+        Hud.button(root, resources, "Admin", "btn_mainmenu", "", 582, 105, 52, 48, actions.Admin).ZIndex=500
     end
     if actions.Settings then
         Hud.button(
@@ -331,7 +331,7 @@ function Hud.mount(parent, resources, actions)
             52,
             48,
             actions.Settings
-        )
+        ).ZIndex=500
     end
     local currentQuest
     local function update(profile, quest)
@@ -393,7 +393,7 @@ function Hud.mount(parent, resources, actions)
                 level("visible"):SetInt(1)
             end
         end
-        setVisible(context, "QuestMenu", "IsNew", profile.quest_unread == true and quest ~= nil)
+        setVisible(context,"QuestMenu","IsNew",profile.quest_unread==true and quest~=nil and quest.quest_type_id==1)
 
         local safeTouch = component(context, "SafeFlag", "Touch")
         if safeTouch then

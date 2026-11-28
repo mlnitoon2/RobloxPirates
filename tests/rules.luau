@@ -210,3 +210,15 @@ local advanced, reward = Rules.apply(data, c, "daring_advance", {}, 540)
 assert(advanced and reward.gold == 30 and data.materials["4"] == beforeGold + 30)
 assert(not Rules.apply(data, c, "daring_advance", {}, 540))
 print("Daring pauses in safe water and rewards are idempotent")
+
+-- Non-tutorial quests progress concurrently and rewards are one-shot.
+data.quest_index=10
+data.quest_completed={};data.quest_progress={}
+c.quests={{id=1101,quest_type_id=2,event="move_component",target=2,rewards={["4"]=20}},{id=1102,quest_type_id=2,event="move_component",target=1,rewards={["4"]=5}}}
+local oldGold=data.materials["4"]
+Rules.advanceQuest(data,c,"move_component")
+assert(data.quest_completed["1102"] and not data.quest_completed["1101"])
+Rules.advanceQuest(data,c,"move_component")
+Rules.advanceQuest(data,c,"move_component")
+assert(data.quest_completed["1101"] and data.materials["4"]==oldGold+25)
+print("Concurrent quests and one-shot rewards passed")
