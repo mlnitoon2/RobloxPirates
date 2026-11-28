@@ -215,7 +215,9 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
         end
         if b.phase == "Over" and b.animationRemaining <= 0 and not triedResult then
             triedResult = true
-            if battleMenus:showResult() then controls.Visible = false end
+            if battleMenus:showResult() then
+                controls.Visible = false
+            end
         end
         if b.phase == "Over" and b.lastResult and b.lastResult.winner ~= nil then
             title.Text = b.lastResult.draw and "Draw"
