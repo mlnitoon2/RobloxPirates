@@ -41,7 +41,7 @@ Pass 5 replaces preview build objects and prices with the imported private-serve
 
 ## Pass 15
 
-The original BattleDiceSlider XML gives a limit of two BP per die, capped by the native total-dice function. Client and server enforce this BP limit with eight as a provisional cap. Health meters clip the original fill texture instead of stretching it. The pinned native-resource importer converts available original menus, templates, atlases, animations and PSI metadata into Luau modules; it retries concurrent branch updates without force-pushing. Hydra now supports pointer drag coordinates, effect intervals, particle path modes, sprite masks and centered particle drawing. No developer products were added.
+The original BattleDiceSlider XML gives a limit of two BP per die, capped by the native total-dice function. Client and server enforce this BP limit with eight as a provisional cap. Health meters clip the original fill texture instead of stretching it. The pinned native-resource importer has committed 449 Luau resource files (55 menus, 46 templates, 62 atlases containing 819 unrotated cells, 84 image definitions, 44 animation groups containing 169 compositions, 23 PSI definitions and two nine-slice definitions). See src/Generated/native-resource-report.json. It retries concurrent branch updates without force-pushing. The full Pass 14 pack remains needed for the remaining definitions and media IDs. Hydra now supports pointer drag coordinates, effect intervals, particle path modes, sprite masks and centered particle drawing. No developer products were added.
 
 ## Pass 14
 
