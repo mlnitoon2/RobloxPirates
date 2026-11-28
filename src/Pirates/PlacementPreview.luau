@@ -149,7 +149,7 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
             if comp then
                 self.ghost = Hydra.AEAnim.new(self.parent, self.resources, comp, group)
                 self.ghost.hflip = definition.flipped == 1
-                self.attachments = WeaponArt.create(self.parent,self.resources,definition.id)
+                self.attachments = WeaponArt.create(self.parent, self.resources, definition.id)
                 local backAsset = NativeGeometry.backAnimationPath(asset)
                 if backAsset then
                     local bg = self.resources.data.animations[backAsset]
@@ -180,7 +180,16 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
                 )
             ghost.z = 130
             ghost:seek(0)
-            if self.attachments then WeaponArt.pose(self.attachments,ghost,ocean,center,definition.flipped == 1,true) end
+            if self.attachments then
+                WeaponArt.pose(
+                    self.attachments,
+                    ghost,
+                    ocean,
+                    center,
+                    definition.flipped == 1,
+                    true
+                )
+            end
             if self.backGhost then
                 local back = self.backGhost
                 back.scale = ghost.scale

@@ -69,8 +69,10 @@ for _, row in blueprints do
 end
 print("Corrected sprinkler and musket footprints passed")
 
-local shapes={}
-for _, row in objects do shapes[row.object_id]=cells(row) end
+local shapes = {}
+for _, row in objects do
+    shapes[row.object_id] = cells(row)
+end
 assert(shapes[2]["0:0"] and shapes[2]["0:1"] and shapes[2]["0:2"])
 assert(shapes[9]["1:1"] and shapes[9]["1:0"])
 assert(shapes[23]["0:0"] and shapes[23]["2:2"] and not shapes[23]["1:1"])

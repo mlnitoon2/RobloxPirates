@@ -285,8 +285,9 @@ function RaftRenderer:draw(raft, ocean)
                 a.zSpan = math.max(1, span - split)
                 a:seek(a.time)
                 if c.definition.id == 2 then
-                    self.attachments[id] = self.attachments[id] or WeaponArt.create(self.parent,self.resources,2)
-                    WeaponArt.pose(self.attachments[id],a,ocean,p,c.flipped == 1,false)
+                    self.attachments[id] = self.attachments[id]
+                        or WeaponArt.create(self.parent, self.resources, 2)
+                    WeaponArt.pose(self.attachments[id], a, ocean, p, c.flipped == 1, false)
                 end
                 if backGroup then
                     local backComp = backGroup and backGroup.idle
@@ -412,7 +413,10 @@ function RaftRenderer:draw(raft, ocean)
         end
     end
     for id, parts in self.attachments do
-        if not seenAnimations[id] then WeaponArt.destroy(parts); self.attachments[id]=nil end
+        if not seenAnimations[id] then
+            WeaponArt.destroy(parts)
+            self.attachments[id] = nil
+        end
     end
     return visible, covered
 end
@@ -422,7 +426,11 @@ function RaftRenderer:pickComponent(screenPoint)
     for id, parts in self.attachments do
         for _, anim in parts do
             for _, sprite in anim.sprites do
-                if sprite:hitTest(screenPoint) and (not priority or sprite.gui.ZIndex > priority) then selected, priority=id,sprite.gui.ZIndex end
+                if
+                    sprite:hitTest(screenPoint) and (not priority or sprite.gui.ZIndex > priority)
+                then
+                    selected, priority = id, sprite.gui.ZIndex
+                end
             end
         end
     end
@@ -508,7 +516,9 @@ function RaftRenderer:playAttack(componentId)
 end
 
 function RaftRenderer:destroy()
-    for _, parts in self.attachments do WeaponArt.destroy(parts) end
+    for _, parts in self.attachments do
+        WeaponArt.destroy(parts)
+    end
     table.clear(self.attachments)
     for _, timer in self.timers do
         timer:Destroy()

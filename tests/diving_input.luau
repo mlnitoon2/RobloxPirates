@@ -33,11 +33,14 @@ assert(mineDive.confirmed)
 print("Mine collision and finish transition passed")
 
 local spawns = setmetatable(
-    { duration = 20, rng = {
-        NextInteger = function(_, lo, hi)
-            return lo
-        end,
-    } },
+    {
+        duration = 20,
+        rng = {
+            NextInteger = function(_, lo, hi)
+                return lo
+            end,
+        },
+    },
     DivingGame
 )
 spawns:Reset()

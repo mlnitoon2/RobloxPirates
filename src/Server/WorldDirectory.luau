@@ -341,7 +341,7 @@ local function botFleet(zone, tier, rng)
         }
         local number = tier == 1 and 1 or tier == 2 and 2 or tier == 3 and 3 or 4
         for j = 1, number do
-            local maxWeapon = math.min(38, 8 + (zone-1) * 4 + (tier-1)*3)
+            local maxWeapon = math.min(38, 8 + (zone - 1) * 4 + (tier - 1) * 3)
             local weapon = tier == 1 and rng:NextInteger(6, 8) or rng:NextInteger(6, maxWeapon)
             local def = definitions[weapon]
             if def then
@@ -365,7 +365,18 @@ local function botFleet(zone, tier, rng)
         end
         if #raft.components == 0 then
             nextId += 1
-            table.insert(raft.components, {user_raft_component_id=nextId, component_id=6,pos_x=2,pos_y=2,current_bp=definitions[6].bp,state=0,flipped=0})
+            table.insert(
+                raft.components,
+                {
+                    user_raft_component_id = nextId,
+                    component_id = 6,
+                    pos_x = 2,
+                    pos_y = 2,
+                    current_bp = definitions[6].bp,
+                    state = 0,
+                    flipped = 0,
+                }
+            )
         end
         table.insert(fleet, raft)
     end
