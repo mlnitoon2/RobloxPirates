@@ -327,11 +327,19 @@ local function process(player, command, parameters)
         then
             return fail("Not ready")
         end
-        if match.retaliationSide and not match.retaliationAccepted then return success() end
+        if match.retaliationSide and not match.retaliationAccepted then
+            return success()
+        end
         if match.retaliationSide == side then
             local formerAttacker = 3 - side
-            if not match.ready[formerAttacker] then LiveBattleRules.ready(match, formerAttacker, false) end
-            send(session.players[formerAttacker], "gs_battle_client_ready", { sync_counter = sync, retaliation_confirmed = true })
+            if not match.ready[formerAttacker] then
+                LiveBattleRules.ready(match, formerAttacker, false)
+            end
+            send(
+                session.players[formerAttacker],
+                "gs_battle_client_ready",
+                { sync_counter = sync, retaliation_confirmed = true }
+            )
             session.expiresAt = os.clock() + MATCH_SECONDS
             -- Require explicit confirmation only on the first retaliatory round.
             match.confirmSwap = false

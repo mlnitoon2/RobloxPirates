@@ -43,7 +43,9 @@ end
 PlayerState.BeforeRelease:Connect(onPlayerRemoving)
 PlayerState.ProfileUnloaded:Connect(onPlayerRemoving)
 Players.PlayerRemoving:Connect(function(player)
-    if not PlayerState.IsPlayerDataReady(player) then loadingPlayers[player] = nil end
+    if not PlayerState.IsPlayerDataReady(player) then
+        loadingPlayers[player] = nil
+    end
 end)
 Players.PlayerAdded:Connect(onPlayerAdded)
 

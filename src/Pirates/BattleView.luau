@@ -204,7 +204,16 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             if b.animationRemaining > 0 or b.pendingSwap then
                 Widgets.text(controls, "Playback", "Resolving battle...", 0, 25, 640, 50, 240)
             elseif b.waitingRetaliation then
-                Widgets.text(controls, "Retaliation", "Waiting for opponent's decision...", 0, 25, 640, 50, 240)
+                Widgets.text(
+                    controls,
+                    "Retaliation",
+                    "Waiting for opponent's decision...",
+                    0,
+                    25,
+                    640,
+                    50,
+                    240
+                )
             elseif b.needReady then
                 button("Ready", b.swap and "Confirm stance" or "Ready", 210, 55, 220, function()
                     b:ready(b.swap)
@@ -421,7 +430,8 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             .. tostring(b.animationRemaining > 0)
             .. ":"
             .. tostring(b.pendingSwap ~= nil)
-            .. ":" .. tostring(b.waitingRetaliation)
+            .. ":"
+            .. tostring(b.waitingRetaliation)
             .. ":"
             .. tostring(b.autoAttack)
             .. ":"

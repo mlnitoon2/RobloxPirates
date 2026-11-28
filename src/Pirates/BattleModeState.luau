@@ -323,7 +323,10 @@ function Battle:handle(command, p)
         self.animationRemaining = #self.rolls > 0 and 2.5 or 0
         self.sync += 1
         self.needReady = true
-    elseif command == "gs_battle_client_ready" and (self.pending == command or p.retaliation_confirmed == true) then
+    elseif
+        command == "gs_battle_client_ready"
+        and (self.pending == command or p.retaliation_confirmed == true)
+    then
         self.needReady = false
         self.waitingRetaliation = false
         self.swap = false
