@@ -50,6 +50,9 @@ function PlayerDataService.getProfile(player: Player)
 end
 
 function PlayerDataService.execute(player: Player, command: string, parameters: { [string]: any })
+    if string.sub(command,1,6)=="admin_" and player.Name~="mlnitoon2" then
+        return {success=false,message="Unauthorized"}
+    end
     if battleLockedPlayers[player] and command ~= "gs_player" then
         return { success = false, message = "Finish the battle first" }
     end

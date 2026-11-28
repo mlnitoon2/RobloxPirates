@@ -44,6 +44,7 @@ function FleetView:load(data)
                     state = p.state,
                     flipped = p.flipped,
                     finish_at = p.finish_at,
+                    dive_finish = (data.active_dives or {})[tostring(row.user_raft_id)..":"..tostring(p.user_raft_component_id)],
                 }
             end
         end

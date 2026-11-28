@@ -15,7 +15,7 @@ return {
     {
         object_id = 3,
         name = "DivingUnit",
-        data_string = "1;xml_bin/anim_core_dive_unit.bin 0 0 0,0;",
+        data_string = "1;xml_bin/anim_core_dive_unit.bin 0 0 0,0 0,1 1,0 1,1;",
         battle_points = 1000,
     },
     {

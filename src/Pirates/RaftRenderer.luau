@@ -67,7 +67,7 @@ function RaftRenderer:draw(raft, ocean)
             end
         end
     end
-    if self.showGrid then
+    if self.showGrid and not (raft.definition and raft.definition.asset=="gfx/rafts/raft_core_water.png") then
         drawCell("grid", self.resources:raw("gfx/rafts/raft_grid.png"), origin, scale, 6, true)
         drawCell(
             "topgrid",
@@ -80,7 +80,9 @@ function RaftRenderer:draw(raft, ocean)
     end
     local covered = {}
     for id, c in pairs(raft.components) do
-        local p = ocean:WorldToScreen(raft.position + c.position)
+        local offset=Vector2.zero
+        if c.definition.id==3 then offset=Vector2.new(.5,.5) end
+        local p = ocean:WorldToScreen(raft.position + c.position + offset)
         local cell
         local asset = c.definition.asset
         if asset and asset:match("%.pvr$") then

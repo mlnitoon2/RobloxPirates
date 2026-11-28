@@ -169,3 +169,14 @@ c.quests[1] = { id = 100, event = "read", rewards = { ["2"] = 5 } }
 assert(Rules.apply(data, c, "gs_quest_read", { quest_id = 100 }, 200))
 assert(data.materials["2"] == 2147483647 and data.quest_index == 1)
 print("Quest rewards preserve capped native balance")
+
+-- Water textures are never a valid building surface.
+c.footprints[1].asset="gfx/rafts/raft_core_water.png"
+data.blueprints={1}
+data.materials["2"],data.materials["3"],data.materials["4"]=99999,99999,99999
+assert(not Rules.apply(data,c,"gs_build_add",{parent_id=1,object_id=4,pos_x=1,pos_y=1},300))
+assert(Rules.apply(data,c,"gs_settings",{music=42,sfx=15},300))
+assert(data.settings.music==42 and data.settings.sfx==15)
+assert(not Rules.apply(data,c,"gs_settings",{music=101,sfx=15},300))
+assert(not Rules.apply(data,c,"daring_advance",{},300))
+print("Water placement, settings and safe water daring rules passed")

@@ -122,6 +122,10 @@ local function canPlace(c, raft, id, x, y, flip, ignore)
     if not raft or raft.state ~= 0 or not integer(x, 0, 5) or not integer(y, 0, 5) then
         return false
     end
+    local base = c.footprints[raft.raft_id]
+    if base and base.asset == "gfx/rafts/raft_core_water.png" then
+        return false
+    end
     local cells = footprint(c, id, x, y, flip)
     if #cells == 0 then
         return false
@@ -173,6 +177,7 @@ end
 
 function Rules.initialize(data, c, now, displayName)
     data.display_name = displayName
+    data.settings = data.settings or {music=100,sfx=100}
     if data.world.regen_at == 0 then
         travel(data, c, 1)
     end
@@ -233,7 +238,43 @@ end
 
 function Rules.apply(data, c, cmd, p, now)
     local parent, id = p.parent_id, p.object_id
-    if cmd == "gs_build_add" then
+    if cmd == "gs_settings" then
+        if not integer(p.music,0,100) or not integer(p.sfx,0,100) then return fail("Invalid settings") end
+        data.settings={music=p.music,sfx=p.sfx}
+        return success()
+    elseif cmd == "admin_material" then
+        if not integer(p.material_id,1,12) or not c.materials[p.material_id] or not integer(p.amount,0,MAX_BALANCE) then return fail("Invalid material") end
+        data.materials[tostring(p.material_id)]=p.amount
+        return success()
+    elseif cmd == "admin_blueprints" then
+        data.blueprints={}
+        if p.unlock then
+            for key, blueprint in c.blueprints do
+                if blueprint.depricated==0 then table.insert(data.blueprints,key) end
+            end
+            table.sort(data.blueprints)
+        end
+        return success()
+    elseif cmd == "admin_finish" then
+        for _,raft in data.rafts do
+            for _,object in raft.components do
+                if object.state==1 then object.state=0;object.finish_at=0;object.time_remaining_secs=0 end
+            end
+            if raft.state==1 then raft.state=0;raft.finish_at=0 end
+        end
+        for key in data.active_dives do data.active_dives[key]=now end
+        return success()
+    elseif cmd == "admin_repair" then
+        for _,raft in data.rafts do
+            local def=c.objects[raft.raft_id]
+            if def and raft.state~=1 then raft.current_bp=def.battle_points;raft.state=0 end
+            for _,object in raft.components do
+                local part=c.objects[object.component_id]
+                if part and object.state~=1 then object.current_bp=part.battle_points;object.state=0 end
+            end
+        end
+        return success()
+    elseif cmd == "gs_build_add" then
         if not integer(parent, 0, MAX_BALANCE) or not integer(id, 1, MAX_BALANCE) then
             return fail("Invalid object")
         end
@@ -595,6 +636,15 @@ function Rules.apply(data, c, cmd, p, now)
         end
         return success()
     elseif cmd == "daring_advance" then
+        if data.world.safe then return fail("Daring is unavailable in safe water") end
+        for _,raft in data.rafts do
+            local def=c.objects[raft.raft_id]
+            if def and (raft.state~=0 or raft.current_bp<def.battle_points) then return fail("Repair your raft first") end
+            for _,part in raft.components do
+                local row=c.objects[part.component_id]
+                if row and (part.state~=0 or part.current_bp<row.battle_points) then return fail("Repair your raft first") end
+            end
+        end
         if data.daring_finish > now or data.daring_level >= 100 then
             return fail("Daring unavailable")
         end

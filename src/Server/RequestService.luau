@@ -13,6 +13,11 @@ local rateLimits = {}
 
 local commandParameters = {
     gs_player = {},
+    gs_settings = {music="number",sfx="number"},
+    admin_material = {material_id="number",amount="number"},
+    admin_blueprints = {unlock="boolean"},
+    admin_finish = {},
+    admin_repair = {},
     gs_build_add = {
         parent_id = "number",
         object_id = "number",
@@ -79,6 +84,9 @@ function RequestService.handle(player: Player, command: unknown, parameters: unk
         return { success = false, message = "Invalid request" }
     end
 
+    if string.sub(command,1,6)=="admin_" and player.Name~="mlnitoon2" then
+        return {success=false,message="Unauthorized"}
+    end
     local schema = commandParameters[command]
     if not schema then
         return { success = false, message = "Unsupported command" }
