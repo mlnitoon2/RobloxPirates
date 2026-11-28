@@ -141,28 +141,22 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
             item.tag = "element"
             item.attrs = { name = "Zone" .. index }
             Menu.setSize(item, 128, 92)
-            table.insert(
-                item.children,
-                {
-                    tag = "position",
-                    attrs = { relativeTo = "SCREEN", hAnchor = "LEFT", vAnchor = "BOTTOM" },
-                    children = {},
-                }
-            )
-            table.insert(
-                item.children,
-                {
-                    tag = "orientation",
-                    attrs = {
-                        hAnchor = "LEFT",
-                        vAnchor = "BOTTOM",
-                        xOffset = tostring((index - 1) * 128),
-                        yOffset = "-2",
-                        priority = "-20",
-                    },
-                    children = {},
-                }
-            )
+            table.insert(item.children, {
+                tag = "position",
+                attrs = { relativeTo = "SCREEN", hAnchor = "LEFT", vAnchor = "BOTTOM" },
+                children = {},
+            })
+            table.insert(item.children, {
+                tag = "orientation",
+                attrs = {
+                    hAnchor = "LEFT",
+                    vAnchor = "BOTTOM",
+                    xOffset = tostring((index - 1) * 128),
+                    yOffset = "-2",
+                    priority = "-20",
+                },
+                children = {},
+            })
             local keep = {}
             for _, node in item.children do
                 if
@@ -445,7 +439,9 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
         Menu.child(moves, "TextRegenLimit").props.visible = 0
         table.insert(nodes, moves)
         local definition = {
-            children = { { tag = "element", attrs = { name = "piratemapMenuTopElement" }, children = nodes } },
+            children = {
+                { tag = "element", attrs = { name = "piratemapMenuTopElement" }, children = nodes },
+            },
         }
         return Hydra.MenuRedux.mount(root, resources, definition, {
             zOffset = 200,

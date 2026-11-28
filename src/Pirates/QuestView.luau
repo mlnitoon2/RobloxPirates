@@ -164,7 +164,11 @@ function QuestView.open(parent, resources, _kind, profile, catalogue, onClose)
             root,
             resources,
             definition,
-            { zOffset = 200, ["QuestDialogRoot/bg"] = read, ["QuestDialogRoot/PopupDialog/Continue"] = read },
+            {
+                zOffset = 200,
+                ["QuestDialogRoot/bg"] = read,
+                ["QuestDialogRoot/PopupDialog/Continue"] = read,
+            },
             640,
             400
         )
