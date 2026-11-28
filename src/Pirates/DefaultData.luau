@@ -74,6 +74,7 @@ return {
         quest_completed = {} :: { [string]: boolean },
         quest_progress = {} :: { [string]: number },
         active_dives = {} :: { [string]: number },
+        dive_sessions = {},
         next_object_id = 1000,
         daring_level = 0,
         daring_finish = 0,

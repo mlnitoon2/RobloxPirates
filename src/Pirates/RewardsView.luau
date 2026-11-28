@@ -45,6 +45,7 @@ function RewardsView.open(parent, resources, catalogue, grants, onClose, heading
         end
     end
     table.sort(ids)
+    if #ids==0 then Widgets.text(panel,"Empty","No salvage collected.",0,76,430,40,557) end
     for i, id in ids do
         local m = catalogue.materials[id]
         local count = math.min(4, #ids - math.floor((i - 1) / 4) * 4)

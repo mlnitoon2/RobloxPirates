@@ -1,3 +1,4 @@
+local DivingGame=if script then require(game:GetService("ReplicatedStorage").Pirates.DivingGame) else require("../Pirates/DivingGame")
 local Codes = if script then require(script.Parent.Codes) else require("./Codes")
 local Crew = if script then require(script.Parent.CrewGenerator) else require("./CrewGenerator")
 -- Pure domain logic adapted from RaftPrivate's construction, world and tutorial modules.
@@ -829,27 +830,42 @@ function Rules.apply(data, c, cmd, p, now)
                 data.dive_multipliers = data.dive_multipliers or {}
                 local multiplier = data.perks and data.perks.double_dive and 2 or 1
                 data.dive_multipliers[tostring(id)] = multiplier
+                data.dive_sessions=data.dive_sessions or {}
+                local seed=if script then Random.new():NextInteger(1,2147483646) else (now%2147483646)+1
+                local lootSeed=if script then Random.new():NextInteger(1,2147483646) else seed+37
+                data.dive_sessions[tostring(id)]={seed=seed,lootSeed=lootSeed,started=now,duration=20*multiplier}
                 data.active_dives[key] = now + 20 * multiplier
                 advanceQuest(data, c, "dive_start")
             end
             return success({
                 finish_at = data.active_dives[key],
                 duration = 20 * ((data.dive_multipliers or {})[tostring(id)] or 1),
+                seed=((data.dive_sessions or {})[tostring(id)] or {}).seed,
             })
         end
-        local finish = data.active_dives[key]
-        if not finish or now < finish then
+        local finish=data.active_dives[key]
+        if not finish then return fail("No active dive") end
+        local session=(data.dive_sessions or {})[tostring(id)]
+        local multiplier=(data.dive_multipliers or {})[tostring(id)] or 1
+        local gears=0
+        if p.trace~=nil then
+            if not session or type(p.trace)~="string" then return fail("Dive session unavailable") end
+            -- Wall-clock bound prevents submitting future gameplay immediately.
+            if #p.trace>math.max(0,now-session.started+1)*30 then return fail("Dive is not ready to collect") end
+            gears=DivingGame.replay(session.seed,session.duration,p.trace)
+            if gears==nil then return fail("Invalid dive replay") end
+        elseif now<finish then
             return fail("Dive is not ready to collect")
         end
-        local quantity = 5 * ((data.dive_multipliers or {})[tostring(id)] or 1)
-        local gold = math.floor(quantity * (data.perks and data.perks.vip and 1.25 or 1))
-        local grants = { ["2"] = quantity, ["3"] = quantity, ["4"] = gold }
+        -- Older or abandoned dives have no verifiable gear input.
+        local grants=DivingGame.rewards(gears,session and session.lootSeed or 1,multiplier,data.perks and data.perks.vip)
         for k, amount in grants do
             if balance(data, tonumber(k)) > MAX_BALANCE - amount then
                 return fail("Inventory full")
             end
         end
         data.active_dives[key] = nil
+        if data.dive_sessions then data.dive_sessions[tostring(id)]=nil end
         if data.dive_multipliers then
             data.dive_multipliers[tostring(id)] = nil
         end
@@ -857,7 +873,7 @@ function Rules.apply(data, c, cmd, p, now)
             change(data, tonumber(k), amount)
         end
         advanceQuest(data, c, "dive_collect")
-        return success({ materials = grants })
+        return success({ materials = grants, gears=gears })
     elseif cmd == "purchase_item" then
         if type(p.itemname) ~= "string" or #p.itemname > 100 then
             return fail("Invalid item")

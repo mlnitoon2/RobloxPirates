@@ -16,7 +16,6 @@ local REWARD_COOLDOWN = 60
 
 local battles = {}
 local busyPlayers = {}
-local cooldowns = {}
 local random = Random.new()
 
 local function validParameters(parameters)
@@ -67,9 +66,6 @@ end
 local function startBattle(player, opponentUserId, debugBattle)
     if battles[player] then
         return { success = false, message = "Battle already active" }
-    end
-    if not debugBattle and (cooldowns[player] or 0) > os.clock() then
-        return { success = false, message = "Battle cooldown active" }
     end
 
     local ownProfile = PlayerDataService.getProfile(player)
@@ -326,10 +322,8 @@ local function process(player, command, parameters)
                 return { success = false, message = "Unable to collect reward" }
             end
         end
-        cooldowns[player] = os.clock() + REWARD_COOLDOWN
         clearBattle(player)
     elseif completion == "end" then
-        cooldowns[player] = os.clock() + REWARD_COOLDOWN
         clearBattle(player)
     end
 
@@ -378,7 +372,6 @@ end
 
 function BattleService.removePlayer(player)
     clearBattle(player)
-    cooldowns[player] = nil
     busyPlayers[player] = nil
 end
 

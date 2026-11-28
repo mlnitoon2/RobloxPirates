@@ -7,8 +7,9 @@ local Widgets = require(script.Parent.Widgets)
 local DiveView = {}
 local sheet = "xml_resources/rp_diving.xml"
 
-function DiveView.open(root, canvas, resources, onClose, duration)
-    local sim = DivingGame.new(nil, duration)
+function DiveView.open(root, canvas, resources, onClose, duration, seed)
+    local sim = DivingGame.new(seed, duration)
+    local trace,accumulator={},0
     local layer = Widgets.frame(root, "Dive", 0, 0, 640, 400, nil, 200)
     local shade = Hydra.Sprite.new(layer, resources)
     shade:setCell(resources:raw("gfx/menu/menu_overlay.png"))
@@ -140,7 +141,7 @@ function DiveView.open(root, canvas, resources, onClose, duration)
         end
         sound:destroy()
         layer:Destroy()
-        onClose(sim.gears)
+        onClose(sim.gears,table.concat(trace))
     end
     -- Native DivingGame::Render positions/scales from the original library.
     local left, right = art("diving_arrow", layer), art("diving_arrow", layer)
@@ -251,7 +252,11 @@ function DiveView.open(root, canvas, resources, onClose, duration)
             if closed then
                 return
             end
-            sim:tick(dt)
+            accumulator+=math.min(dt,0.25)
+            while accumulator>=DivingGame.STEP and not sim.finished do
+                accumulator-=DivingGame.STEP
+                table.insert(trace,sim:recordStep())
+            end
             if sim.mineHit and not explosion then
                 explosion = art("diving_explosion001", panel)
                 sound:play("audio/sfx/explosion_underwater.wav")

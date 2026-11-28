@@ -432,6 +432,19 @@ function ClientController.start(ownerScript: LocalScript)
                 panel("Inventory")
             end
         )
+        local pendingDiveTraces={}
+        local function collectDive(parent,id,trace)
+            local key=tostring(parent)..":"..tostring(id)
+            local ok,result=request("dive_collect",{parent_id=parent,object_id=id,trace=trace})
+            if ok and result and result.materials then
+                pendingDiveTraces[key]=nil
+                local restore=hideScene(true)
+                overlay=RewardsView.open(scene,resources,catalogue,result.materials,function()
+                    overlay=nil;restore()
+                end,string.format("Salvage: %d gears",result.gears or 0))
+            end
+            return ok
+        end
         startDive = function(parent, id)
             if dive or overlay or battleOverlay or playerProfile.busy then
                 return
@@ -446,22 +459,8 @@ function ClientController.start(ownerScript: LocalScript)
             local params = { parent_id = parent, object_id = id }
             local finish = playerProfile.data.active_dives[tostring(parent) .. ":" .. tostring(id)]
             if finish then
-                if finish <= os.time() then
-                    local ok, result = request("dive_collect", params)
-                    if ok and result and result.materials then
-                        local restore = hideScene(true)
-                        overlay = RewardsView.open(
-                            scene,
-                            resources,
-                            catalogue,
-                            result.materials,
-                            function()
-                                overlay = nil
-                                restore()
-                            end
-                        )
-                    end
-                end
+                local trace=pendingDiveTraces[tostring(parent)..":"..tostring(id)]
+                if trace~=nil or finish<=os.time() then collectDive(parent,id,trace) end
                 return
             end
             local ok, diveResult = request("dive_start", params)
@@ -473,20 +472,17 @@ function ClientController.start(ownerScript: LocalScript)
             audio:play("audio/sfx/Core Dive Unit splash down1.wav")
             audio:playMP3("audio/music/underwater.mp3")
             local restore = hideScene(true)
-            dive = DiveView.open(scene, canvas, resources, function(_gears)
-                -- Client minigame score is cosmetic. The server determines rewards.
+            dive = DiveView.open(scene, canvas, resources, function(_gears,trace)
+                pendingDiveTraces[tostring(parent)..":"..tostring(id)]=trace
                 dive = nil
                 audio:play("audio/sfx/Core Dive Unit splash out1.wav")
                 audio:playMP3("audio/music/ambient.mp3")
                 restore()
-                -- Auto-collect completed dives. Early exit leaves salvage available later.
-                needsRedraw = true
-                local ready =
-                    playerProfile.data.active_dives[tostring(parent) .. ":" .. tostring(id)]
-                if ready and ready <= os.time() then
-                    task.defer(startDive, parent, id)
-                end
-            end, diveResult and diveResult.duration)
+                needsRedraw=true
+                task.defer(function()
+                    if not overlay and not dive and not battleOverlay and fleet then collectDive(parent,id,trace) end
+                end)
+            end,diveResult and diveResult.duration,diveResult and diveResult.seed)
         end
         local diveButton = Widgets.button(scene, "Dive", "Dive", 392, 346, 65, 42, function()
             startDive()

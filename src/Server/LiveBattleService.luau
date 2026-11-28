@@ -379,6 +379,12 @@ local function process(player, command, parameters)
 
     local session = sessions[player]
     if not session then
+        if command=="gs_battle_retreat" then
+            local invitation=invitations[player]
+            if invitation then cancelInvite(invitation) end
+            send(player,"gs_battle_retreat")
+            return success()
+        end
         return fail("No active battle")
     end
     if session.pendingRound then
@@ -399,9 +405,6 @@ local function process(player, command, parameters)
     if command == "gs_battle_retreat" then
         if match.phase == "over" then
             return fail("Collect battle result first")
-        end
-        if parameters.sync_counter ~= sync then
-            return fail("Battle out of sync")
         end
         if LiveBattleRules.offerRetaliation(match, side) then
             session.nextRollAt = math.max(session.nextRollAt, os.clock())

@@ -132,9 +132,7 @@ end
 
 function BattleRules.apply(battle, command, parameters, rollDice)
     if command == "gs_battle_retreat" then
-        if parameters.sync_counter ~= battle.sync then
-            return false, "Battle out of sync"
-        end
+        -- Retreat is an exit, not a combat mutation. A stale dice sync cannot trap a player.
         if battle.phase == "over" then
             return false, "Collect battle result first"
         end

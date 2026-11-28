@@ -44,7 +44,7 @@ local commandParameters = {
     gs_build_complete = { parent_id = "number", object_id = "number" },
     gs_use_clock = { parent_id = "number", object_id = "number" },
     dive_start = { parent_id = "number", object_id = "number" },
-    dive_collect = { parent_id = "number", object_id = "number" },
+    dive_collect = { parent_id = "number", object_id = "number", trace = "string" },
     purchase_item = { itemname = "string" },
     zone_goto = { zoneid = "number" },
     gs_map_move = { map_x = "number", map_y = "number" },
@@ -126,13 +126,13 @@ function RequestService.handle(player: Player, command: unknown, parameters: unk
             return { success = false, message = "Invalid numeric parameter" }
         end
 
-        if actualType == "string" and #value > 120 then
+        if actualType == "string" and #value > (command=="dive_collect" and key=="trace" and 1200 or 120) then
             return { success = false, message = "Invalid string parameter" }
         end
     end
 
     for key in pairs(schema) do
-        if key ~= "flipped" and key ~= "repair_all" and parameters[key] == nil then
+        if key ~= "flipped" and key ~= "repair_all" and key ~= "trace" and parameters[key] == nil then
             return { success = false, message = "Missing parameter" }
         end
     end
