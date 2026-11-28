@@ -1,6 +1,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Hydra = require(ReplicatedStorage.Hydra)
+local MarketplaceService=game:GetService("MarketplaceService")
+local Players=game:GetService("Players")
+local Products=require(script.Parent.DevProducts)
 local Widgets = require(script.Parent.Widgets)
 
 local NativeGeometry = require(script.Parent.NativeGeometry)
@@ -375,6 +378,10 @@ local function makeEntries(catalogue, profile, tabName)
         table.sort(entries, function(left, right)
             return left.order < right.order
         end)
+    elseif tabName == "Diamonds" then
+        for _,product in Products do
+            table.insert(entries,{name=product.Name,product=product,sheet="rp_menu.xml",sprite="shop_tab_diamond",locked=product.DevProductID==0})
+        end
     else
         for _, item in catalogue.static.store_items do
             local group = string.lower(item.group_name)
@@ -389,7 +396,7 @@ local function makeEntries(catalogue, profile, tabName)
                     storeItem = item,
                     sheet = item.sheet_id,
                     sprite = item.image_id,
-                    locked = item.currency_id == 11,
+                    locked = item.currency_id == 11 and group ~= "gold",
                 })
             end
         end
@@ -858,6 +865,18 @@ function StoreView.open(
                 1,
                 false
             )
+        elseif entry.product then
+            bodyText(details,resources,"Description","Add "..entry.product.Amount.." diamonds to your wallet. Exchange diamonds for gold in the Gold tab.",132,34,280,70,240,0.9,true)
+            actionLabel=entry.locked and "Not configured" or "Buy with Robux"
+            if not entry.locked then
+                action=function()
+                    if busy or closed then return end
+                    busy=true
+                    local ok,err=pcall(function() MarketplaceService:PromptProductPurchase(Players.LocalPlayer,entry.product.DevProductID) end)
+                    busy=false
+                    if not ok then status.Text="Purchase unavailable"; warn(err) end
+                end
+            end
         elseif entry.storeItem then
             bodyText(
                 details,
@@ -985,6 +1004,7 @@ function StoreView.open(
             local price = entry.setting and ""
                 or entry.owned and "Owned"
                 or entry.amount ~= nil and tostring(entry.amount)
+                or entry.product and (entry.locked and "Not configured" or "Robux")
                 or entry.locked and "Locked"
                 or entry.storeItem and tostring(entry.storeItem.price)
                 or ""

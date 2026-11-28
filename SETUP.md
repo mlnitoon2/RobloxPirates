@@ -200,3 +200,7 @@ Extract `RobloxPirates-pass13-generated.zip` into the repository root, replacing
 ## Pass 14
 
 The Pass 13 generated pack is compatible with Pass 14 (extract only `src/Generated`); converted media remains separate. Original artwork IDs still need installing. No monetization changes.
+
+## Developer products
+
+Create six consumable diamond packs in Creator Dashboard using the suggested prices in `src/Pirates/DevProducts.luau`. Set each DevProductID to its actual ID. The local playtest updater preserves this configuration after its first download. Gold packs exchange diamonds using the original catalogue. The Robux prompt shows the actual Roblox price; the configured price is a suggested setup value. No random paid packs are sold directly. Keep IDs at 0 until the receipt flow is tested in a private published experience. The server requires PlayerState.GetProfile and ProfileStore.LastSavedData to verify a saved receipt before returning PurchaseGranted. Confirm purchase, rejoin persistence, duplicate receipt handling, and unavailable-product behavior before public sales.

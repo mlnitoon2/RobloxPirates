@@ -19,6 +19,7 @@ return {
         revision = 0,
         battle_receipt = { match_id = "", round = 0, gold = 0 },
         last_live_reward_at = 0,
+        product_receipts = {} :: {[string]: boolean},
         display_name = "",
         rafts = {
             {

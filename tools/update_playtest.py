@@ -35,6 +35,9 @@ def main():
         hashes={x["path"]:x["sha"] for x in tree["tree"] if x["type"]=="blob"}
         payload={}
         for path in update_paths(hashes):
+            if path == "src/Pirates/DevProducts.luau" and (ROOT/path).is_file():
+                print("Preserved local developer product configuration",path)
+                continue
             data=get(f"https://raw.githubusercontent.com/{REPO}/{revision}/{path}")
             actual=hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()
             if actual!=hashes[path]: raise ValueError("Integrity check failed: "+path)
