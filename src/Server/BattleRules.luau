@@ -21,18 +21,27 @@ local function packet(command, data)
     return { command = command, data = data or {} }
 end
 
+local function copyRaft(raft)
+    local result=table.clone(raft)
+    result.components={}
+    for _, component in raft.components or {} do
+        table.insert(result.components,table.clone(component))
+    end
+    return result
+end
+
 function BattleRules.new(ownProfile, opponentProfile, attacker)
     local highestId = 1000000
     local ownRafts = {}
 
     for _, raft in ownProfile.rafts do
         highestId = math.max(highestId, raft.user_raft_id)
-        table.insert(ownRafts, table.clone(raft))
+        table.insert(ownRafts, copyRaft(raft))
     end
 
     local opponentRafts = {}
     for index, raft in opponentProfile.rafts do
-        local copy = table.clone(raft)
+        local copy = copyRaft(raft)
         copy.user_raft_id = highestId + index
         table.insert(opponentRafts, copy)
     end

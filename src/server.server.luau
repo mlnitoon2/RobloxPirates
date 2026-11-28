@@ -39,8 +39,9 @@ local function onPlayerRemoving(player: Player)
     PlayerDataService.removePlayer(player)
 end
 
+-- Finalize any pending battle while the profile is still loaded.
+PlayerState.BeforeRelease:Connect(onPlayerRemoving)
 PlayerState.ProfileUnloaded:Connect(onPlayerRemoving)
-Players.PlayerRemoving:Connect(onPlayerRemoving)
 Players.PlayerAdded:Connect(onPlayerAdded)
 
 for _, player in Players:GetPlayers() do

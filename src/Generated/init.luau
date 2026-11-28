@@ -37,5 +37,5 @@ return {
     nineSlices=overlay(optional("nineSlices"),imported.nineSlices or {}),
     fonts=optional("fonts"),
     localization=optional("localization"),
-    maps=optional("maps"),
+    maps=overlay(optional("maps"),imported.maps or {}),
 }

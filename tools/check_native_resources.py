@@ -15,10 +15,11 @@ expected = {
     "compositions": 169,
     "particles": 23,
     "nineSlices": 2,
+    "maps": 5,
 }
 for name, minimum in expected.items():
     assert counts[name] >= minimum, (name, counts[name], minimum)
-sections = ("menus", "templates", "atlases", "images", "animations", "particles", "nineSlices")
+sections = ("menus", "templates", "atlases", "images", "animations", "particles", "nineSlices", "maps")
 for name in sections:
     index = (native / (name + ".luau")).read_text(encoding="utf-8")
     entries = set(re.findall(r'"(Entry_\d+)"', index))

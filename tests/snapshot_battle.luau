@@ -59,3 +59,10 @@ assert(
 local ok, _, finish = BattleRules.apply(battle, "gs_battle_plunder", {}, roll)
 assert(ok and finish == "plunder")
 print("Snapshot battle rules passed")
+
+local isolated={rafts={{user_raft_id=1,current_bp=100,state=0,components={{user_raft_component_id=3,current_bp=20,state=0}}}}}
+local copy=BattleRules.new(isolated,isolated,true)
+copy.ownRafts[1].components[1].current_bp=0
+assert(isolated.rafts[1].components[1].current_bp==20)
+assert(copy.opponentRafts[1].components[1].current_bp==20)
+print("Independent snapshot component tables passed")

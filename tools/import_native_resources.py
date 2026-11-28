@@ -1,5 +1,8 @@
 """Convert the checked-in native assets to lazy Luau resources, without executing scripts."""
 import argparse
+import base64
+import gzip
+import zlib
 import collections
 import json
 import math
@@ -196,6 +199,33 @@ def particle(data):
     return result
 
 
+def tilemap(data):
+    root=ET.fromstring(data)
+    w,h,tw,th=(int(root.attrib[k]) for k in ("width","height","tilewidth","tileheight"))
+    if root.attrib["orientation"]!="orthogonal":
+        raise ValueError("unsupported map orientation")
+    ts=root.find("tileset")
+    image=ts.find("image")
+    layers=[]
+    for layer in root.findall("layer"):
+        d=layer.find("data")
+        if d.attrib["encoding"]!="base64":
+            raise ValueError("unsupported map encoding")
+        raw=base64.b64decode(d.text)
+        compression=d.get("compression")
+        if compression=="zlib":
+            raw=zlib.decompress(raw)
+        elif compression=="gzip":
+            raw=gzip.decompress(raw)
+        elif compression:
+            raise ValueError("unsupported map compression")
+        gids=list(struct.unpack("<"+"I"*(len(raw)//4),raw))
+        if len(gids)!=w*h:
+            raise ValueError("incorrect tile count")
+        layers.append(dict(name=layer.attrib["name"],gids=gids))
+    return dict(width=w,height=h,tileWidth=tw,tileHeight=th,image=image.attrib["source"],imageWidth=int(image.attrib["width"]),imageHeight=int(image.attrib["height"]),firstGid=int(ts.attrib["firstgid"]),layers=layers)
+
+
 def write_section(output, name, values):
     folder = output / (name + "Data")
     folder.mkdir(parents=True, exist_ok=True)
@@ -243,7 +273,7 @@ end})
 
 
 def convert(assets, output):
-    sections = {name: {} for name in ("menus", "templates", "atlases", "images", "animations", "particles", "nineSlices")}
+    sections = {name: {} for name in ("menus", "templates", "atlases", "images", "animations", "particles", "nineSlices", "maps")}
     warnings, counts = [], collections.Counter()
     for path in sorted(assets.rglob("*")):
         if not path.is_file() or "@2x" in path.name:
@@ -278,6 +308,8 @@ def convert(assets, output):
                 if len(header) == 52 and header[44:48] == b"PVR!":
                     h, w = struct.unpack_from("<II", header, 4)
                     sections["images"].setdefault(key, dict(w=w, h=h))
+            elif path.suffix == ".tmx":
+                sections["maps"][path.stem]=tilemap(path.read_bytes())
             elif path.suffix == ".psi":
                 sections["particles"][key] = particle(path.read_bytes())
             elif path.suffix == ".bin" and key.startswith("xml_bin/"):
@@ -288,6 +320,7 @@ def convert(assets, output):
     for name, values in sections.items():
         write_section(output, name, values)
         counts[name] = len(values)
+    counts["map_layers"]=sum(len(m["layers"]) for m in sections["maps"].values())
     counts["compositions"] = sum(map(len, sections["animations"].values()))
     (output / "init.luau").write_text("return {" + ",".join(name + "=require(script." + name + ")" for name in sections) + "}\n", encoding="utf-8")
     report = {"counts": dict(counts), "warnings": warnings}
