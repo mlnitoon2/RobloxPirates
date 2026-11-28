@@ -8,6 +8,7 @@ return {
     PopupStack = require(script.PopupStack),
     SoundEngine = require(script.SoundEngine),
     PCMMixer = require(script.PCMMixer),
+    WAV = require(script.WAV),
     ParticleSystem = require(script.ParticleSystem),
     CompositionPose = require(script.CompositionPose),
     Variable = require(script.Variable),

@@ -97,7 +97,12 @@ local function advanceQuest(data, c, event, questId)
         return
     end
     for id, amount in pairs(q.rewards or {}) do
-        change(data, tonumber(id), amount)
+        -- Completing the quest must not silently lose a reward because a
+        -- development wallet is full. Clamp a nonnegative static reward.
+        local material = tonumber(id)
+        if material and integer(amount, 0, MAX_BALANCE) then
+            change(data, material, math.min(amount, MAX_BALANCE - balance(data, material)))
+        end
     end
     data.quest_index += 1
     data.quest_unread = true

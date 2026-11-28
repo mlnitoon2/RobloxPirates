@@ -44,7 +44,8 @@ local function lex(s)
             table.insert(tokens, { "literal", table.concat(parts) })
         else
             local rest = s:sub(i)
-            local number = rest:match("^%d+%.?%d*[eE][%+%-]?%d+")
+            local number = rest:match("^0[xX][%da-fA-F]+")
+                or rest:match("^%d+%.?%d*[eE][%+%-]?%d+")
                 or rest:match("^%.%d+[eE][%+%-]?%d+")
                 or rest:match("^%d+%.%d+")
                 or rest:match("^%d+")
@@ -125,6 +126,42 @@ local function compile(source)
         if take("(") then
             node = parse(0)
             need(")")
+        elseif take("{") then
+            local fields = {}
+            while not take("}") do
+                local key, value
+                if take("[") then
+                    key = parse(0)
+                    need("]")
+                    need("=")
+                    value = parse(0)
+                elseif tokens[at][1] == "name" and tokens[at + 1][2] == "=" then
+                    local name = tokens[at][2]
+                    at += 2
+                    key = function() return name end
+                    value = parse(0)
+                else
+                    value = parse(0)
+                end
+                table.insert(fields, { key = key, value = value })
+                if not take(",") and not take(";") then
+                    need("}")
+                    break
+                end
+            end
+            node = function(environment)
+                local result, index = {}, 1
+                for _, field in fields do
+                    local value = field.value(environment)
+                    if field.key then
+                        result[field.key(environment)] = value
+                    else
+                        result[index] = value
+                        index += 1
+                    end
+                end
+                return result
+            end
         else
             local token = tokens[at]
             at += 1
@@ -187,6 +224,12 @@ local function compile(source)
                         values[i] = e(environment)
                     end
                     return fn(table.unpack(values, 1, #a))
+                end
+            elseif tokens[at][1] == "literal" and type(tokens[at][2]) == "string" then
+                local argument = tokens[at][2]
+                at += 1
+                node = function(environment)
+                    return previous(environment)(argument)
                 end
             else
                 break

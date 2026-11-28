@@ -62,6 +62,7 @@ function Hud.mount(parent, resources, actions)
         EventNotification = "ViewToggleSprite",
     }
     local fallbackSafety
+    local fallbackDaring
 
     if normalHud and resources:image("gfx/menu/rp_menu.png") ~= "" then
         -- Use the original XML elements themselves, including their component
@@ -194,6 +195,7 @@ function Hud.mount(parent, resources, actions)
             actions.EventNotification
         )
         fallbackSafety = Widgets.text(root, "Safety", "", 85, 0, 140, 30, 243)
+        fallbackDaring = Hud.button(root, resources, "DaringMeter", "daring_meter", "Daring", 558, 0, 75, 45, actions.DaringMeter)
     else
         setVisible(context, "EventNotification", "Sprite", false)
         local normal = context:GetElement("topElement/NormalHud")
@@ -208,6 +210,10 @@ function Hud.mount(parent, resources, actions)
         end
         if fallbackSafety then
             fallbackSafety.Text = profile.world.safe and "Safe water" or "Open water"
+        end
+        if fallbackDaring then
+            fallbackDaring.Text = "Daring " .. tostring(profile.daring_level or 0)
+            fallbackDaring.Interactable = (profile.daring_finish or 0) <= os.time()
         end
         if not context then
             return

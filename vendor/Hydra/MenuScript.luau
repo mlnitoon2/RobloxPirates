@@ -45,10 +45,10 @@ local function statements(source)
         elseif char == '"' or char == "'" then
             quote = char
             table.insert(buffer, char)
-        elseif char == "(" or char == "[" then
+        elseif char == "(" or char == "[" or char == "{" then
             depth += 1
             table.insert(buffer, char)
-        elseif char == ")" or char == "]" then
+        elseif char == ")" or char == "]" or char == "}" then
             depth -= 1
             table.insert(buffer, char)
         elseif (char == "\n" or char == ";") and depth == 0 then
@@ -102,6 +102,7 @@ local function parse(lines)
             local inlineCondition, inlineStatement = line:match("^if%s+(.+)%s+then%s+(.+)%s+end$")
             local condition = line:match("^if%s+(.+)%s+then$")
             local variable, bounds = line:match("^for%s+([%a_][%w_]*)%s*=%s*(.-)%s+do$")
+            local names, iterator, iterable = line:match("^for%s+([%w_,%s]+)%s+in%s+([%a_][%w_]*)%s*%((.*)%)%s+do$")
 
             if inlineCondition then
                 table.insert(nodes, {
@@ -134,6 +135,14 @@ local function parse(lines)
                 assert(lines[index] == "end", "Unclosed while")
                 index += 1
                 table.insert(nodes, { kind = "while", condition = test, body = body })
+            elseif names and (iterator == "pairs" or iterator == "ipairs") then
+                local variables = {}
+                for name in names:gmatch("[%a_][%w_]*") do table.insert(variables, name) end
+                assert(#variables > 0 and #variables <= 2, "Invalid generic for variables")
+                local body = parseBlock()
+                assert(lines[index] == "end", "Unclosed generic loop")
+                index += 1
+                table.insert(nodes, { kind = "genericFor", variables = variables, iterator = iterator, iterable = iterable, body = body })
             elseif variable then
                 local first, last, step = bounds:match("^(.-),%s*(.-),%s*(.+)$")
                 if not first then
@@ -307,6 +316,30 @@ function MenuScript.run(source, environment, globals)
                         break
                     end
                 end
+            elseif node.kind == "genericFor" then
+                local iterable = evaluate(node.iterable)
+                if type(iterable) ~= "table" then
+                    table.insert(unsupported, "Invalid generic for table")
+                    continue
+                end
+                local saved, iterations = {}, 0
+                for _, name in node.variables do
+                    saved[name] = { declared[name], locals[name] }
+                    declared[name] = true
+                end
+                local iterator = node.iterator == "ipairs" and ipairs or pairs
+                local returned = false
+                for key, value in iterator(iterable) do
+                    iterations += 1
+                    assert(iterations <= MAX_LOOP_ITERATIONS, "Menu loop limit")
+                    locals[node.variables[1]] = key
+                    if node.variables[2] then locals[node.variables[2]] = value end
+                    local control = scoped(node.body)
+                    if control == "return" then returned = true break end
+                    if control == "break" then break end
+                end
+                for name, old in saved do declared[name], locals[name] = old[1], old[2] end
+                if returned then return "return" end
             elseif node.kind == "for" then
                 local first, last, step =
                     evaluate(node.first), evaluate(node.last), evaluate(node.step)

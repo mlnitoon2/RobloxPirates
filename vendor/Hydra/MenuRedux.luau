@@ -286,6 +286,18 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
         function elementObject:getSize()
             return dimensions[frame] or Vector2.zero
         end
+        function elementObject:absW()
+            return self:getSize().X
+        end
+        function elementObject:absH()
+            return self:getSize().Y
+        end
+        function elementObject:absX()
+            return self:GetVar("absX"):GetFloat()
+        end
+        function elementObject:absY()
+            return self:GetVar("absY"):GetFloat()
+        end
 
         function elementObject:setSize(newSize)
             frame.Size = UDim2.fromOffset(newSize.X, newSize.Y)
@@ -297,6 +309,9 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
             return name
         end
         function elementObject:GetVar(n)
+            if n == "absW" or n == "absH" then
+                return Variable.new(n == "absW" and self:absW() or self:absH())
+            end
             if n == "absX" or n == "absY" then
                 local scale = root.AbsoluteSize / Vector2.new(width, height)
                 local pos = frame.AbsolutePosition - root.AbsolutePosition
@@ -358,7 +373,11 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 return self:GetVar(n)
             end,
             __index = function(self, n)
-                return components[n] or self:GetElement(n)
+                local result = components[n] or self:GetElement(n)
+                if result then return result end
+                if n == "children" then
+                    return setmetatable({}, { __index = function(_, name) return self:GetElement(name) end })
+                end
             end,
         })
         schedule(merged, elementObject, nil)
@@ -375,14 +394,26 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 return Vector2.new(tonumber(p.width) or 0, tonumber(p.height) or 0)
             end
 
+            function object:absW()
+                return self:getSize().X
+            end
+            function object:absH()
+                return self:getSize().Y
+            end
+            function object:absX()
+                return self:GetVar("absX"):GetFloat()
+            end
+            function object:absY()
+                return self:GetVar("absY"):GetFloat()
+            end
             function object:GetVar(name)
+                if name == "absW" or name == "absH" then
+                    return Variable.new(name == "absW" and self:absW() or self:absH())
+                end
                 if (name == "absX" or name == "absY") and self.gui then
-                    local scale = root.AbsoluteSize.X / width
-                    if scale <= 0 then
-                        scale = 1
-                    end
-                    local pos = (self.gui.AbsolutePosition - root.AbsolutePosition) / scale
-                    return Variable.new(name == "absX" and pos.X or pos.Y)
+                    local scale = root.AbsoluteSize / Vector2.new(width, height)
+                    local pos = self.gui.AbsolutePosition - root.AbsolutePosition
+                    return Variable.new(name == "absX" and pos.X / math.max(scale.X, 0.0001) or pos.Y / math.max(scale.Y, 0.0001))
                 end
                 if not self.vars[name] then
                     self.vars[name] = Variable.new(p[name], function(v)

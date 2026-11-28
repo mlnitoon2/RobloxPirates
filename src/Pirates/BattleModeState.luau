@@ -10,6 +10,7 @@ end
 
 function Battle:reset()
     self.phase = "Idle"
+    self.actionGeneration = (self.actionGeneration or 0) + 1
     self.sync = 0
     self.pending = nil
     self.attacker = false
@@ -45,7 +46,14 @@ function Battle:action(command, params, withSync)
         params.sync_counter = self.sync
     end
     self.pending = command
+    self.actionGeneration += 1
+    local generation = self.actionGeneration
     if not self.send(command, params) then
+        -- A RemoteEvent may acknowledge this action (or replace the match)
+        -- before the RemoteFunction returns. Never clear a newer request.
+        if self.actionGeneration ~= generation or self.pending ~= command then
+            return true
+        end
         self.pending = nil
         self.message = "Request failed"
         self.autoAttack = false

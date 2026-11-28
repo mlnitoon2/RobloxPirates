@@ -160,3 +160,12 @@ assert(Rules.apply(data, c, "discovery_goto", { discoveryid = 1 }, 200))
 assert(Rules.apply(data, c, "discovery_goto", { discoveryid = 1 }, 200))
 assert(#data.discoveries == 1 and data.discoveries[1] == 1)
 print("Zone-scoped and idempotent discovery progress passed")
+
+-- Quest completion cannot overflow the signed native material balance.
+data.quest_index = 0
+data.quest_unread = true
+data.materials["2"] = 2147483645
+c.quests[1] = { id = 100, event = "read", rewards = { ["2"] = 5 } }
+assert(Rules.apply(data, c, "gs_quest_read", { quest_id = 100 }, 200))
+assert(data.materials["2"] == 2147483647 and data.quest_index == 1)
+print("Quest rewards preserve capped native balance")

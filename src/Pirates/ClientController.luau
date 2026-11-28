@@ -51,6 +51,8 @@ function ClientController.start(ownerScript: LocalScript)
     local overlay
     local dive
     local battleOverlay
+    local openPanel
+    local shownQuest
 
     -- Build and input state
     local buildMode = "Select"
@@ -151,6 +153,10 @@ function ClientController.start(ownerScript: LocalScript)
             if overlay or dive or battleOverlay then
                 return
             end
+            if kind == "Quests" then
+                local quest = catalogue.static.quests[playerProfile.data.quest_index + 1]
+                shownQuest = quest and quest.id
+            end
             local view = (kind == "Shop" or kind == "Blueprints" or kind == "Inventory")
                     and StoreView
                 or PanelView
@@ -165,6 +171,7 @@ function ClientController.start(ownerScript: LocalScript)
                 needsRedraw = true
             end)
         end
+        openPanel = panel
         Widgets.button(scene, "Blueprints", "Blueprints", 75, 346, 135, 42, function()
             panel("Blueprints")
         end)
@@ -504,7 +511,16 @@ function ClientController.start(ownerScript: LocalScript)
         if gameClient.liveBattle and gameClient.battle.phase ~= "Idle" and overlay then
             overlay.close()
         end
-        if gameClient.battle.phase == "Idle" or battleOverlay or dive or overlay or not fleet then
+        if gameClient.battle.phase == "Idle" then
+            if fleet and not overlay and not dive and not battleOverlay and not playerProfile.busy and openPanel then
+                local quest = catalogue.static.quests[playerProfile.data.quest_index + 1]
+                if quest and quest.visible and quest.popup_immediately and playerProfile.data.quest_unread and shownQuest ~= quest.id then
+                    openPanel("Quests")
+                end
+            end
+            return
+        end
+        if battleOverlay or dive or overlay or not fleet then
             return
         end
         local restore = hideScene()

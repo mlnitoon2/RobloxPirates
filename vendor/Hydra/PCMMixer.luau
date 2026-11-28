@@ -18,6 +18,7 @@ function Mixer:play(sound, loop, volume, pan)
             and #sound.samples > 0
             and #sound.samples % sound.channels == 0
     )
+    assert(math.abs(volume or 1) < math.huge and math.abs(pan or 0) < math.huge, "Invalid gain or pan")
     local id = self.nextId
     self.nextId += 1
     self.voices[id] = {
@@ -61,11 +62,13 @@ end
 
 function Mixer:setVolume(id, value)
     if self.voices[id] then
+        assert(math.abs(value) < math.huge, "Invalid gain")
         self.voices[id].volume = math.clamp(value, 0, 1)
     end
 end
 
 function Mixer:setPan(id, value)
+    assert(math.abs(value) < math.huge, "Invalid pan")
     if self.voices[id] then
         self.voices[id].pan = math.clamp(value, -1, 1)
     end

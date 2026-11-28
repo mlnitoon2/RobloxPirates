@@ -43,3 +43,20 @@ automatic.animationRemaining = 0
 automatic.pendingSwap = {}
 assert(automatic:nextAutoAction(8) == nil and not automatic.autoAttack)
 print("Native automatic attack gating tests passed")
+
+-- An acknowledgement may arrive while a remote invocation is still yielding.
+local RacingBattle = require("../src/Pirates/BattleModeState")
+local race
+race = RacingBattle.new(function(command)
+    if command == "gs_battle_client_ready" then
+        race:handle(command, { sync_counter = race.sync })
+        race.pending = "gs_battle_attack"
+        race.actionGeneration += 1
+        return false
+    end
+    return true
+end)
+race.phase, race.needReady = "Fighting", true
+assert(race:ready(false))
+assert(race.pending == "gs_battle_attack" and not race.needReady)
+print("Delayed response cannot clear newer battle action passed")

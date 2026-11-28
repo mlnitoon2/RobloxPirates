@@ -1,5 +1,6 @@
 local NativeTuning = require(game:GetService("ReplicatedStorage").StaticData.tuning)
 local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PlayerState = require(ReplicatedStorage.Libraries.PlayerState.PlayerStateServer)
@@ -114,6 +115,7 @@ local function startBattle(player, opponentUserId)
         true,
         NativeTuning
     )
+    battle.id = HttpService:GenerateGUID(false)
     battle.expiresAt = os.clock() + BATTLE_TIMEOUT
     battle.nextRollAt = 0
     if not PlayerDataService.tryLockBattle(player) then
@@ -172,8 +174,18 @@ local function process(player, command, parameters)
         if os.clock() < battle.nextRollAt then
             return { success = false, message = "Wait for dice playback" }
         end
-        if battle.won and not PlayerDataService.grantBattleReward(player, 25) then
-            return { success = false, message = "Unable to collect reward" }
+        if battle.won then
+            local profile = PlayerDataService.getProfile(player)
+            if not profile then
+                return { success = false, message = "Unable to collect reward" }
+            end
+            local reward = os.time() - (profile.last_live_reward_at or 0) >= REWARD_COOLDOWN and 25 or 0
+            -- Use the same persistent receipt and cooldown as live combat.
+            -- Snapshots never mutate the real opponent's profile.
+            local committed = PlayerDataService.commitBattleRound(player, battle.id, battle.sync, {}, reward, {})
+            if not committed then
+                return { success = false, message = "Unable to collect reward" }
+            end
         end
         cooldowns[player] = os.clock() + REWARD_COOLDOWN
         clearBattle(player)
