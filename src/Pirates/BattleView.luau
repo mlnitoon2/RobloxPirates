@@ -76,7 +76,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
     local placementView
     local connection
     local closed = false
-    local autoTask=false
+    local autoTask = false
     local function clearDice()
         for _, a in pairs(animations) do
             if a.anim then
@@ -309,11 +309,18 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                 end
             end)
         end
-        if b.phase=="Fighting" and not b.swap and not b.pendingSwap then
-            button("AutoAttack",b.autoAttack and "Cancel auto" or (b.attacker and "Auto attack" or "Auto defend"),5,120,150,function()
-                b:setAutoAttack(not b.autoAttack)
-                phaseKey=nil
-            end)
+        if b.phase == "Fighting" and not b.swap and not b.pendingSwap then
+            button(
+                "AutoAttack",
+                b.autoAttack and "Cancel auto" or (b.attacker and "Auto attack" or "Auto defend"),
+                5,
+                120,
+                150,
+                function()
+                    b:setAutoAttack(not b.autoAttack)
+                    phaseKey = nil
+                end
+            )
         end
         if b.phase == "Fighting" or b.phase == "Positioning" or b.phase == "Desynced" then
             button("Retreat", "Retreat", 535, 120, 98, function()
@@ -406,8 +413,10 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             .. tostring(b.animationRemaining > 0)
             .. ":"
             .. tostring(b.pendingSwap ~= nil)
-            .. ":" .. tostring(b.autoAttack)
-            .. ":" .. tostring(b.pending)
+            .. ":"
+            .. tostring(b.autoAttack)
+            .. ":"
+            .. tostring(b.pending)
         if key ~= phaseKey then
             phaseKey = key
             rebuild()
@@ -443,21 +452,26 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             end
         end
         if not autoTask then
-            local maximum=math.clamp(math.floor(gameClient.player:currentBP()/2),1,8)
-            local action,amount=b:nextAutoAction(maximum)
+            local maximum = math.clamp(math.floor(gameClient.player:currentBP() / 2), 1, 8)
+            local action, amount = b:nextAutoAction(maximum)
             if action then
-                autoTask=true
+                autoTask = true
                 task.defer(function()
                     if not closed then
-                        local currentAction,currentAmount=b:nextAutoAction(maximum)
-                        if currentAction==action then
+                        local currentAction, currentAmount = b:nextAutoAction(maximum)
+                        if currentAction == action then
                             local accepted
-                            if action=="ready" then accepted=b:ready(false)
-                            else accepted=b:dice(currentAmount) end
-                            if not accepted then b:setAutoAttack(false) end
+                            if action == "ready" then
+                                accepted = b:ready(false)
+                            else
+                                accepted = b:dice(currentAmount)
+                            end
+                            if not accepted then
+                                b:setAutoAttack(false)
+                            end
                         end
                     end
-                    autoTask=false
+                    autoTask = false
                 end)
             end
         end

@@ -14,9 +14,13 @@ function ProfileClient.new()
 end
 
 local function copy(value)
-    if type(value)~="table" then return value end
-    local result={}
-    for key,child in value do result[key]=copy(child) end
+    if type(value) ~= "table" then
+        return value
+    end
+    local result = {}
+    for key, child in value do
+        result[key] = copy(child)
+    end
     return result
 end
 

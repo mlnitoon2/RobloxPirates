@@ -24,20 +24,22 @@ b:handle("gs_battle_client_ready", { sync_counter = 8 })
 assert(b.phase == "Desynced")
 print("Battle protocol tests passed")
 
-local automatic=Battle.new(function() return true end)
-automatic.phase="Fighting"
-automatic.needReady=true
+local automatic = Battle.new(function()
+    return true
+end)
+automatic.phase = "Fighting"
+automatic.needReady = true
 assert(automatic:setAutoAttack(true))
-assert(automatic:nextAutoAction(8)=="ready")
-automatic.needReady=false
-local action,count=automatic:nextAutoAction(3)
-assert(action=="dice" and count==3)
-automatic.pending="gs_battle_attack"
-assert(automatic:nextAutoAction(8)==nil)
-automatic.pending=nil
-automatic.animationRemaining=1
-assert(automatic:nextAutoAction(8)==nil)
-automatic.animationRemaining=0
-automatic.pendingSwap={}
-assert(automatic:nextAutoAction(8)==nil and not automatic.autoAttack)
+assert(automatic:nextAutoAction(8) == "ready")
+automatic.needReady = false
+local action, count = automatic:nextAutoAction(3)
+assert(action == "dice" and count == 3)
+automatic.pending = "gs_battle_attack"
+assert(automatic:nextAutoAction(8) == nil)
+automatic.pending = nil
+automatic.animationRemaining = 1
+assert(automatic:nextAutoAction(8) == nil)
+automatic.animationRemaining = 0
+automatic.pendingSwap = {}
+assert(automatic:nextAutoAction(8) == nil and not automatic.autoAttack)
 print("Native automatic attack gating tests passed")

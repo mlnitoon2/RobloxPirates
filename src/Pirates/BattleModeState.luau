@@ -29,8 +29,8 @@ function Battle:reset()
     self.resultAttacker = false
     self.resultSequence = 0
     self.attackPosition = nil
-    self.autoAttack=false
-    self.allowAutoAttack=true
+    self.autoAttack = false
+    self.allowAutoAttack = true
 end
 
 function Battle:action(command, params, withSync)
@@ -45,7 +45,7 @@ function Battle:action(command, params, withSync)
     if not self.send(command, params) then
         self.pending = nil
         self.message = "Request failed"
-        self.autoAttack=false
+        self.autoAttack = false
         return false
     end
     return true
@@ -125,18 +125,31 @@ function Battle:dice(count, weaponId, targetId)
 end
 
 function Battle:setAutoAttack(enabled)
-    self.autoAttack=enabled==true and self.phase=="Fighting" and self.allowAutoAttack and not self.swap and not self.pendingSwap
+    self.autoAttack = enabled == true
+        and self.phase == "Fighting"
+        and self.allowAutoAttack
+        and not self.swap
+        and not self.pendingSwap
     return self.autoAttack
 end
 
 function Battle:nextAutoAction(maximum)
-    if not self.autoAttack or self.phase~="Fighting" or self.pending or self.animationRemaining>0 then return nil end
-    if self.swap or self.pendingSwap or not self.allowAutoAttack then
-        self.autoAttack=false
+    if
+        not self.autoAttack
+        or self.phase ~= "Fighting"
+        or self.pending
+        or self.animationRemaining > 0
+    then
         return nil
     end
-    if self.needReady then return "ready" end
-    return "dice",math.clamp(math.floor(maximum),1,8)
+    if self.swap or self.pendingSwap or not self.allowAutoAttack then
+        self.autoAttack = false
+        return nil
+    end
+    if self.needReady then
+        return "ready"
+    end
+    return "dice", math.clamp(math.floor(maximum), 1, 8)
 end
 
 function Battle:retreat()
@@ -165,7 +178,7 @@ function Battle:swapStance()
         self.message = "Battle out of sync"
         return
     end
-    self.autoAttack=false
+    self.autoAttack = false
     self.sync += 1
     self.attacker = packet.attacker == true
     self.needReady = true
@@ -201,7 +214,7 @@ function Battle:handle(command, p)
         return false
     end
     if command == "gs_error" then
-        self.autoAttack=false
+        self.autoAttack = false
         self.message = p.message or "Request failed"
         self.pending = nil
         return true
@@ -234,7 +247,7 @@ function Battle:handle(command, p)
     end
     if command == "gs_battle_over" then
         self.phase = "Over"
-        self.autoAttack=false
+        self.autoAttack = false
         self.pending = nil
         self.pendingSwap = nil
         self.lastResult = p
@@ -310,8 +323,10 @@ function Battle:handle(command, p)
     elseif command == "gs_battle_client_ready" and self.pending == command then
         self.needReady = false
         self.swap = false
-        self.allowAutoAttack=p.allowAutoAttack_~=false and p.allow_auto_attack~=false
-        if not self.allowAutoAttack then self.autoAttack=false end
+        self.allowAutoAttack = p.allowAutoAttack_ ~= false and p.allow_auto_attack ~= false
+        if not self.allowAutoAttack then
+            self.autoAttack = false
+        end
     elseif command == "gs_swap_stance" and p.sync_counter ~= nil then
         self.pendingSwap = p
     end
