@@ -166,7 +166,8 @@ local function maxDice(rafts, cap)
 end
 
 function LiveBattleRules.maxDice(match, side)
-    local cap = side == match.attackSide and match.tuning.BATTLE_MAX_ATTACK_DICE or match.tuning.BATTLE_MAX_DEFEND_DICE
+    local cap = side == match.attackSide and match.tuning.BATTLE_MAX_ATTACK_DICE
+        or match.tuning.BATTLE_MAX_DEFEND_DICE
     return maxDice(match.fleets[side].rafts, cap)
 end
 

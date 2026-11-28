@@ -91,7 +91,8 @@ local function maxDice(rafts, cap)
 end
 
 function BattleRules.maxDice(battle)
-    local cap = battle.attacker and battle.tuning.BATTLE_MAX_ATTACK_DICE or battle.tuning.BATTLE_MAX_DEFEND_DICE
+    local cap = battle.attacker and battle.tuning.BATTLE_MAX_ATTACK_DICE
+        or battle.tuning.BATTLE_MAX_DEFEND_DICE
     return maxDice(battle.ownRafts, cap)
 end
 

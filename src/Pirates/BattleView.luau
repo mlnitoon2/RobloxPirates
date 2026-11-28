@@ -53,7 +53,8 @@ end
 function BattleView.open(parent, resources, gameClient, catalogue, onClose)
     local b = gameClient.battle
     local function diceLimit()
-        local cap = b.attacker and NativeTuning.BATTLE_MAX_ATTACK_DICE or NativeTuning.BATTLE_MAX_DEFEND_DICE
+        local cap = b.attacker and NativeTuning.BATTLE_MAX_ATTACK_DICE
+            or NativeTuning.BATTLE_MAX_DEFEND_DICE
         return math.max(1, math.min(math.floor(gameClient.player:currentBP() / 2), cap, 8))
     end
     local frame = Widgets.frame(parent, "Battle", 0, 0, 640, 400, Color3.fromRGB(36, 133, 168), 200)
