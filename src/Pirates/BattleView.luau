@@ -186,7 +186,8 @@ function BattleView.open(parent, resources, gameClient, onClose)
             return
         end
         if b.phase == "Over" and b.lastResult and b.lastResult.winner ~= nil then
-            title.Text = b.lastResult.draw and "Draw" or (b.lastResult.winner and "Victory" or "Defeat")
+            title.Text = b.lastResult.draw and "Draw"
+                or (b.lastResult.winner and "Victory" or "Defeat")
         else
             title.Text = b.phase .. "  |  " .. (b.attacker and "Attacker" or "Defender")
         end

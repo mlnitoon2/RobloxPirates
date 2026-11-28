@@ -37,7 +37,9 @@ local function eligible(first, second)
         return false
     end
 
-    if PlayerDataService.isBattleLocked(first) or PlayerDataService.isBattleLocked(second) then return false end
+    if PlayerDataService.isBattleLocked(first) or PlayerDataService.isBattleLocked(second) then
+        return false
+    end
 
     local firstProfile = PlayerDataService.getProfile(first)
     local secondProfile = PlayerDataService.getProfile(second)
@@ -211,16 +213,12 @@ local function process(player, command, parameters)
         then
             return fail("Invalid position")
         end
-        broadcast(
-            session,
-            command,
-            {
-                sync_counter = sync,
-                attack_position_okay = true,
-                attack_x = parameters.attack_x,
-                attack_y = parameters.attack_y,
-            }
-        )
+        broadcast(session, command, {
+            sync_counter = sync,
+            attack_position_okay = true,
+            attack_x = parameters.attack_x,
+            attack_y = parameters.attack_y,
+        })
     elseif command == "gs_battle_select_raft" then
         if
             side ~= 1
@@ -228,15 +226,11 @@ local function process(player, command, parameters)
         then
             return fail("Invalid raft selection")
         end
-        broadcast(
-            session,
-            command,
-            {
-                sync_counter = sync,
-                attack_raft = parameters.attack_raft,
-                defend_raft = parameters.defend_raft,
-            }
-        )
+        broadcast(session, command, {
+            sync_counter = sync,
+            attack_raft = parameters.attack_raft,
+            defend_raft = parameters.defend_raft,
+        })
     elseif command == "gs_battle_client_ready" then
         if os.clock() < session.nextRollAt or not LiveBattleRules.ready(match, side) then
             return fail("Not ready")

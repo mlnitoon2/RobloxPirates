@@ -102,10 +102,14 @@ function GameClient.new()
     if livePackets then
         self.liveConnection = livePackets.OnClientEvent:Connect(function(command, packet)
             if command == "gs_encounter" then
-                if self.battle.phase ~= "Idle" then return end
+                if self.battle.phase ~= "Idle" then
+                    return
+                end
                 self.liveBattle = true
             elseif command == "gs_live_profile" then
-                if self.battle.phase ~= "Idle" and self.battle.phase ~= "Encounter" then return end
+                if self.battle.phase ~= "Idle" and self.battle.phase ~= "Encounter" then
+                    return
+                end
                 self.liveBattle = true
             elseif not self.liveBattle then
                 return
@@ -179,7 +183,9 @@ function GameClient:requestBattle(command, parameters)
 end
 
 function GameClient:startSnapshotBattle(userId, ownProfile)
-    if self.battle.phase ~= "Idle" or self.liveBattle then return false, "Battle already active" end
+    if self.battle.phase ~= "Idle" or self.liveBattle then
+        return false, "Battle already active"
+    end
     self.player:initWithProfile(ownProfile)
     self.nativeBattle = true
     local success, message = self:requestBattle("start_battle", { opponentUserId = userId })

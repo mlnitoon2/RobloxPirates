@@ -1,10 +1,16 @@
 local Rules = require("../src/Server/LiveBattleRules")
-local first = { display_name = "First", rafts = {
-    { user_raft_id = 1, current_bp = 50, state = 0, components = {} },
-} }
-local second = { display_name = "Second", rafts = {
-    { user_raft_id = 1, current_bp = 50, state = 0, components = {} },
-} }
+local first = {
+    display_name = "First",
+    rafts = {
+        { user_raft_id = 1, current_bp = 50, state = 0, components = {} },
+    },
+}
+local second = {
+    display_name = "Second",
+    rafts = {
+        { user_raft_id = 1, current_bp = 50, state = 0, components = {} },
+    },
+}
 local match = Rules.new(first, second)
 assert(match.fleets[1].rafts[1].user_raft_id ~= match.fleets[2].rafts[1].user_raft_id)
 assert(not Rules.select(match, 1, 2))
