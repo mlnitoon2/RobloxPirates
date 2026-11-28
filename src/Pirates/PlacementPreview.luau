@@ -139,7 +139,7 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
         self.ghostKey = key
         if asset:match("%.bin$") then
             local group = self.resources.data.animations[asset]
-            local comp = group and (group.idle or group.Idle or group.idle_front)
+            local comp = NativeGeometry.idleComposition(group)
             if group and not comp then
                 for _, c in group do
                     comp = c
@@ -148,6 +148,7 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
             end
             if comp then
                 self.ghost = Hydra.AEAnim.new(self.parent, self.resources, comp, group)
+                self.ghost:setMuted(true)
                 self.ghost.hflip = definition.flipped == 1
                 self.attachments = WeaponArt.create(self.parent, self.resources, definition.id)
                 local backAsset = NativeGeometry.backAnimationPath(asset)
@@ -155,6 +156,7 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
                     local bg = self.resources.data.animations[backAsset]
                     if bg and bg.idle then
                         self.backGhost = Hydra.AEAnim.new(self.parent, self.resources, bg.idle, bg)
+                        self.backGhost:setMuted(true)
                         self.backGhost.hflip = definition.flipped == 1
                     end
                 end

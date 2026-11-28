@@ -13,6 +13,7 @@ function WeaponArt.create(parent, resources, id)
             )]
             if group and group.idle then
                 local a = Hydra.AEAnim.new(parent, resources, group.idle, group)
+                a:setMuted(true)
                 a:play(true)
                 result[index] = a
             end
@@ -49,8 +50,10 @@ function WeaponArt.attack(parts)
     for _, part in parts do
         if part:hasAnimation("attack") then
             part:setAnimation("attack")
+            part:setMuted(false)
             part.finished = function()
                 part.finished = nil
+                part:setMuted(true)
                 part:setAnimation("idle")
                 part:play(true)
             end

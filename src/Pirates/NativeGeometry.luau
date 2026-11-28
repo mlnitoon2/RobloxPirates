@@ -1,5 +1,22 @@
 local NativeGeometry = {}
 
+-- Fighter animation sound is only enabled for an explicitly initiated battle attack.
+function NativeGeometry.fighter(id)
+    return id == 2 or id == 4 or (id >= 6 and id <= 38 and id ~= 13 and id ~= 14)
+end
+
+function NativeGeometry.idleComposition(group)
+    if not group then return nil end
+    local idle = group.idle or group.Idle or group.idle_front or group["idle front"]
+    if idle then return idle end
+    local names = {}
+    for name in group do
+        if string.lower(name):match("^%s*idle") then table.insert(names,name) end
+    end
+    table.sort(names)
+    return group[names[1]]
+end
+
 -- Native artwork origin: 384x192 logical raft diamond, with optional
 -- transparent padding in the backing texture. Offset is independent of PNG size.
 

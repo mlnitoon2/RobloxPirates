@@ -246,7 +246,9 @@ function RaftRenderer:draw(raft, ocean)
             end
         elseif asset and asset:match("%.bin$") then
             local group = (self.resources.data.animations or {})[asset]
-            local comp = group and (group.idle or group.Idle or group["idle_front"])
+            local comp = NativeGeometry.idleComposition(group)
+            local fighter = NativeGeometry.fighter(c.definition.id)
+            local staticFallback = fighter and comp == nil
             local phase
             if c.definition.id == 3 and group then
                 phase = c.dive_finish and (c.dive_finish <= os.time() and "idle item" or "diving")
@@ -267,7 +269,11 @@ function RaftRenderer:draw(raft, ocean)
                 if not a then
                     a = Hydra.AEAnim.new(self.parent, self.resources, comp, group)
                     self.animations[id] = a
-                    a:play(true)
+                    a.raftFighter = fighter
+                    a.raftIdle = comp.name
+                    a.raftStatic = staticFallback
+                    if fighter then a:setMuted(true) end
+                    if not staticFallback then a:play(true) end
                     if phase == "diving" and group.drop then
                         a:setAnimation("drop")
                         a.finished = function()
@@ -332,10 +338,12 @@ function RaftRenderer:draw(raft, ocean)
                             back =
                                 Hydra.AEAnim.new(self.parent, self.resources, backComp, backGroup)
                             self.backAnimations[id] = back
+                            if fighter then back:setMuted(true) end
                         end
                         local target = backGroup[a.comp.name] and a.comp.name or "idle"
                         if back.comp.name ~= target then
                             back:setAnimation(target)
+                            if fighter then back:setMuted(not (a.raftAttacking and target == a.comp.name)) end
                         end
                         back.dense = a.dense
                         back.hflip = a.hflip
@@ -509,7 +517,9 @@ function RaftRenderer:pickComponent(screenPoint)
 end
 
 function RaftRenderer:playAttack(componentId)
+    if self.zOffset == 0 then return end
     for id, animation in self.animations do
+        if not animation.raftFighter then continue end
         if componentId ~= nil and id ~= componentId then
             continue
         end
@@ -530,18 +540,24 @@ function RaftRenderer:playAttack(componentId)
         table.sort(names)
         local selected = names[1]
         if selected then
-            local idle = animation.comp.name
+            local idle = animation.raftIdle or animation.comp.name
+            animation.raftAttacking = true
             animation:setAnimation(selected)
+            animation:setMuted(false)
             local back = self.backAnimations[id]
             if back and back:hasAnimation(selected) then
                 back:setAnimation(selected)
+                back:setMuted(false)
                 back:play(false)
             end
             animation.finished = function()
                 animation.finished = nil
+                animation.raftAttacking = false
+                animation:setMuted(true)
+                if back and not back.destroyed then back:setMuted(true) end
                 if animation:hasAnimation(idle) then
                     animation:setAnimation(idle)
-                    animation:play()
+                    if not animation.raftStatic then animation:play(true) end
                     if back and not back.destroyed and back:hasAnimation(idle) then
                         back:setAnimation(idle)
                         back:play(true)
