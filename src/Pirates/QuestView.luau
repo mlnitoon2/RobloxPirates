@@ -4,8 +4,78 @@ local TextService = game:GetService("TextService")
 local Hydra = require(ReplicatedStorage.Hydra)
 local Menu = require(script.Parent.OriginalMenu)
 local QuestView = {}
+local Widgets=require(script.Parent.Widgets)
+local TweenService=game:GetService("TweenService")
 
-function QuestView.open(parent, resources, _kind, profile, catalogue, onClose)
+-- Adapt the original quest_log.xml / QuestButton slide-in list to the
+-- existing player profile's concurrent non-tutorial objectives.
+local function openLog(parent,resources,profile,catalogue,onClose)
+    local root=Widgets.frame(parent,"QuestLog",0,0,640,400,nil,300)
+    local panel=Widgets.frame(root,"DialogPopup",-272,0,272,400,Color3.fromRGB(11,30,32),310)
+    local art=resources:raw("gfx/menu/menu_popup_half.png")
+    if art and resources:image(art.image)~="" then
+        local sprite=Hydra.Sprite.new(panel,resources)
+        sprite:setCell(art)
+        sprite:pose(272,0,-272/(art.ow or art.w),400/(art.oh or art.h),0,1,311)
+    end
+    TweenService:Create(panel,TweenInfo.new(.2),{Position=UDim2.fromOffset(0,0)}):Play()
+    local list=Instance.new("ScrollingFrame")
+    list.Name="QuestEntries";list.Size=UDim2.fromOffset(260,328);list.Position=UDim2.fromOffset(6,44);list.BackgroundTransparency=1;list.ScrollBarThickness=3;list.ZIndex=315;list.Parent=panel
+    local closed=false
+    local function close()
+        if closed then return end
+        closed=true;root:Destroy();onClose()
+    end
+    local function label(parent,name,value,x,y,w,h,size)
+        local font=resources.data.fonts.blue_highway
+        if font and resources:image(font.image)~="" then
+            local b=Hydra.BitmapFont.new(parent,resources,font)
+            b.root.Name=name;b.root.Position=UDim2.fromOffset(x,y);b.root.Size=UDim2.fromOffset(w,h)
+            b:draw(value,w,h,size or 1,true,true,"LEFT",Color3.new(1,1,1),330,1,true)
+        else
+            local g=Widgets.text(parent,name,value,x,y,w,h,330)
+            g.TextWrapped=true;g.Font=Enum.Font.SourceSans;g.TextSize=12;g.TextXAlignment=Enum.TextXAlignment.Left
+        end
+    end
+    label(panel,"Title","Quest Log",12,6,220,32,1.1)
+    local exit=Widgets.button(panel,"Close","X",230,6,34,32,close);exit.ZIndex=340
+    local data=profile.data
+    local active={}
+    if data.quest_index<10 then
+        local q=catalogue.static.quests[data.quest_index+1]
+        if q then table.insert(active,q) end
+    else
+        for _,q in catalogue.static.quests do
+            if q.quest_type_id~=1 and q.visible and not (data.quest_completed or {})[tostring(q.id)] then table.insert(active,q) end
+        end
+    end
+    for i,q in active do
+        local card=Widgets.frame(list,"Quest"..q.id,0,(i-1)*94,252,90,Color3.fromRGB(22,48,49),320)
+        local backing=resources:raw("gfx/menu/scale_box.png")
+        if backing and resources:image(backing.image)~="" then
+            Hydra.NineSlice.new(card,resources,backing,{left=6,right=6,top=6,bottom=6},252,90,321)
+        end
+        label(card,"Name",q.name,7,3,238,22,.9)
+        label(card,"Description",q.description,7,24,238,35,.75)
+        local n=(data.quest_progress or {})[tostring(q.id)] or 0
+        label(card,"Progress",tostring(n).."/"..tostring(q.target or 1),7,64,65,20,.8)
+        local rewards={}
+        for id,amount in q.rewards or {} do local material=catalogue.materials[tonumber(id)];table.insert(rewards,"+"..amount.." "..(material and material.name or "material")) end
+        label(card,"Reward",table.concat(rewards,", "),75,64,170,20,.7)
+        if q.quest_type_id==1 and q.event=="read" then
+            local read=Widgets.button(card,"Read","Read",180,58,68,28,function()
+                local ok=profile:request("gs_quest_read",{quest_id=q.id})
+                if ok then close() end
+            end);read.ZIndex=340
+        end
+    end
+    if #active==0 then label(list,"Done","All quests completed!",8,10,242,48,1) end
+    list.CanvasSize=UDim2.fromOffset(0,#active*94)
+    return {close=close}
+end
+
+function QuestView.open(parent, resources, kind, profile, catalogue, onClose)
+    if kind~="QuestPopup" then return openLog(parent,resources,profile,catalogue,onClose) end
     local quest = catalogue.static.quests[profile.data.quest_index + 1]
     local root = Instance.new("Frame")
     root.Name = "OriginalQuestXML"

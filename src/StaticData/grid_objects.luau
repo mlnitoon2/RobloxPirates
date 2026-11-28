@@ -21,7 +21,7 @@ return {
     {
         object_id = 4,
         name = "pain_sprinkler",
-        data_string = "1;xml_bin/anim_pain_sprinkler_front.bin 0 0 0,1 1,0 1,1 1,2 2,1;",
+        data_string = "1;xml_bin/anim_pain_sprinkler_front.bin 0 0 1,0 0,1 1,1 2,1 1,2;",
         battle_points = 1000,
     },
     {
@@ -75,25 +75,25 @@ return {
     {
         object_id = 13,
         name = "barracks",
-        data_string = "1;xml_bin/anim_barracks.bin 0 0 0,0 0,1 1,0 1,1;",
+        data_string = "1;xml_bin/anim_barracks.bin 0 0 0,0 1,0 0,1 1,1;",
         battle_points = 200,
     },
     {
         object_id = 14,
         name = "bounty_collector",
-        data_string = "1;xml_bin/anim_bounty_collector.bin 0 0 0,0 0,1 1,0 1,1;",
+        data_string = "1;xml_bin/anim_bounty_collector.bin 0 0 0,0 1,0 0,1 1,1;",
         battle_points = 250,
     },
     {
         object_id = 15,
         name = "jolly_codger",
-        data_string = "1;gfx/raft_items/item_jollycodger_front.pvr 0 0 0,0 0,1 1,0 1,1;",
+        data_string = "1;gfx/raft_items/item_jollycodger_front.pvr 0 0 0,0 1,0 0,1 1,1;",
         battle_points = 400,
     },
     {
         object_id = 16,
         name = "barnacle_boiler",
-        data_string = "1;xml_bin/anim_barnacle_boiler.bin 0 0 0,0 0,1 1,0 1,1;",
+        data_string = "1;xml_bin/anim_barnacle_boiler.bin 0 0 0,0 1,0 0,1 1,1;",
         battle_points = 450,
     },
     {
@@ -105,13 +105,13 @@ return {
     {
         object_id = 18,
         name = "landlubber_lobber",
-        data_string = "1;xml_bin/anim_landlubber_lobber.bin 0 0 0,0 0,1 1,0 1,1;",
+        data_string = "1;xml_bin/anim_landlubber_lobber.bin 0 0 0,0 1,0 0,1 1,1;",
         battle_points = 450,
     },
     {
         object_id = 19,
         name = "blimey_bang_bang",
-        data_string = "1;xml_bin/anim_blimey_bang_bang.bin 0 0 0,0 0,1 1,0 1,1;",
+        data_string = "1;xml_bin/anim_blimey_bang_bang.bin 0 0 0,0 1,0 0,1 1,1;",
         battle_points = 500,
     },
     {
@@ -123,7 +123,7 @@ return {
     {
         object_id = 21,
         name = "mcbarnacle",
-        data_string = "1;xml_bin/anim_mcbarnacle.bin 0 0 0,0 0,1 1,0 1,1;",
+        data_string = "1;xml_bin/anim_mcbarnacle.bin 0 0 0,0 1,0 0,1 1,1;",
         battle_points = 500,
     },
     {
@@ -135,37 +135,37 @@ return {
     {
         object_id = 23,
         name = "mow_the_man_down",
-        data_string = "1;xml_bin/anim_mow_the_man_down.bin 0 0 0,0 0,1 1,0 1,1;",
+        data_string = "1;xml_bin/anim_mow_the_man_down.bin 0 0 0,0 1,0 0,1 1,1;",
         battle_points = 650,
     },
     {
         object_id = 24,
         name = "flogging_finnigan",
-        data_string = "1;xml_bin/anim_flogging_finnigan.bin 0 0 0,0 0,1 1,0 1,1;",
+        data_string = "1;xml_bin/anim_flogging_finnigan.bin 0 0 0,0 1,0 0,1 1,1;",
         battle_points = 700,
     },
     {
         object_id = 25,
         name = "mortar_mutineers",
-        data_string = "1;xml_bin/anim_mortar_mutineers.bin 0 0 0,0 0,1 1,0 1,1;",
+        data_string = "1;xml_bin/anim_mortar_mutineers.bin 0 0 0,0 1,0 0,1 1,1;",
         battle_points = 750,
     },
     {
         object_id = 26,
         name = "deadmans_tale",
-        data_string = "1;xml_bin/anim_deadsman_tale.bin 0 0 0,0 0,1 1,0 1,1;",
+        data_string = "1;xml_bin/anim_deadsman_tale.bin 0 0 0,0 1,0 0,1 1,1;",
         battle_points = 750,
     },
     {
         object_id = 27,
         name = "monster_musket",
-        data_string = "1;xml_bin/anim_monster_musket_front.bin 0 0 0,1 1,0 1,1 1,2 2,1;",
+        data_string = "1;xml_bin/anim_monster_musket_front.bin 0 0 1,0 0,1 1,1 2,1 1,2;",
         battle_points = 800,
     },
     {
         object_id = 28,
         name = "cauldron_cannon",
-        data_string = "1;xml_bin/anim_culdron_cannon.bin 0 0 0,0 0,1 1,0 1,1;",
+        data_string = "1;xml_bin/anim_culdron_cannon.bin 0 0 0,0 1,0 0,1 1,1;",
         battle_points = 850,
     },
     {
@@ -177,7 +177,7 @@ return {
     {
         object_id = 30,
         name = "siamese_cannons",
-        data_string = "1;xml_bin/anim_siamese_cannon.bin 0 0 0,0 0,1 1,0 1,1;",
+        data_string = "1;xml_bin/anim_siamese_cannon.bin 0 0 0,0 1,0 0,1 1,1;",
         battle_points = 1000,
     },
     {
@@ -189,19 +189,19 @@ return {
     {
         object_id = 32,
         name = "gong_show",
-        data_string = "1;xml_bin/anim_gong_show.bin 0 0 0,0 0,1 1,0 1,1;",
+        data_string = "1;xml_bin/anim_gong_show.bin 0 0 0,0 1,0 0,1 1,1;",
         battle_points = 1100,
     },
     {
         object_id = 33,
         name = "thunder_clap",
-        data_string = "1;xml_bin/anim_thunder_clap.bin 0 0 0,0 0,1 1,0 1,1;",
+        data_string = "1;xml_bin/anim_thunder_clap.bin 0 0 0,0 1,0 0,1 1,1;",
         battle_points = 1200,
     },
     {
         object_id = 34,
         name = "tight_squeeze",
-        data_string = "1;xml_bin/anim_tight_squeeze.bin 0 0 0,0 0,1 1,0 1,1;",
+        data_string = "1;xml_bin/anim_tight_squeeze.bin 0 0 0,0 1,0 0,1 1,1;",
         battle_points = 1200,
     },
     {
@@ -213,7 +213,7 @@ return {
     {
         object_id = 36,
         name = "dragon_blaster",
-        data_string = "1;xml_bin/anim_dragon_blaster.bin 0 0 0,0 0,1 1,0 1,1;",
+        data_string = "1;xml_bin/anim_dragon_blaster.bin 0 0 0,0 1,0 0,1 1,1;",
         battle_points = 1500,
     },
     {
@@ -225,13 +225,13 @@ return {
     {
         object_id = 38,
         name = "firestorm_festival",
-        data_string = "1;xml_bin/anim_firestorm_festival_01.bin 0 0 0,0 0,1 1,0 1,1;",
+        data_string = "1;xml_bin/anim_firestorm_festival_01.bin 0 0 0,0 1,0 0,1 1,1;",
         battle_points = 1600,
     },
     {
         object_id = 39,
         name = "zen_gaarrrden",
-        data_string = "1;xml_bin/anim_zen_gaarrrden_01.bin 0 0 0,0 0,1 1,0 1,1 2,0 2,1;",
+        data_string = "1;xml_bin/anim_zen_gaarrrden_01.bin 0 0 0,0 1,0 2,0 0,1 1,1 2,1;",
         battle_points = 1600,
     },
     {

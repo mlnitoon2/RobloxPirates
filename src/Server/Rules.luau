@@ -256,9 +256,6 @@ function Rules.initialize(data, c, now, displayName)
     -- Migrate only the original ten sequential tutorial quests. Old filler
     -- quests have been replaced; no historical reward is paid again.
     if data.quest_index > 10 then
-        for i = 11, math.min(data.quest_index, #c.quests) do
-            data.quest_completed[tostring(c.quests[i].id)] = true
-        end
         data.quest_index = 10
     end
     data.settings = data.settings or { music = 100, sfx = 100 }
@@ -822,22 +819,10 @@ function Rules.apply(data, c, cmd, p, now)
     elseif cmd == "daring_advance" then
         Rules.updateDaring(data, c, now)
         if data.daring_paused then
-            return fail("Daring is paused")
+            return fail(data.daring_lock_reason=="zone" and "Fleet BP or level exceeds this sea's limit" or data.daring_lock_reason=="damage" and "Repair your fleet first" or "Leave Safe Waters first")
         end
         if data.world.safe then
             return fail("Daring is unavailable in safe water")
-        end
-        for _, raft in data.rafts do
-            local def = c.objects[raft.raft_id]
-            if def and (raft.state ~= 0 or raft.current_bp < def.battle_points) then
-                return fail("Repair your raft first")
-            end
-            for _, part in raft.components do
-                local row = c.objects[part.component_id]
-                if row and (part.state ~= 0 or part.current_bp < row.battle_points) then
-                    return fail("Repair your raft first")
-                end
-            end
         end
         if data.daring_finish > now or data.daring_level >= 100 then
             return fail("Daring unavailable")

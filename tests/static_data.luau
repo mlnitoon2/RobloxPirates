@@ -12,7 +12,7 @@ assert(
         and #store == 59
         and #materials == 12
         and #zones == 5
-        and #quests == 40
+        and #quests == 30
         and #discoveries == 1
 )
 local ids = {}
