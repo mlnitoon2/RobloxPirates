@@ -291,11 +291,13 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
         if closed then
             return
         end
-        show(activeTab, true)
         if not success then
+            show(activeTab,true)
             status.Text = message
             warn("Purchase:", message)
         elseif result and result.materials and next(result.materials) then
+            details.Visible=false
+            scroll.Visible=false
             local reward = backing(frame, resources, "CollectedMaterials", 112, 90, 416, 210, 390)
             bodyText(reward, resources, "Title", "Materials collected", 0, 8, 416, 34, 400, 1, true)
             local keys = {}
@@ -337,7 +339,7 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
                 132,
                 38,
                 function()
-                    reward:Destroy()
+                    close()
                 end
             )
             button.ZIndex = 405
@@ -346,6 +348,8 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
                     child.ZIndex = 406
                 end
             end
+        elseif success then
+            close()
         end
     end
 

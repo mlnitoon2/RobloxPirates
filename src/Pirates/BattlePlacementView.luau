@@ -179,7 +179,7 @@ function BattlePlacementView:show(own, enemy, x, y, selectedOwn, selectedEnemy)
         local color = c.side == 1 and "green" or "red"
         local kind = c.state == 2 and "rp_battle_destroyed_" .. color
             or (
-                c.type == 1 and "rp_battle_core_" .. color .. "01"
+                (c.type == 1 or c.type==41) and "rp_battle_core_" .. color .. "01"
                 or "rp_battle_wood_" .. color .. "01"
             )
         sprite(self, kind, x0, y0, step, step * 62 / 109, 210 + math.min(i, 70))
@@ -203,7 +203,8 @@ function BattlePlacementView:show(own, enemy, x, y, selectedOwn, selectedEnemy)
             sprite(self, "battle_ship_arrows", x0, y0, step * 0.52, step * 0.44, 287)
         end
     end
-    return not collision and (not wreckage or contact)
+    self.valid=not collision and contact
+    return self.valid
 end
 
 function BattlePlacementView:destroy()

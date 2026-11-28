@@ -406,11 +406,13 @@ function ClientController.start(ownerScript: LocalScript)
             end
             fleet:load(playerProfile.data)
             draw()
+            audio:play("audio/sfx/Core Dive Unit splash down1.wav")
             audio:playMP3("audio/music/underwater.mp3")
             local restore = hideScene(true)
             dive = DiveView.open(scene, canvas, resources, function(_gears)
                 -- Client minigame score is cosmetic. The server determines rewards.
                 dive = nil
+                audio:play("audio/sfx/Core Dive Unit splash out1.wav")
                 audio:playMP3("audio/music/ambient.mp3")
                 restore()
                 -- Salvage is collected by tapping the diving unit after it returns.

@@ -11,6 +11,7 @@ function RaftRenderer.new(parent, resources, zOffset)
         resources = resources,
         sprites = {},
         animations = {},
+        backAnimations={},
         timers = {},
         showGrid = false,
         zOffset = zOffset or 0,
@@ -19,6 +20,7 @@ end
 
 function RaftRenderer:draw(raft, ocean)
     local seen, seenAnimations = {}, {}
+    local seenBack={}
     local seenTimers = {}
     local function drawCell(key, cell, center, scale, z, topLeft)
         if not cell or cell.w <= 0 or cell.h <= 0 then
@@ -244,6 +246,23 @@ function RaftRenderer:draw(raft, ocean)
                         )
                     )
                 a:seek(a.time)
+                local backAsset=asset:gsub("_front%.bin$","_back.bin")
+                if backAsset~=asset then
+                    local backGroup=self.resources.data.animations[backAsset]
+                    local backComp=backGroup and backGroup.idle
+                    if backComp then
+                        seenBack[id]=true
+                        local back=self.backAnimations[id]
+                        if not back then back=Hydra.AEAnim.new(self.parent,self.resources,backComp,backGroup);self.backAnimations[id]=back end
+                        local target=backGroup[a.comp.name] and a.comp.name or "idle"
+                        if back.comp.name~=target then back:setAnimation(target) end
+                        back.hflip=a.hflip;back.scale=a.scale
+                        back.origin=p-Vector2.new(back.comp.width*back.scale/2,back.comp.height*back.scale/2+12*ocean.zoom)
+                        back.z=a.z-1;back.particleFilter=a.particleFilter
+                        -- Drive both complementary pieces from one animation clock.
+                        back:seek(a.time)
+                    end
+                end
                 for _, sprite in a.sprites do
                     if sprite.gui.Visible then
                         covered[id] = true
@@ -327,11 +346,15 @@ function RaftRenderer:draw(raft, ocean)
             self.animations[key] = nil
         end
     end
+    for id,a in self.backAnimations do if not seenBack[id] then a:destroy();self.backAnimations[id]=nil end end
     return visible, covered
 end
 
 function RaftRenderer:pickComponent(screenPoint)
     local selected, priority
+    for id,anim in self.backAnimations do
+        for _,sprite in anim.sprites do if sprite:hitTest(screenPoint) and (not priority or sprite.gui.ZIndex>priority) then selected,priority=id,sprite.gui.ZIndex end end
+    end
     for id, anim in self.animations do
         -- The native animation pick API only considers pick-enabled layers.
         -- Ordinary weapons often have no pick ID. Test their visible art too.
@@ -407,6 +430,8 @@ function RaftRenderer:destroy()
     for _, s in pairs(self.sprites) do
         s:destroy()
     end
+    for _,a in self.backAnimations do a:destroy() end
+    table.clear(self.backAnimations)
     table.clear(self.animations)
     table.clear(self.sprites)
 end
