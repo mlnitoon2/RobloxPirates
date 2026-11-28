@@ -1,16 +1,16 @@
 -- Set the Roblox Developer Product IDs and actual prices in Creator Dashboard.
 -- Prices are suggested Robux amounts, not client-authorized grants.
 return {
-    { Name = "5 Diamonds", Amount = 5, Price = 19, DevProductID = 0 },
-    { Name = "15 Diamonds", Amount = 15, Price = 49, DevProductID = 0 },
-    { Name = "35 Diamonds", Amount = 35, Price = 99, DevProductID = 0 },
-    { Name = "80 Diamonds", Amount = 80, Price = 199, DevProductID = 0 },
-    { Name = "200 Diamonds", Amount = 200, Price = 399, DevProductID = 0 },
-    { Name = "500 Diamonds", Amount = 500, Price = 799, DevProductID = 0 },
+    --{ Name = "5 Diamonds", Amount = 5, Price = 19, DevProductID = 0 },
+    --{ Name = "15 Diamonds", Amount = 15, Price = 49, DevProductID = 0 },
+    --{ Name = "35 Diamonds", Amount = 35, Price = 99, DevProductID = 0 },
+    --{ Name = "80 Diamonds", Amount = 80, Price = 199, DevProductID = 0 },
+    --{ Name = "200 Diamonds", Amount = 200, Price = 399, DevProductID = 0 },
+    --{ Name = "500 Diamonds", Amount = 500, Price = 799, DevProductID = 0 },
     {
         Name = "500 Gold",
         Price = 29,
-        DevProductID = 0,
+        DevProductID = 3737199416,
         Tab = "Gold",
         Sprite = "rp_store_gold001",
         Grants = { ["4"] = 500 },
@@ -18,7 +18,7 @@ return {
     {
         Name = "2500 Gold",
         Price = 99,
-        DevProductID = 0,
+        DevProductID = 3737199463,
         Tab = "Gold",
         Sprite = "rp_store_gold003",
         Grants = { ["4"] = 2500 },
@@ -26,7 +26,7 @@ return {
     {
         Name = "10000 Gold",
         Price = 299,
-        DevProductID = 0,
+        DevProductID = 3737199545,
         Tab = "Gold",
         Sprite = "rp_store_gold005",
         Grants = { ["4"] = 10000 },
@@ -34,7 +34,7 @@ return {
     {
         Name = "30000 Gold",
         Price = 699,
-        DevProductID = 0,
+        DevProductID = 3737199621,
         Tab = "Gold",
         Sprite = "rp_store_gold005",
         Grants = { ["4"] = 30000 },
@@ -42,7 +42,7 @@ return {
     {
         Name = "Builder Supplies",
         Price = 49,
-        DevProductID = 0,
+        DevProductID = 3737199759,
         Tab = "Misc",
         Sprite = "btn_mat_wood",
         Grants = { ["1"] = 100, ["2"] = 250, ["3"] = 150, ["10"] = 50 },
@@ -50,7 +50,7 @@ return {
     {
         Name = "Large Builder Supplies",
         Price = 149,
-        DevProductID = 0,
+        DevProductID = 3737199811,
         Tab = "Misc",
         Sprite = "btn_mat_metal",
         Grants = { ["1"] = 400, ["2"] = 1000, ["3"] = 600, ["10"] = 200 },
@@ -58,7 +58,7 @@ return {
     {
         Name = "Mega Builder Supplies",
         Price = 399,
-        DevProductID = 0,
+        DevProductID = 3737199890,
         Tab = "Misc",
         Sprite = "btn_mat_raft",
         Grants = { ["1"] = 1500, ["2"] = 3000, ["3"] = 2000, ["10"] = 800 },
@@ -66,7 +66,7 @@ return {
     {
         Name = "Fighter Materials",
         Price = 99,
-        DevProductID = 0,
+        DevProductID = 3737199932,
         Tab = "Misc",
         Sprite = "btn_mat_copper",
         Grants = { ["3"] = 250, ["5"] = 150, ["6"] = 150, ["7"] = 150, ["8"] = 150 },
@@ -74,7 +74,7 @@ return {
     {
         Name = "Mega Fighter Materials",
         Price = 299,
-        DevProductID = 0,
+        DevProductID = 3737200016,
         Tab = "Misc",
         Sprite = "btn_mat_stone",
         Grants = { ["3"] = 1000, ["5"] = 600, ["6"] = 600, ["7"] = 600, ["8"] = 600 },
@@ -82,7 +82,7 @@ return {
     {
         Name = "1000 Raft Parts",
         Price = 149,
-        DevProductID = 0,
+        DevProductID = 3737200082,
         Tab = "Misc",
         Sprite = "btn_mat_raft",
         Grants = { ["10"] = 1000 },
@@ -90,7 +90,7 @@ return {
     {
         Name = "5000 Raft Parts",
         Price = 499,
-        DevProductID = 0,
+        DevProductID = 3737200152,
         Tab = "Misc",
         Sprite = "btn_mat_raft",
         Grants = { ["10"] = 5000 },
@@ -98,7 +98,7 @@ return {
     {
         Name = "50 Time Pieces",
         Price = 49,
-        DevProductID = 0,
+        DevProductID = 3737200234,
         Tab = "Misc",
         Sprite = "reward_clock",
         Grants = { ["9"] = 50 },
@@ -106,7 +106,7 @@ return {
     {
         Name = "250 Time Pieces",
         Price = 199,
-        DevProductID = 0,
+        DevProductID = 3737200371,
         Tab = "Misc",
         Sprite = "reward_clock",
         Grants = { ["9"] = 250 },
@@ -114,7 +114,7 @@ return {
     {
         Name = "25 Sonar Charges",
         Price = 29,
-        DevProductID = 0,
+        DevProductID = 3737200459,
         Tab = "Misc",
         Sprite = "reward_sonar",
         Grants = { ["12"] = 25 },
@@ -122,16 +122,16 @@ return {
     {
         Name = "150 Sonar Charges",
         Price = 129,
-        DevProductID = 0,
+        DevProductID = 3737200536,
         Tab = "Misc",
         Sprite = "reward_sonar",
         Grants = { ["12"] = 150 },
     },
-    { Name = "Whale Anchor", Price = 1499, DevProductID = 0, Tab = "Diamonds", Amount = 1200 },
+    --{ Name = "Whale Anchor", Price = 1499, DevProductID = 0, Tab = "Diamonds", Amount = 1200 },
     {
         Name = "Repair All",
         Price = 49,
-        DevProductID = 0,
+        DevProductID = 3737200608,
         Tab = "Misc",
         RepairAll = true,
         Sprite = "btn_mat_metal",
