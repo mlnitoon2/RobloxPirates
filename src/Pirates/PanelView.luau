@@ -338,9 +338,22 @@ function PanelView.open(parent, resources, kind, profile, catalogue, onClose, on
                 ).TextSize =
                     11
             end
-            Widgets.button(body, "AutoSafe", data.auto_safe == 1 and "Auto-safe: On" or "Auto-safe: Off", 500, 88, 130, 40, function()
-                request("set_auto_safe_enabled", { is_enabled = profile.data.auto_safe ~= 1 }, "Map")
-            end)
+            Widgets.button(
+                body,
+                "AutoSafe",
+                data.auto_safe == 1 and "Auto-safe: On" or "Auto-safe: Off",
+                500,
+                88,
+                130,
+                40,
+                function()
+                    request(
+                        "set_auto_safe_enabled",
+                        { is_enabled = profile.data.auto_safe ~= 1 },
+                        "Map"
+                    )
+                end
+            )
             Widgets.button(body, "Travel", "Travel", 500, 235, 130, 40, function()
                 request("zone_goto", { zoneid = selected }, "Map")
             end)
@@ -414,12 +427,23 @@ function PanelView.open(parent, resources, kind, profile, catalogue, onClose, on
                 if cell and resources:image(cell.image) ~= "" then
                     local sprite = Hydra.Sprite.new(body, resources)
                     sprite:setCell(cell)
-                    local scale = math.min(150 / math.max(1, cell.ow or cell.w), 120 / math.max(1, cell.oh or cell.h))
+                    local scale = math.min(
+                        150 / math.max(1, cell.ow or cell.w),
+                        120 / math.max(1, cell.oh or cell.h)
+                    )
                     sprite:pose(30, 55, scale, scale, 0, 1, 240)
                     descriptionX, descriptionWidth = 200, 400
                 end
-                local label =
-                    Widgets.text(body, "Description", q.description, descriptionX, 55, descriptionWidth, 120, 240)
+                local label = Widgets.text(
+                    body,
+                    "Description",
+                    q.description,
+                    descriptionX,
+                    55,
+                    descriptionWidth,
+                    120,
+                    240
+                )
                 label.TextWrapped = true
                 Widgets.button(body, "Read", "Read", 230, 190, 180, 40, function()
                     request("gs_quest_read", { quest_id = q.id }, "Quests")

@@ -195,7 +195,18 @@ function Hud.mount(parent, resources, actions)
             actions.EventNotification
         )
         fallbackSafety = Widgets.text(root, "Safety", "", 85, 0, 140, 30, 243)
-        fallbackDaring = Hud.button(root, resources, "DaringMeter", "daring_meter", "Daring", 558, 0, 75, 45, actions.DaringMeter)
+        fallbackDaring = Hud.button(
+            root,
+            resources,
+            "DaringMeter",
+            "daring_meter",
+            "Daring",
+            558,
+            0,
+            75,
+            45,
+            actions.DaringMeter
+        )
     else
         setVisible(context, "EventNotification", "Sprite", false)
         local normal = context:GetElement("topElement/NormalHud")

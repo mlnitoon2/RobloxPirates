@@ -512,9 +512,22 @@ function ClientController.start(ownerScript: LocalScript)
             overlay.close()
         end
         if gameClient.battle.phase == "Idle" then
-            if fleet and not overlay and not dive and not battleOverlay and not playerProfile.busy and openPanel then
+            if
+                fleet
+                and not overlay
+                and not dive
+                and not battleOverlay
+                and not playerProfile.busy
+                and openPanel
+            then
                 local quest = catalogue.static.quests[playerProfile.data.quest_index + 1]
-                if quest and quest.visible and quest.popup_immediately and playerProfile.data.quest_unread and shownQuest ~= quest.id then
+                if
+                    quest
+                    and quest.visible
+                    and quest.popup_immediately
+                    and playerProfile.data.quest_unread
+                    and shownQuest ~= quest.id
+                then
                     openPanel("Quests")
                 end
             end

@@ -138,7 +138,9 @@ local function compile(source)
                 elseif tokens[at][1] == "name" and tokens[at + 1][2] == "=" then
                     local name = tokens[at][2]
                     at += 2
-                    key = function() return name end
+                    key = function()
+                        return name
+                    end
                     value = parse(0)
                 else
                     value = parse(0)

@@ -374,9 +374,15 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
             end,
             __index = function(self, n)
                 local result = components[n] or self:GetElement(n)
-                if result then return result end
+                if result then
+                    return result
+                end
                 if n == "children" then
-                    return setmetatable({}, { __index = function(_, name) return self:GetElement(name) end })
+                    return setmetatable({}, {
+                        __index = function(_, name)
+                            return self:GetElement(name)
+                        end,
+                    })
                 end
             end,
         })
@@ -413,7 +419,10 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 if (name == "absX" or name == "absY") and self.gui then
                     local scale = root.AbsoluteSize / Vector2.new(width, height)
                     local pos = self.gui.AbsolutePosition - root.AbsolutePosition
-                    return Variable.new(name == "absX" and pos.X / math.max(scale.X, 0.0001) or pos.Y / math.max(scale.Y, 0.0001))
+                    return Variable.new(
+                        name == "absX" and pos.X / math.max(scale.X, 0.0001)
+                            or pos.Y / math.max(scale.Y, 0.0001)
+                    )
                 end
                 if not self.vars[name] then
                     self.vars[name] = Variable.new(p[name], function(v)

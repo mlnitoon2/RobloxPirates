@@ -179,10 +179,18 @@ local function process(player, command, parameters)
             if not profile then
                 return { success = false, message = "Unable to collect reward" }
             end
-            local reward = os.time() - (profile.last_live_reward_at or 0) >= REWARD_COOLDOWN and 25 or 0
+            local reward = os.time() - (profile.last_live_reward_at or 0) >= REWARD_COOLDOWN and 25
+                or 0
             -- Use the same persistent receipt and cooldown as live combat.
             -- Snapshots never mutate the real opponent's profile.
-            local committed = PlayerDataService.commitBattleRound(player, battle.id, battle.sync, {}, reward, {})
+            local committed = PlayerDataService.commitBattleRound(
+                player,
+                battle.id,
+                battle.sync,
+                {},
+                reward,
+                {}
+            )
             if not committed then
                 return { success = false, message = "Unable to collect reward" }
             end

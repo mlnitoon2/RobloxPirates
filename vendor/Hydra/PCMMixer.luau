@@ -6,7 +6,14 @@ function Mixer.new(rate)
     rate = rate or 44100
     assert(rate >= 1000 and rate <= 384000 and rate % 1 == 0)
     return setmetatable(
-        { rate = rate, voices = {}, completion = {}, nextId = 1, master = 1, globallyPaused = false },
+        {
+            rate = rate,
+            voices = {},
+            completion = {},
+            nextId = 1,
+            master = 1,
+            globallyPaused = false,
+        },
         Mixer
     )
 end
@@ -18,7 +25,10 @@ function Mixer:play(sound, loop, volume, pan)
             and #sound.samples > 0
             and #sound.samples % sound.channels == 0
     )
-    assert(math.abs(volume or 1) < math.huge and math.abs(pan or 0) < math.huge, "Invalid gain or pan")
+    assert(
+        math.abs(volume or 1) < math.huge and math.abs(pan or 0) < math.huge,
+        "Invalid gain or pan"
+    )
     local id = self.nextId
     self.nextId += 1
     self.voices[id] = {
