@@ -1,8 +1,8 @@
 # Raft Pirates — Roblox port
 
-![Estimated client progress](https://img.shields.io/badge/Client_port-92%25-orange)
+![Estimated client progress](https://img.shields.io/badge/Client_port-95%25-orange)
 
-**Estimated client port progress: 89%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
+**Estimated client port progress: 95%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
 
 Raft Pirates, reconstructed for Roblox using HydraLuau. The repository remains named RobloxPirates. In-game branding retains the original Raft Pirates title. This is an in-development Roblox client and server, not a finished game.
 
@@ -41,7 +41,7 @@ Pass 5 replaces preview build objects and prices with the imported private-serve
 
 ## Pass 20
 
-Discovery mode is accessible from the current-zone map, uses the existing authoritative discovery_goto command, displays the committed Barnacle Bill location composition, and returns to the map on exit. Map markers use the original raft/safe/sonar compositions where media IDs are installed; text markers remain as missing-art fallbacks. Discovery list layout is an adaptation, not recovered original XML. Vendored Hydra native swipe and scoped script updates. No monetization changes.
+Discovery mode is accessible from the current-zone map, uses the existing authoritative discovery_goto command, displays the committed Barnacle Bill location composition, and returns to the map on exit. Map markers use the original raft/safe/sonar compositions where media IDs are installed; text markers remain as missing-art fallbacks. Discovery list layout is an adaptation, not recovered original XML. Vendored Hydra native swipe, numbered sprite-sheet animation, and scoped script updates. No monetization changes.
 
 ## Pass 19
 

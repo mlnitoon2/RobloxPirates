@@ -11,6 +11,7 @@ function Resources.new(data, ids)
         ids = ids or {},
         missing = {},
         cellCache = {},
+        frameCache = {},
         rawCache = {},
         uriCache = {},
     }, Resources)
@@ -70,6 +71,43 @@ function Resources:cell(sheet, name)
     result = table.freeze(result)
     self.cellCache[key] = result
     return result
+end
+
+function Resources:animationFrames(sheet, name)
+    sheet = normalize(sheet)
+    if not sheet:match("%.xml$") then
+        sheet ..= ".xml"
+    end
+    if not sheet:find("/", 1, true) then
+        sheet = "xml_resources/" .. sheet
+    end
+    local key = sheet .. "\0" .. name
+    if self.frameCache[key] then
+        return self.frameCache[key]
+    end
+    local atlas = (self.data.atlases or {})[sheet]
+    local frames = {}
+    if atlas then
+        for cellName in atlas.cells do
+            if cellName:sub(1, #name) == name then
+                local suffix = cellName:sub(#name + 1):gsub("^_", "")
+                if suffix:match("^%d+$") then
+                    table.insert(frames, cellName)
+                end
+            end
+        end
+        table.sort(frames, function(a, b)
+            if #a == #b then
+                return a < b
+            end
+            return #a < #b
+        end)
+        if #frames == 0 and atlas.cells[name] then
+            table.insert(frames, name)
+        end
+    end
+    self.frameCache[key] = table.freeze(frames)
+    return self.frameCache[key]
 end
 
 function Resources:raw(path, crop)

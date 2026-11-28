@@ -168,6 +168,8 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
     local dimensions = {}
     local tickEntries = {}
     local swipes = {}
+    local spriteTicks = {}
+    local touchComponents = {}
     local frameByObject = {}
     local templateSequence = 0
     local destroyed = false
@@ -410,6 +412,14 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 end)
                 function component:listenToTouches(touch)
                     swipe.touch = touch
+                    for _, entry in touchComponents do
+                        local targetFrame = frameByObject[touch]
+                        if entry.object == touch or entry.owner == touch
+                            or (targetFrame and entry.object.gui:IsDescendantOf(targetFrame)) then
+                            entry.listened = true
+                            entry.redraw()
+                        end
+                    end
                 end
                 function component:scrollOffset()
                     return swipe.offset
@@ -446,9 +456,20 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 c.tag == "spriteSheetComponent"
                 or c.tag == "ninesliceComponent"
                 or c.tag == "spriteComponent"
+                or c.tag == "animSpriteComponent"
             then
+                local animatedSprite = c.tag == "animSpriteComponent"
+                local function resolveAtlasCell()
+                    if animatedSprite then
+                        local frames = resources:animationFrames(p.sheetName, p.spriteName)
+                        p.frameCount = math.max(1, #frames)
+                        local index = math.clamp(math.floor(tonumber(p.frame) or 0), 0, p.frameCount - 1) + 1
+                        return frames[index] and resources:cell(p.sheetName, frames[index])
+                    end
+                    return resources:cell(p.sheetName, p.spriteName)
+                end
                 if p.sheetName and p.spriteName then
-                    cell = resources:cell(p.sheetName, p.spriteName)
+                    cell = resolveAtlasCell()
                 elseif p.spriteName then
                     local path = p.spriteName
                     if not string.match(path, "%.[%w]+$") then
@@ -503,7 +524,13 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
 
                 local function resolveCell()
                     if p.sheetName and p.spriteName then
-                        return resources:cell(p.sheetName, p.spriteName)
+                        local current = resolveAtlasCell()
+                        if current and (p.useOffsets == 0 or p.useOffsets == false or p.useOffsets == "0") then
+                            current = table.clone(current)
+                            current.ox, current.oy = 0, 0
+                            current.ow, current.oh = current.w, current.h
+                        end
+                        return current
                     end
                     if p.spriteName then
                         local path = p.spriteName
@@ -579,6 +606,8 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                             priority,
                             color
                         )
+                    elseif sprite then
+                        sprite:setCell(nil)
                     end
                 end
 
@@ -607,6 +636,32 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
 
                 component.gui = visual
                 redraw()
+                if animatedSprite then
+                    local elapsed = 0
+                    table.insert(spriteTicks, function(dt)
+                        if not visual.Parent or not (p.playing == true or tonumber(p.playing) == 1) then
+                            return
+                        end
+                        elapsed += dt * math.clamp(tonumber(p.fps) or 24, 1, 120)
+                        local advance = math.floor(elapsed)
+                        elapsed -= advance
+                        if advance == 0 then
+                            return
+                        end
+                        local count = p.frameCount or 1
+                        local frameNumber = (tonumber(p.frame) or 0) + advance
+                        if p.looping == true or tonumber(p.looping) == 1 then
+                            frameNumber %= count
+                        elseif frameNumber >= count then
+                            frameNumber = count - 1
+                            component:GetVar("playing"):SetBool(false)
+                        end
+                        component:GetVar("frame"):SetInt(frameNumber)
+                        if component.vars.frameCount then
+                            component.vars.frameCount.value = p.frameCount
+                        end
+                    end)
+                end
             elseif c.tag == "textComponent" then
                 local label = Instance.new("TextLabel")
                 label.Name = c.attrs.name or "Text"
@@ -775,8 +830,9 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                     end
                 end
                 local p = properties(c, vars, width, height)
+                local touchEntry = { owner = elementObject }
                 local function redrawTouch()
-                    local active = (action ~= nil or hasEvent)
+                    local active = (action ~= nil or hasEvent or touchEntry.listened)
                         and p.enabled ~= 0
                         and p.enabled ~= false
                     button.Active = active
@@ -800,8 +856,10 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                     p.width, p.height = newSize.X, newSize.Y
                     redrawTouch()
                 end
+                touchEntry.object, touchEntry.redraw = component, redrawTouch
+                table.insert(touchComponents, touchEntry)
                 redrawTouch()
-                if action or hasEvent then
+                do
                     local activeInput, previous, moveConnection, endConnection
                     local activeSwipes = {}
                     local function coordinate(entry, position)
@@ -1397,7 +1455,7 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
     initializeEntries(1)
 
     ensureTicker = function()
-        if tickConnection or destroyed or (#tickEntries == 0 and #swipes == 0) then
+        if tickConnection or destroyed or (#tickEntries == 0 and #swipes == 0 and #spriteTicks == 0) then
             return
         end
         tickConnection = FrameScheduler.connect(function(deltaTime)
@@ -1410,6 +1468,9 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                     return
                 end
                 ancestor = ancestor.Parent
+            end
+            for _, tickSprite in spriteTicks do
+                tickSprite(deltaTime)
             end
             for _, entry in swipes do
                 entry.state:tick(deltaTime)

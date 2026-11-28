@@ -151,3 +151,12 @@ assert(not Rules.apply(data, c, "gs_salvage", { parent_id = 0, object_id = 10 },
 assert(Rules.apply(data, c, "gs_build_remove", { parent_id = 0, object_id = 11 }, 200))
 assert(Rules.apply(data, c, "gs_salvage", { parent_id = 0, object_id = 10 }, 200))
 print("Repair all, salvage and fleet connectivity tests passed")
+
+-- Discovery is zone-scoped and repeated visits never duplicate progress.
+c.discoveries[1] = { id = 1, zoneLocation = 1, name = "Barnacle Bill" }
+c.discoveries[2] = { id = 2, zoneLocation = 2 }
+assert(not Rules.apply(data, c, "discovery_goto", { discoveryid = 2 }, 200))
+assert(Rules.apply(data, c, "discovery_goto", { discoveryid = 1 }, 200))
+assert(Rules.apply(data, c, "discovery_goto", { discoveryid = 1 }, 200))
+assert(#data.discoveries == 1 and data.discoveries[1] == 1)
+print("Zone-scoped and idempotent discovery progress passed")
