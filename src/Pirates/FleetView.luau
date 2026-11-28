@@ -122,7 +122,9 @@ function FleetView:center()
         minX, minY = math.min(minX, raft.position.X), math.min(minY, raft.position.Y)
         maxX, maxY = math.max(maxX, raft.position.X + 5), math.max(maxY, raft.position.Y + 5)
     end
-    if minX == math.huge then return Vector2.new(3, 3) end
+    if minX == math.huge then
+        return Vector2.new(3, 3)
+    end
     return Vector2.new((minX + maxX) / 2, (minY + maxY) / 2)
 end
 

@@ -783,7 +783,10 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                     label.Position = UDim2.fromOffset(x, y)
                     local alpha = math.clamp(tonumber(p.alpha) or 1, 0, 1)
                     label.TextTransparency = 1 - alpha
-                    label.TextSize = math.max(1, math.floor((tonumber(p.pixelSize) or 20) * (tonumber(p.size) or 1)))
+                    label.TextSize = math.max(
+                        1,
+                        math.floor((tonumber(p.pixelSize) or 20) * (tonumber(p.size) or 1))
+                    )
                     label.TextWrapped = tonumber(p.multiline) == 1 or p.multiline == true
                     label.TextScaled = tonumber(p.autoScale) == 1 or p.autoScale == true
                     label.TextTruncate = Enum.TextTruncate.None

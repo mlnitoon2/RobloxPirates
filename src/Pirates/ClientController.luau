@@ -36,8 +36,12 @@ function ClientController.start(ownerScript: LocalScript)
     local resources = Hydra.Resources.new(Generated, AssetIds)
     local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
     local canvas = Hydra.Canvas.new(playerGui, 640, 400)
-    pcall(function() StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.All, false) end)
-    pcall(function() StarterGui:SetCore("TopbarEnabled", false) end)
+    pcall(function()
+        StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.All, false)
+    end)
+    pcall(function()
+        StarterGui:SetCore("TopbarEnabled", false)
+    end)
     local root = canvas.root
     local ocean = OceanView.new(23)
 
@@ -151,7 +155,8 @@ function ClientController.start(ownerScript: LocalScript)
         canvas.backdrop.BackgroundColor3 = scene.BackgroundColor3
         scene.BackgroundTransparency = 0
         local gradient = Instance.new("UIGradient")
-        gradient.Color = ColorSequence.new(Color3.fromRGB(83, 183, 172), Color3.fromRGB(56, 144, 134))
+        gradient.Color =
+            ColorSequence.new(Color3.fromRGB(83, 183, 172), Color3.fromRGB(56, 144, 134))
         gradient.Rotation = 90
         scene.BackgroundColor3 = Color3.new(1, 1, 1)
         gradient.Parent = scene
@@ -188,9 +193,18 @@ function ClientController.start(ownerScript: LocalScript)
             end)
         end
         openPanel = panel
-        local blueprintButton = Widgets.button(scene, "Blueprints", "Blueprints", 75, 346, 135, 42, function()
-            panel("Blueprints")
-        end)
+        local blueprintButton = Widgets.button(
+            scene,
+            "Blueprints",
+            "Blueprints",
+            75,
+            346,
+            135,
+            42,
+            function()
+                panel("Blueprints")
+            end
+        )
         modeButton = Widgets.button(scene, "Mode", "Select", 218, 346, 78, 42, function()
             local modes = { "Select", "Build", "Move", "Remove", "Repair", "Complete", "Clock" }
             buildMode = modes[(table.find(modes, buildMode) or 1) % #modes + 1]
@@ -198,14 +212,25 @@ function ClientController.start(ownerScript: LocalScript)
             modeButton.Text = buildMode
             needsRedraw = true
         end)
-        local inventoryButton = Widgets.button(scene, "Inventory", "Inventory", 302, 346, 84, 42, function()
-            panel("Inventory")
-        end)
+        local inventoryButton = Widgets.button(
+            scene,
+            "Inventory",
+            "Inventory",
+            302,
+            346,
+            84,
+            42,
+            function()
+                panel("Inventory")
+            end
+        )
         startDive = function(parent, id)
             if dive or overlay or battleOverlay or playerProfile.busy then
                 return
             end
-            if not parent then parent, id = fleet:diver() end
+            if not parent then
+                parent, id = fleet:diver()
+            end
             if not parent then
                 statusLabel.Text = "Diving unit not found"
                 return
@@ -228,7 +253,9 @@ function ClientController.start(ownerScript: LocalScript)
                 request("dive_collect", params)
             end)
         end
-        local diveButton = Widgets.button(scene, "Dive", "Dive", 392, 346, 65, 42, function() startDive() end)
+        local diveButton = Widgets.button(scene, "Dive", "Dive", 392, 346, 65, 42, function()
+            startDive()
+        end)
         local zoomOut = Widgets.button(scene, "ZoomOut", "−", 462, 346, 47, 42, function()
             ocean:ZoomAt(0.85, ocean.position)
             needsRedraw = true
@@ -260,7 +287,16 @@ function ClientController.start(ownerScript: LocalScript)
                 end
             end,
         })
-        local hint = Widgets.text(scene, "Hint", "Tap to build or select • Drag to pan", 12, 311, 480, 24, 240)
+        local hint = Widgets.text(
+            scene,
+            "Hint",
+            "Tap to build or select • Drag to pan",
+            12,
+            311,
+            480,
+            24,
+            240
+        )
         local battleButton = Widgets.button(scene, "Battle", "Battle", 500, 309, 130, 30, function()
             if overlay or dive or battleOverlay then
                 return
@@ -274,12 +310,25 @@ function ClientController.start(ownerScript: LocalScript)
         -- The native HUD owns normal play. Keep the unfinished battle
         -- lobby reachable via B until its map encounter bridge is complete.
         if hud.native then
-            for _, control in {blueprintButton, modeButton, inventoryButton, diveButton, zoomOut, zoomIn, hint, battleButton} do
+            for _, control in
+                {
+                    blueprintButton,
+                    modeButton,
+                    inventoryButton,
+                    diveButton,
+                    zoomOut,
+                    zoomIn,
+                    hint,
+                    battleButton,
+                }
+            do
                 control.Visible = false
             end
         end
         openBattle = function()
-            if overlay or dive or battleOverlay then return end
+            if overlay or dive or battleOverlay then
+                return
+            end
             local restore = hideScene()
             overlay = BattleLobby.open(scene, gameClient, playerProfile, function()
                 overlay = nil
@@ -427,7 +476,12 @@ function ClientController.start(ownerScript: LocalScript)
         local r, p, id = fleet:hit(ocean:ScreenToWorld(d.start))
         if buildMode == "Select" and r then
             local component = r.components[id]
-            if component and component.definition.id == 3 and component.state == 0 and startDive then
+            if
+                component
+                and component.definition.id == 3
+                and component.state == 0
+                and startDive
+            then
                 startDive(r.id, id)
                 return
             end
@@ -625,8 +679,12 @@ function ClientController.start(ownerScript: LocalScript)
             fleet:destroy()
         end
         canvas:destroy()
-        pcall(function() StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.All, true) end)
-        pcall(function() StarterGui:SetCore("TopbarEnabled", true) end)
+        pcall(function()
+            StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.All, true)
+        end)
+        pcall(function()
+            StarterGui:SetCore("TopbarEnabled", true)
+        end)
     end)
 
     showTitle()

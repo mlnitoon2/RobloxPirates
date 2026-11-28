@@ -52,7 +52,8 @@ function RaftRenderer:draw(raft, ocean)
     local origin = Vector2.new(originX, originY)
     local visible = drawCell("core", base, origin, scale, 5, true)
     if not visible then
-        visible = drawCell("wood", self.resources:raw("gfx/rafts/raft_wood.png"), origin, scale, 5, true)
+        visible =
+            drawCell("wood", self.resources:raw("gfx/rafts/raft_wood.png"), origin, scale, 5, true)
     end
     if raft.state == 2 then
         local damaged =
@@ -68,7 +69,14 @@ function RaftRenderer:draw(raft, ocean)
     end
     if self.showGrid then
         drawCell("grid", self.resources:raw("gfx/rafts/raft_grid.png"), origin, scale, 6, true)
-        drawCell("topgrid", self.resources:raw("gfx/rafts/raft_topgrid.png"), origin, scale, 7, true)
+        drawCell(
+            "topgrid",
+            self.resources:raw("gfx/rafts/raft_topgrid.png"),
+            origin,
+            scale,
+            7,
+            true
+        )
     end
     local covered = {}
     for id, c in pairs(raft.components) do
