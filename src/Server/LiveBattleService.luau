@@ -261,7 +261,13 @@ local function process(player, command, parameters)
     local sync = match.sync
 
     if command == "gs_battle_retreat" then
-        if parameters.sync_counter == sync and LiveBattleRules.offerRetaliation(match, side) then
+        if match.phase == "over" then
+            return fail("Collect battle result first")
+        end
+        if parameters.sync_counter ~= sync then
+            return fail("Battle out of sync")
+        end
+        if LiveBattleRules.offerRetaliation(match, side) then
             session.nextRollAt = math.max(session.nextRollAt, os.clock())
             session.expiresAt = os.clock() + INVITE_SECONDS
             for participantSide, participant in session.players do

@@ -341,6 +341,9 @@ function Battle:handle(command, p)
         if p.retaliation_offer then
             self.pending = nil
             self.autoAttack = false
+            -- Advance protocol state immediately. The playback timer still gates
+            -- input, but a faster opponent may confirm before our animation ends.
+            self:swapStance()
         end
     end
     if

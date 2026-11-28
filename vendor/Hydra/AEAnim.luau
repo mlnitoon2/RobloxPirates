@@ -277,10 +277,11 @@ function AEAnim:play(loop)
         if t >= duration then
             if self.loop and duration > 0 then
                 t = Pose.loopTime(t, duration, self.comp.marker)
+                local comp, connection = self.comp, self.connection
                 if self.finished then
-                    self.finished(self.comp.name)
+                    self.finished(comp.name)
                 end
-                if self.destroyed then
+                if self.destroyed or self.comp ~= comp or self.connection ~= connection then
                     return
                 end
             else
@@ -308,10 +309,11 @@ function AEAnim:play(loop)
                         self.tail = nil
                     end
                 end)
+                local comp = self.comp
                 if self.finished then
-                    self.finished(self.comp.name)
+                    self.finished(comp.name)
                 end
-                if not self.destroyed and #self.queue > 0 then
+                if not self.destroyed and self.comp == comp and not self.playing and #self.queue > 0 then
                     self:setAnimation(table.remove(self.queue, 1))
                     self:play()
                 end
@@ -432,7 +434,7 @@ function AEAnim:setTime(value)
     for _, effect in effects do
         if effect.layer.type == 4 then
             self.effects[effect.key] =
-                EffectClock.seek(self.time, effect.layer.start or 0, effect.layer.endTime or -1)
+                EffectClock.seek(effect.time, effect.layer.start or 0, effect.layer.endTime or -1)
         end
     end
 end

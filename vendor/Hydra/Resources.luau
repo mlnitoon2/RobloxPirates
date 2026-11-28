@@ -102,7 +102,7 @@ function Resources:raw(path, crop)
         return nil
     end
     x, y, w, h = math.round(x), math.round(y), math.round(w), math.round(h)
-    if size.w > 0 and (x + w > size.w or y + h > size.h) then
+    if w <= 0 or h <= 0 or (size.w > 0 and (x + w > size.w or y + h > size.h)) then
         return nil
     end
     local result =

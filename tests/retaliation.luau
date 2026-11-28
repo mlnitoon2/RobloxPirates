@@ -43,3 +43,21 @@ assert(not client:dice(1))
 client:handle("gs_battle_client_ready", { sync_counter = 1, retaliation_confirmed = true })
 assert(not client.waitingRetaliation and not client.needReady)
 print("Retreat retaliation and cancellation of uncommitted dice passed")
+
+-- The other client may confirm while local dice playback is still active.
+local delayed = Battle.new(function()
+    return true
+end)
+delayed.phase = "Fighting"
+delayed.attacker = true
+delayed.animationRemaining = 2
+delayed:handle(
+    "gs_swap_stance",
+    { sync_counter = 0, attacker = false, retaliation_offer = true, can_retaliate = false }
+)
+assert(delayed.sync == 1 and delayed.waitingRetaliation)
+delayed:handle("gs_battle_client_ready", { sync_counter = 1, retaliation_confirmed = true })
+assert(delayed.phase == "Fighting" and not delayed.needReady and not delayed.waitingRetaliation)
+assert(not delayed:dice(1))
+delayed:tick(2)
+assert(delayed:dice(1))

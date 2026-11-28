@@ -39,6 +39,10 @@ Connect the plugin and press Play. HydraLuau is vendored at a recorded commit so
 
 Pass 5 replaces preview build objects and prices with the imported private-server catalogue. Server-backed construction, purchases, world state and tutorial progression are partially implemented. Snapshot battles are now available; live two-player combat, full progression and dynamic menus remain incomplete. Shop and inventory use PlayerState-backed data when the static pack is installed. Static menu data is included but not a verified recreation. PlayerState is required for persistence; the original combat backend and complete SmartBlox responses remain unfinished.
 
+## Pass 18
+
+Retaliation advances the client protocol immediately even while dice playback is active; input remains gated by playback. Stale live retreat requests no longer close newer rounds, and finished matches require result acknowledgement. Settlement rejects duplicate raft IDs and nonintegral BP/material changes before mutation. Hydra's nested effect clocks, playback lifecycle and transition recovery are vendored. Added regression tests for delayed retaliation confirmation and invalid settlements. No developer products or reward formulas changed.
+
 ## Pass 17
 
 The Pass 17 resource archive includes 355 compositions from 90 binaries with verified original indices and flags, 154 unique alpha masks, five languages and all 275 logical media mappings. It overlays the checked-in metadata without deleting NativeResources. PlayerState replica acknowledgements now block stale repeat requests after an accepted mutation until the new revision arrives.

@@ -36,3 +36,15 @@ own.materials["4"] = 2147483646
 local _, _, capped = Settlement.apply(own, "new", 1, { { id = 17, bp = 10 } }, 25, 200)
 assert(capped == 1 and own.materials["4"] == 2147483647 and own.rafts[1].current_bp == 10)
 print("Battle persistence and idempotency tests passed")
+
+local untouched = profile(17)
+assert(not Settlement.apply(untouched, "duplicate", 1, {
+    { id = 17, bp = 10 },
+    { id = 17, bp = 20 },
+}, 25, 100))
+assert(not Settlement.apply(untouched, "fractional", 1, { { id = 17, bp = 1.5 } }, 25, 100))
+assert(not Settlement.apply(untouched, "nan", 1, { { id = 17, bp = 0 / 0 } }, 25, 100))
+assert(not Settlement.apply(untouched, "material", 1, {}, 25, 100, { ["2"] = 0.5 }))
+assert(untouched.rafts[1].current_bp == 50 and untouched.materials["4"] == 100)
+assert(untouched.revision == 0 and untouched.battle_receipt == nil)
+print("Invalid settlement inputs leave the persistent profile unchanged")

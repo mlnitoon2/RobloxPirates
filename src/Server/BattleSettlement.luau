@@ -12,7 +12,12 @@ function BattleSettlement.apply(profile, matchId, round, changes, gold, now, mat
     end
 
     local updates = {}
+    local seenRafts = {}
     for _, change in changes do
+        if seenRafts[change.id] then
+            return false, false, 0
+        end
+        seenRafts[change.id] = true
         local target
         for _, raft in profile.rafts do
             if raft.user_raft_id == change.id then
@@ -20,7 +25,8 @@ function BattleSettlement.apply(profile, matchId, round, changes, gold, now, mat
                 break
             end
         end
-        if not target or change.bp < 0 or change.bp > target.current_bp then
+        if not target or type(change.bp) ~= "number" or change.bp % 1 ~= 0
+            or change.bp < 0 or change.bp > target.current_bp then
             return false, false, 0
         end
         table.insert(updates, { target = target, change = change })
@@ -36,6 +42,8 @@ function BattleSettlement.apply(profile, matchId, round, changes, gold, now, mat
             if
                 not part
                 or seen[partChange.id]
+                or type(partChange.bp) ~= "number"
+                or partChange.bp % 1 ~= 0
                 or partChange.bp < 0
                 or partChange.bp > part.current_bp
             then
@@ -47,6 +55,9 @@ function BattleSettlement.apply(profile, matchId, round, changes, gold, now, mat
     end
 
     for key, delta in materials or {} do
+        if type(delta) ~= "number" or delta % 1 ~= 0 then
+            return false, false, 0
+        end
         local amount = (profile.materials[key] or 0) + delta
         if amount < 0 or amount > MAX_BALANCE then
             return false, false, 0
