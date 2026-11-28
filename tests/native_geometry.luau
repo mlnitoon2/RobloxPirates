@@ -64,8 +64,8 @@ print("Readable construction countdowns passed")
 
 assert(Geometry.fighter(2) and Geometry.fighter(6) and Geometry.fighter(38))
 assert(not Geometry.fighter(3) and not Geometry.fighter(13) and not Geometry.fighter(41))
-local idle={name="idle full"}
-assert(Geometry.idleComposition({attack={name="attack"},["idle full"]=idle})==idle)
-assert(Geometry.idleComposition({attack={name="attack"}})==nil)
-assert(Geometry.idleComposition({idle=idle,["idle front"]={}})==idle)
+local idle = { name = "idle full" }
+assert(Geometry.idleComposition({ attack = { name = "attack" }, ["idle full"] = idle }) == idle)
+assert(Geometry.idleComposition({ attack = { name = "attack" } }) == nil)
+assert(Geometry.idleComposition({ idle = idle, ["idle front"] = {} }) == idle)
 print("Fighter classification and idle-only animation selection passed")

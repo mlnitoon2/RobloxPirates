@@ -272,8 +272,12 @@ function RaftRenderer:draw(raft, ocean)
                     a.raftFighter = fighter
                     a.raftIdle = comp.name
                     a.raftStatic = staticFallback
-                    if fighter then a:setMuted(true) end
-                    if not staticFallback then a:play(true) end
+                    if fighter then
+                        a:setMuted(true)
+                    end
+                    if not staticFallback then
+                        a:play(true)
+                    end
                     if phase == "diving" and group.drop then
                         a:setAnimation("drop")
                         a.finished = function()
@@ -338,12 +342,16 @@ function RaftRenderer:draw(raft, ocean)
                             back =
                                 Hydra.AEAnim.new(self.parent, self.resources, backComp, backGroup)
                             self.backAnimations[id] = back
-                            if fighter then back:setMuted(true) end
+                            if fighter then
+                                back:setMuted(true)
+                            end
                         end
                         local target = backGroup[a.comp.name] and a.comp.name or "idle"
                         if back.comp.name ~= target then
                             back:setAnimation(target)
-                            if fighter then back:setMuted(not (a.raftAttacking and target == a.comp.name)) end
+                            if fighter then
+                                back:setMuted(not (a.raftAttacking and target == a.comp.name))
+                            end
                         end
                         back.dense = a.dense
                         back.hflip = a.hflip
@@ -517,9 +525,13 @@ function RaftRenderer:pickComponent(screenPoint)
 end
 
 function RaftRenderer:playAttack(componentId)
-    if self.zOffset == 0 then return end
+    if self.zOffset == 0 then
+        return
+    end
     for id, animation in self.animations do
-        if not animation.raftFighter then continue end
+        if not animation.raftFighter then
+            continue
+        end
         if componentId ~= nil and id ~= componentId then
             continue
         end
@@ -554,10 +566,14 @@ function RaftRenderer:playAttack(componentId)
                 animation.finished = nil
                 animation.raftAttacking = false
                 animation:setMuted(true)
-                if back and not back.destroyed then back:setMuted(true) end
+                if back and not back.destroyed then
+                    back:setMuted(true)
+                end
                 if animation:hasAnimation(idle) then
                     animation:setAnimation(idle)
-                    if not animation.raftStatic then animation:play(true) end
+                    if not animation.raftStatic then
+                        animation:play(true)
+                    end
                     if back and not back.destroyed and back:hasAnimation(idle) then
                         back:setAnimation(idle)
                         back:play(true)
