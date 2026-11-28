@@ -127,7 +127,11 @@ function ObjectSelectionView.open(parent, resources, raft, componentId, onAction
         end
         local definition = {
             children = {
-                { tag = "template", attrs = { type = "ObjectSelectPopup", name = "Selection" }, children = {} },
+                {
+                    tag = "template",
+                    attrs = { type = "ObjectSelectPopup", name = "Selection" },
+                    children = {},
+                },
             },
         }
         local ok, mounted =
