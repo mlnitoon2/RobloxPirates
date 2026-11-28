@@ -221,7 +221,8 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
         local elementProps = properties(n, vars, width, height)
         local isBar = n.tag == "barElement" or n.tag == "sliderElement"
         local isSlider = n.tag == "sliderElement"
-        frame.ClipsDescendants = tonumber(elementProps.clipChildren) == 1 or elementProps.clipChildren == true
+        frame.ClipsDescendants = tonumber(elementProps.clipChildren) == 1
+            or elementProps.clipChildren == true
         frameByObject[elementObject] = frame
         context.elementObjects[key] = elementObject
         local merged = { children = children }
@@ -305,7 +306,9 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
             end
             if not self.vars[n] then
                 self.vars[n] = Variable.new(
-                    if elementProps[n] ~= nil then elementProps[n] else orientation[n] or (n == "visible" and 1 or 0),
+                    if elementProps[n] ~= nil
+                        then elementProps[n]
+                        else orientation[n] or (n == "visible" and 1 or 0),
                     function(value)
                         elementProps[n] = value
                         if n == "visible" then
@@ -612,11 +615,19 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                         end
                         if p.barFraction ~= nil and cellToDraw then
                             local fraction = math.clamp(tonumber(p.barFraction) or 0, 0, 1)
-                            local fullW, fullH = currentCell.ow or currentCell.w, currentCell.oh or currentCell.h
+                            local fullW, fullH =
+                                currentCell.ow or currentCell.w, currentCell.oh or currentCell.h
                             if p.barHorizontal == false then
-                                cellToDraw = resources:clipCell(cellToDraw, 0, fullH * (1 - fraction), fullW, fullH * fraction)
+                                cellToDraw = resources:clipCell(
+                                    cellToDraw,
+                                    0,
+                                    fullH * (1 - fraction),
+                                    fullW,
+                                    fullH * fraction
+                                )
                             else
-                                cellToDraw = resources:clipCell(cellToDraw, 0, 0, fullW * fraction, fullH)
+                                cellToDraw =
+                                    resources:clipCell(cellToDraw, 0, 0, fullW * fraction, fullH)
                             end
                         end
                         if not sprite:setCell(cellToDraw) then
@@ -807,7 +818,8 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
         if isBar then
             updateBar = function()
                 local fraction = math.clamp(tonumber(elementProps.percent) or 0, 0, 1)
-                local horizontal = elementProps.horizontal ~= false and tonumber(elementProps.horizontal) ~= 0
+                local horizontal = elementProps.horizontal ~= false
+                    and tonumber(elementProps.horizontal) ~= 0
                 local fill = components.Sprite or components.AnimSprite
                 if fill then
                     fill:GetVar("barHorizontal"):SetBool(horizontal)
@@ -820,7 +832,8 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                         if horizontal then
                             peg:GetVar("xOffset"):SetFloat((w or width) * fraction - pegSize.X / 2)
                         else
-                            peg:GetVar("yOffset"):SetFloat((h or height) * (1 - fraction) - pegSize.Y / 2)
+                            peg:GetVar("yOffset")
+                                :SetFloat((h or height) * (1 - fraction) - pegSize.Y / 2)
                         end
                     end
                 end
@@ -868,7 +881,12 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
             end
         end
         for _, c in ipairs(children) do
-            if c.tag == "element" or c.tag == "template" or c.tag == "barElement" or c.tag == "sliderElement" then
+            if
+                c.tag == "element"
+                or c.tag == "template"
+                or c.tag == "barElement"
+                or c.tag == "sliderElement"
+            then
                 element(c, frame, vars, key .. "/")
             elseif c.tag == "touchComponent" then
                 local button = Instance.new("TextButton")
@@ -956,7 +974,8 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                         if isSlider and (event == "onTouchDown" or event == "onTouchDrag") then
                             local extent = frame.AbsoluteSize
                             local localPoint = screen - frame.AbsolutePosition
-                            local horizontal = elementProps.horizontal ~= false and tonumber(elementProps.horizontal) ~= 0
+                            local horizontal = elementProps.horizontal ~= false
+                                and tonumber(elementProps.horizontal) ~= 0
                             local fraction = horizontal and localPoint.X / math.max(extent.X, 1)
                                 or 1 - localPoint.Y / math.max(extent.Y, 1)
                             elementObject:GetVar("percent"):SetFloat(math.clamp(fraction, 0, 1))
@@ -1180,7 +1199,12 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
         end
     end
     for _, n in ipairs(definition.children or {}) do
-        if n.tag == "element" or n.tag == "template" or n.tag == "barElement" or n.tag == "sliderElement" then
+        if
+            n.tag == "element"
+            or n.tag == "template"
+            or n.tag == "barElement"
+            or n.tag == "sliderElement"
+        then
             element(n, container, {}, "")
         end
     end

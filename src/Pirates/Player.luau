@@ -150,7 +150,10 @@ function Player:HandleBattleOutcome(results)
                 if target.current_bp ~= nil then
                     local nextBP = math.max(0, target.current_bp)
                     if nextBP < raft.bp then
-                        table.insert(damage, { raft = raft.id, amount = raft.bp - nextBP, destroyed = nextBP == 0 })
+                        table.insert(
+                            damage,
+                            { raft = raft.id, amount = raft.bp - nextBP, destroyed = nextBP == 0 }
+                        )
                     end
                     raft.bp = nextBP
                 end
@@ -166,8 +169,17 @@ function Player:HandleBattleOutcome(results)
                 if part.current_bp ~= nil then
                     local nextBP = math.max(0, part.current_bp)
                     if nextBP < component.bp then
-                        table.insert(damage, { raft = parent.id, component = component.id, amount = component.bp - nextBP,
-                            x = component.x, y = component.y, destroyed = nextBP == 0 })
+                        table.insert(
+                            damage,
+                            {
+                                raft = parent.id,
+                                component = component.id,
+                                amount = component.bp - nextBP,
+                                x = component.x,
+                                y = component.y,
+                                destroyed = nextBP == 0,
+                            }
+                        )
                     end
                     component.bp = nextBP
                 end

@@ -73,18 +73,31 @@ end
 
 function BattleRafts:showDamage(changes)
     for _, change in changes or {} do
-        if change.raft ~= self.lastId then continue end
+        if change.raft ~= self.lastId then
+            continue
+        end
         local point = self.ocean:WorldToScreen(Vector2.new(change.x or 2.5, change.y or 2.5))
-        local label = Widgets.text(self.root, "Damage", "-" .. change.amount, point.X - 45, point.Y - 25, 90, 24, 390)
+        local label = Widgets.text(
+            self.root,
+            "Damage",
+            "-" .. change.amount,
+            point.X - 45,
+            point.Y - 25,
+            90,
+            24,
+            390
+        )
         label.TextColor3 = Color3.fromRGB(255, 82, 55)
         label.TextStrokeTransparency = 0.2
-        local effect = { label = label, point = point, time = 0, duration = change.component and 0.5 or 1.5 }
+        local effect =
+            { label = label, point = point, time = 0, duration = change.component and 0.5 or 1.5 }
         local group = (self.resources.data.animations or {})["xml_bin/anim_explosion.bin"]
         local comp = group and group.explosion
         if change.destroyed and comp then
             effect.anim = Hydra.AEAnim.new(self.root, self.resources, comp, group)
             effect.anim.scale = change.component and 0.4 or 0.8
-            effect.anim.origin = point - Vector2.new(comp.width, comp.height) * effect.anim.scale / 2
+            effect.anim.origin = point
+                - Vector2.new(comp.width, comp.height) * effect.anim.scale / 2
             effect.anim.z = 380
             effect.anim:play(false)
         end
@@ -102,7 +115,9 @@ function BattleRafts:tickDamage(dt)
         effect.label.TextStrokeTransparency = 0.2 + t * 0.8
         if t >= 1 then
             effect.label:Destroy()
-            if effect.anim then effect.anim:destroy() end
+            if effect.anim then
+                effect.anim:destroy()
+            end
             table.remove(self.damageEffects, i)
         end
     end
@@ -111,7 +126,9 @@ end
 function BattleRafts:destroy()
     for _, effect in self.damageEffects do
         effect.label:Destroy()
-        if effect.anim then effect.anim:destroy() end
+        if effect.anim then
+            effect.anim:destroy()
+        end
     end
     table.clear(self.damageEffects)
     self.renderer:destroy()
