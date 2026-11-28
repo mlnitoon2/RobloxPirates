@@ -47,6 +47,7 @@ local commandParameters = {
     zone_goto = { zoneid = "number" },
     gs_map_move = { map_x = "number", map_y = "number" },
     gs_quest_read = { quest_id = "number" },
+    gs_quest_claim = { quest_id = "number" },
     set_auto_safe_enabled = { is_enabled = "boolean" },
     set_fleet_battle = { enabled = "boolean" },
     discovery_goto = { discoveryid = "number" },

@@ -25,7 +25,7 @@ return {
             {
                 user_raft_id = 1,
                 raft_id = 1,
-                pos_x = -1,
+                pos_x = 0,
                 pos_y = 0,
                 current_bp = 1000,
                 state = 0,
@@ -34,7 +34,7 @@ return {
             {
                 user_raft_id = 2,
                 raft_id = 41,
-                pos_x = 0,
+                pos_x = -1,
                 pos_y = 0,
                 current_bp = 1000,
                 state = 0,
