@@ -7,6 +7,8 @@ local PlayerState = require(ReplicatedStorage.Libraries.PlayerState.PlayerStateS
 local PlayerDataService = require(script.Parent.PlayerDataService)
 local RequestService = require(script.Parent.RequestService)
 local BattleRules = require(script.Parent.BattleRules)
+local Salvage = require(script.Parent.BattleSalvage)
+local Blueprints = require(ReplicatedStorage.StaticData.blueprints)
 local World = require(script.Parent.WorldDirectory)
 
 local BattleService = {}
@@ -167,6 +169,7 @@ local function startBattle(player, opponentUserId, debugBattle)
         true,
         NativeTuning
     )
+    battle.initialEnemy = Salvage.capture(battle.opponentRafts)
     battle.debug = debugBattle == true
     battle.bot = opponentUserId < 0
     battle.snapshot = opponentProfile.snapshot == true
@@ -272,6 +275,7 @@ local function process(player, command, parameters)
                 return { success = false, message = "Unable to save damage; retry" }
             end
         end
+        staged.hasFought = true
         staged.nextRollAt = os.clock() + 2.5
         if staged.phase == "over" then
             local profile = PlayerDataService.getProfile(player)
@@ -288,9 +292,11 @@ local function process(player, command, parameters)
                     )
                 or 0
             staged.reward = reward
+            staged.salvage = reward > 0 and Salvage.calculate(staged.initialEnemy, staged.opponentRafts, Blueprints, profile.materials) or {}
             for _, packet in packets do
                 if packet.command == "gs_battle_over" then
                     packet.data.gold_reward = reward
+                    packet.data.plunder_materials = staged.salvage
                     packet.data.boss = staged.boss
                 end
             end
@@ -315,7 +321,7 @@ local function process(player, command, parameters)
                 battle.sync + 1,
                 {},
                 reward,
-                {},
+                battle.salvage or {},
                 battle.won and (battle.boss and "boss_win" or "win") or "loss"
             )
             if not committed then
@@ -324,6 +330,14 @@ local function process(player, command, parameters)
         end
         clearBattle(player)
     elseif completion == "end" then
+        if not battle.debug and (battle.hasFought or battle.phase=="fight") then
+            local profile=PlayerDataService.getProfile(player)
+            if not profile then return {success=false,message="Player data unavailable"} end
+            local fee=Salvage.retreatFee(profile.materials)
+            if not PlayerDataService.commitBattleRound(player,battle.id,battle.sync+1,{},0,{["4"]=-fee},"loss") then
+                return {success=false,message="Unable to save retreat; retry"}
+            end
+        end
         clearBattle(player)
     end
 
