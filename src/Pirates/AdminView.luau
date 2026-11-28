@@ -50,6 +50,7 @@ function AdminView.open(
     local current = names
     local heading = "Cheat Menu"
     local targetAction
+    local battleTargets={}
     local closed, busy = false, false
     local confirmation
     local contents = Widgets.frame(panel, "children", 0, 0, 256, 400, nil, 355)
@@ -100,13 +101,11 @@ function AdminView.open(
             return
         end
         if targetAction then
-            local target = Players:FindFirstChild(name)
-            if not target then
-                return
-            end
-            if targetAction == "start_battle" then
-                busy = true
-                local ok = onAttack and onAttack({ user_id = target.UserId })
+            if targetAction=="start_battle" then
+                local id=battleTargets[name]
+                if not id then return end
+                busy=true
+                local ok=onAttack and onAttack({user_id=id})
                 busy = false
                 if ok then
                     close()
@@ -132,10 +131,20 @@ function AdminView.open(
             targetAction = name
             current = {}
             start = 1
-            for _, player in Players:GetPlayers() do
-                if player ~= Players.LocalPlayer then
-                    table.insert(current, player.Name)
-                end
+            if name=="start_battle" then
+                busy=true
+                local ok,message,result=profile:request("world_map",{})
+                busy=false
+                battleTargets={}
+                if ok then
+                    for _,row in result and result.infos or {} do
+                        local label=row.display_name.." ("..row.battle_points.." BP)"
+                        if battleTargets[label] then label..=" #"..row.user_id end
+                        battleTargets[label]=row.user_id;table.insert(current,label)
+                    end
+                else heading=message end
+            else
+                for _,player in Players:GetPlayers() do if player~=Players.LocalPlayer then table.insert(current,player.Name) end end
             end
             table.sort(current)
             heading = name

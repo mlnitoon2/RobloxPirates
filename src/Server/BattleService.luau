@@ -78,8 +78,10 @@ local function startBattle(player, opponentUserId, debugBattle)
     local opponentProfile
     if debugBattle then
         local opponent = Players:GetPlayerByUserId(opponentUserId)
-        if opponent and opponent ~= player then
-            opponentProfile = PlayerDataService.getProfile(opponent)
+        if opponent and opponent~=player then opponentProfile=PlayerDataService.getProfile(opponent) end
+        if not opponentProfile then
+            local row=World.lookup(player,ownProfile.world.zone,opponentUserId)
+            if row and row.rafts then opponentProfile={display_name=row.display_name,rafts=row.rafts} end
         end
     else
         local row = World.lookup(player, ownProfile.world.zone, opponentUserId)

@@ -13,7 +13,7 @@ function DiveView.open(root, canvas, resources, onClose)
     local shade = Hydra.Sprite.new(layer, resources)
     shade:setCell(resources:raw("gfx/menu/menu_overlay.png"))
     shade.gui.Visible = false
-    local panel = Widgets.frame(layer, "Water", 219, 29, 202, 281, Color3.fromRGB(20, 87, 117), 201)
+    local panel = Widgets.frame(layer, "Water", 219, 29, 202, 248, Color3.fromRGB(20, 87, 117), 201)
     panel.ClipsDescendants = true
     local sound = Hydra.SoundEngine.new(resources)
     local sprites = {}
@@ -106,7 +106,7 @@ function DiveView.open(root, canvas, resources, onClose)
         end
     end
     local function counter(name, x, y, w, h)
-        local font = resources.data.fonts.blue_highway or resources.data.fonts.rp_font_title
+        local font = resources.data.fonts.rp_font_title or resources.data.fonts.blue_highway
         local bitmap = Hydra.BitmapFont.new(layer, resources, font)
         bitmap.root.Name = name
         bitmap.root.Position = UDim2.fromOffset(x, y)
@@ -117,11 +117,11 @@ function DiveView.open(root, canvas, resources, onClose)
                 return
             end
             previous = text
-            bitmap:draw(text, w, h, 0.85, false, true, "CENTER", Color3.new(1, 1, 1), 240, 1, true)
+            bitmap:draw(text,w,h,1.15,false,true,"CENTER",Color3.new(1,1,1),240,1,true)
         end
     end
-    local gear = counter("GearCount", 298, 29, 46, 20)
-    local time = counter("Time", 245, 280, 150, 24)
+    local gear=counter("GearCount",295,28,68,21)
+    local time=counter("Time",270,282,100,24)
     local finishText = counter("Finish", 225, 316, 190, 25)
     local visuals = {}
     local connections = {}
@@ -142,14 +142,22 @@ function DiveView.open(root, canvas, resources, onClose)
         onClose(sim.gears)
     end
     -- Native DivingGame::Render positions/scales from the original library.
-    local left, right, leave =
-        art("diving_arrow", layer), art("diving_arrow", layer), art("diving_gear", layer)
-    left:pose(242 + 25 * 1.4, 350, -1.4, 1.4, 0, 1, 240)
-    right:pose(365, 350, 1.4, 1.4, 0, 1, 240)
-    leave:pose(307, 350, 1.2, 1.2, 0, 1, 240)
+    local left,right=art("diving_arrow",layer),art("diving_arrow",layer)
+    left:pose(253,282,-1,1,0,1,240)
+    right:pose(387,282,1,1,0,1,240)
+    local exit=Hydra.Sprite.new(layer,resources)
+    local exitCell=resources:cell("xml_resources/rp_menu.xml","btn_return")
+    if exit:setCell(exitCell) then exit:pose(197,12,.65,.65,0,1,245) end
+    local exitHit=Widgets.button(layer,"Exit","",204,20,32,32,function()
+        sim:SaveYourself();sim:ConfirmDiveFinish();task.defer(close)
+    end)
+    exitHit.BackgroundTransparency=1;exitHit.ZIndex=250
     local function pointerPoint(input)
         local p = canvas:point(input.Position)
-        return p.X, p.Y
+        -- Original arrows sit inside the bottom bezel. Translate only their
+        -- touch zones to the simulation's legacy virtual control row.
+        if p.Y>=280 and p.Y<=309 and (p.X<265 or p.X>375) then return p.X,350 end
+        return p.X,p.Y
     end
     table.insert(
         connections,
@@ -356,16 +364,17 @@ function DiveView.open(root, canvas, resources, onClose)
                 v.fallback.Visible = not v.sprite.gui.Visible
                 v.fallback.Position = UDim2.fromOffset(item.x - 219 - 21, item.y - 29 - 16)
             end
-            gear(tostring(sim.gears))
+            gear(string.format("%04d",sim.gears))
             left:setCell(
                 resources:cell(sheet, sim.direction == -1 and "diving_arrow_over" or "diving_arrow")
             )
             right:setCell(
                 resources:cell(sheet, sim.direction == 1 and "diving_arrow_over" or "diving_arrow")
             )
-            left:pose(242 + 25 * 1.4, 350, -1.4, 1.4, 0, 1, 240)
-            right:pose(365, 350, 1.4, 1.4, 0, 1, 240)
-            time(string.format("00:00:%02d", math.floor(sim.remaining)))
+            left:pose(253,282,-1,1,0,1,240)
+            right:pose(387,282,1,1,0,1,240)
+            local seconds=math.max(0,math.ceil(sim.remaining))
+            time(string.format("%02d:%02d:%02d",math.floor(seconds/3600),math.floor(seconds/60)%60,seconds%60))
             if sim.finished then
                 left.gui.Visible = false
                 right.gui.Visible = false

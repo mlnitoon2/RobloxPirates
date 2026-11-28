@@ -63,6 +63,8 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
     local animations = {}
     local sonar = {}
     local worldShips = {}
+    local scannedZone
+    local sonarCount
     local attack
     local busy, closed = false, false
     local function clearMap()
@@ -112,14 +114,21 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
             return false
         end
         if ok then
-            if result and result.infos then
-                worldShips = result.infos
+            if command=="ping_sonar" then
+                scannedZone=profile.data.world.zone
+                sonar=result and result.infos or {}
+                worldShips=sonar
+            elseif command=="world_map" and scannedZone==profile.data.world.zone then
+                local known={}
+                for _,row in sonar do known[row.user_id]=true end
+                worldShips={}
+                for _,row in result and result.infos or {} do if known[row.user_id] then table.insert(worldShips,row) end end
             end
-            if command == "ping_sonar" then
-                sonar = result and result.infos or {}
-            end
+            if sonarCount then sonarCount.Text=tostring(profile.data.materials["12"] or 0) end
             if command == "zone_goto" then
                 table.clear(sonar)
+                table.clear(worldShips)
+                scannedZone=nil
                 closeDialog()
             end
             render()
@@ -389,10 +398,13 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
         for _, pirate in worldShips do
             if pirate.zone == world.zone then
                 local x, y = (pirate.map_x + 100) / 200 * w, (pirate.map_y + 100) / 200 * h
-                local icon = scanned[pirate.user_id]
-                        and (pirate.safe == 1 and "map_raft_sonar_safe" or "map_raft_sonar")
-                    or (pirate.safe == 1 and "map_raft_safe" or "map_enemy")
-                mapMarker(map, icon, x, y)
+                local cell=resources:cell(SHEET,"sonar_enemy")
+                if cell then
+                    local sprite=Hydra.Sprite.new(map,resources)
+                    sprite:setCell(cell);sprite:pose(x-18,y-16,1,1,0,1,242)
+                end
+                local label=Instance.new("TextLabel")
+                label.Name="SonarPirate";label.BackgroundTransparency=1;label.Text=pirate.display_name.."\n"..pirate.battle_points.." BP";label.TextColor3=Color3.new(1,1,1);label.Font=Enum.Font.SourceSansBold;label.TextSize=10;label.TextXAlignment=Enum.TextXAlignment.Left;label.Size=UDim2.fromOffset(112,26);label.Position=UDim2.fromOffset(math.clamp(x+18,0,math.max(0,w-112)),math.clamp(y-13,0,math.max(0,h-26)));label.ZIndex=244;label.Parent=map
                 touch(map, "Pirate" .. pirate.user_id, 28, 28, x - 14, y - 14, 250, function()
                     if not dialog then
                         request("gs_map_move", { map_x = pirate.map_x, map_y = pirate.map_y })
@@ -594,11 +606,13 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
         }, 640, 400)
     end, debug.traceback)
     if success then
-        context = mounted
+        context=mounted
+        sonarCount=Instance.new("TextLabel")
+        sonarCount.Name="SonarCharges";sonarCount.Size=UDim2.fromOffset(34,18);sonarCount.AnchorPoint=Vector2.new(0,1);sonarCount.Position=UDim2.fromOffset(43,389);sonarCount.BackgroundTransparency=1;sonarCount.TextColor3=Color3.new(1,1,1);sonarCount.TextStrokeTransparency=.15;sonarCount.Font=Enum.Font.GothamBold;sonarCount.TextSize=14;sonarCount.ZIndex=355;sonarCount.Text=tostring(profile.data.materials["12"] or 0);sonarCount.Parent=root
         render()
         task.spawn(function()
             while not closed do
-                if not busy and not dialog and not profile.busy then
+                if scannedZone and not busy and not dialog and not profile.busy then
                     request("world_map", {})
                 end
                 task.wait(15)

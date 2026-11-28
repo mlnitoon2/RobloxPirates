@@ -390,11 +390,11 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
         local font = resources.data.fonts and resources.data.fonts.rp_font_title
         if font and resources:image(font.image) ~= "" then
             local name = Hydra.BitmapFont.new(details, resources, font)
-            name.root.Position = UDim2.fromOffset(12, 4)
-            name.root.Size = UDim2.fromOffset(400, 26)
+            name.root.Position = UDim2.fromOffset(entry.blueprint and 15 or 12, 4)
+            name.root.Size = UDim2.fromOffset(entry.blueprint and 210 or 400, 26)
             name:draw(
                 entry.name,
-                400,
+                entry.blueprint and 210 or 400,
                 26,
                 0.85,
                 false,
@@ -413,10 +413,10 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
             resources,
             "xml_resources/" .. entry.sheet,
             entry.sprite,
-            12,
+            entry.blueprint and 40 or 12,
             35,
-            110,
-            92,
+            entry.blueprint and 152 or 110,
+            entry.blueprint and 67 or 92,
             235
         )
 
@@ -433,10 +433,10 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
                 resources,
                 "xml_resources/rp_footprint.xml",
                 footprintName,
-                70,
-                89,
-                42,
-                42,
+                244,
+                6,
+                72,
+                64,
                 238
             )
 
@@ -450,74 +450,32 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
                 end
             end
 
-            bodyText(
-                details,
-                resources,
-                "BP",
-                "BP: " .. tostring(definition and definition.bp or 0),
-                132,
-                32,
-                280,
-                22,
-                240,
-                1,
-                false
-            )
-            for index, requirement in requirements do
-                local material = catalogue.materials[requirement.id]
-                local x = 133 + ((index - 1) % 2) * 139
-                local y = 55 + math.floor((index - 1) / 2) * 24
+            image(details,resources,MENU_SHEET,"btn_battlepoints",327,6,82,64,238)
+            bodyText(details,resources,"BP","+"..tostring(definition and definition.bp or 0).."BP",327,27,82,24,245,.85,false)
+            local affordable=true
+            local totalMissing=0
+            for index,requirement in requirements do
+                local material=catalogue.materials[requirement.id]
+                local x=219+(index-1)*48
                 if material then
-                    image(
-                        details,
-                        resources,
-                        material.sheet_id,
-                        material.image_id,
-                        x,
-                        y,
-                        25,
-                        23,
-                        240
-                    )
+                    image(details,resources,material.sheet_id,material.image_id,x,97,44,42,240)
+                    local missing=math.max(0,requirement.amount-requirement.balance)
+                    totalMissing+=missing*(material.gold_cost or 1)
+                    affordable=affordable and missing==0
                 end
-                bodyText(
-                    details,
-                    resources,
-                    "Amount" .. index,
-                    tostring(requirement.balance) .. "/" .. tostring(requirement.amount),
-                    x + 28,
-                    y,
-                    107,
-                    22,
-                    240,
-                    0.7,
-                    false
-                )
+                local count=Widgets.text(details,"Requirement"..index,tostring(requirement.amount),x,77,44,20,245)
+                count.TextColor3=requirement.balance>=requirement.amount and Color3.new(1,1,1) or Color3.fromRGB(245,61,47)
             end
-
-            if blueprint.build_seconds and blueprint.build_seconds > 0 then
-                bodyText(
-                    details,
-                    resources,
-                    "BuildTime",
-                    tostring(blueprint.build_seconds) .. "s construction",
-                    132,
-                    103,
-                    280,
-                    15,
-                    240,
-                    0.75,
-                    false
-                )
-            end
+            local seconds=blueprint.build_seconds or 0
+            local duration=seconds>=60 and (tostring(math.floor(seconds/60)).."m"..(seconds%60>0 and tostring(seconds%60).."s" or "")) or tostring(seconds).."s"
             if entry.owned then
-                actionLabel = "Build"
-                action = function()
+                actionLabel=affordable and ("Build It - "..duration) or "Not enough materials"
+                action=affordable and function()
                     if definition then
                         onSelect(definition)
                         close()
                     end
-                end
+                end or nil
             elseif entry.locked then
                 actionLabel = "Unlocks in zone " .. blueprint.purchasable_at_zone
             elseif entry.storeItem then
@@ -576,11 +534,11 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
                 details,
                 resources,
                 "Action",
-                "btn_long_blue",
+                entry.blueprint and entry.owned and action and "btn_long_green" or "btn_long_blue",
                 actionLabel,
-                133,
-                105,
-                270,
+                entry.blueprint and 15 or 133,
+                112,
+                entry.blueprint and 195 or 270,
                 35,
                 action or function() end
             )

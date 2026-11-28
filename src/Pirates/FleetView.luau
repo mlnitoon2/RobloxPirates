@@ -62,7 +62,7 @@ function FleetView:load(data)
     self.rafts = nextRafts
 end
 
-function FleetView:draw(ocean, grid)
+function FleetView:draw(ocean, grid, placing)
     local seen = {}
     local points = 0
     local ordered = {}
@@ -85,6 +85,7 @@ function FleetView:draw(ocean, grid)
         end
         renderer.basePriority = 5 + math.floor(24 * (index - 1) / math.max(1, #ordered - 1))
         renderer.showGrid = grid
+        renderer.hideComponents=placing==true
         local artwork, covered = renderer:draw(r, ocean)
         points += r:GetBattlePoints()
         local size = ocean.unit * ocean.zoom
