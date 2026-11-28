@@ -64,7 +64,7 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
     local sonar = {}
     local worldShips = {}
     local scannedZone
-    local scanGeneration=0
+    local scanGeneration = 0
     local sonarCount
     local attack
     local busy, closed = false, false
@@ -119,11 +119,14 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
                 scannedZone = profile.data.world.zone
                 sonar = result and result.infos or {}
                 worldShips = sonar
-                scanGeneration+=1
-                local generation=scanGeneration
-                task.delay(result and result.sonar_seconds or 8,function()
-                    if not closed and generation==scanGeneration then
-                        worldShips={};sonar={};scannedZone=nil;render()
+                scanGeneration += 1
+                local generation = scanGeneration
+                task.delay(result and result.sonar_seconds or 8, function()
+                    if not closed and generation == scanGeneration then
+                        worldShips = {}
+                        sonar = {}
+                        scannedZone = nil
+                        render()
                     end
                 end)
             elseif
@@ -337,7 +340,7 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
         }
         button("btn_return", 30, closeDialog)
         button("btn_battlemap", 245, function()
-            if onAttack(opponent,not opponent.bot) then
+            if onAttack(opponent, not opponent.bot) then
                 close()
             else
                 closeDialog()

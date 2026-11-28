@@ -88,7 +88,9 @@ local function startBattle(player, opponentUserId, debugBattle)
             end
         end
     else
-        if opponentUserId>0 then return {success=false,message="Use live battle for real pirates"} end
+        if opponentUserId > 0 then
+            return { success = false, message = "Use live battle for real pirates" }
+        end
         local row = World.lookup(player, ownProfile.world.zone, opponentUserId)
         -- A MemoryStore lookup yields. Re-read the attacker's actual profile
         -- before validating position or taking the battle lock.

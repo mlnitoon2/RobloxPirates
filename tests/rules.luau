@@ -237,7 +237,13 @@ print("Concurrent quests and one-shot rewards passed")
 local shopping = { materials = { ["2"] = 3, ["4"] = 100 }, blueprints = { 1 } }
 local shop = {
     blueprints = {
-        [1] = { depricated = 0, material_1 = 2, material_1_amount = 10, material_2 = 4, material_2_amount = 15 },
+        [1] = {
+            depricated = 0,
+            material_1 = 2,
+            material_1_amount = 10,
+            material_2 = 4,
+            material_2_amount = 15,
+        },
     },
     materials = { [2] = { gold_cost = 2 } },
 }

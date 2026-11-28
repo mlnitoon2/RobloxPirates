@@ -165,8 +165,9 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
             for _, row in rows do
                 ids[row.user_id] = true
             end
-            sonarVisible[player] = { zone = updatedProfile.world.zone, ids = ids, expires = os.clock()+8 }
-            result.sonar_seconds=8
+            sonarVisible[player] =
+                { zone = updatedProfile.world.zone, ids = ids, expires = os.clock() + 8 }
+            result.sonar_seconds = 8
             result.infos = rows
         elseif command == "gs_map_move" then
             local rows = World.list(player, updatedProfile.world.zone)

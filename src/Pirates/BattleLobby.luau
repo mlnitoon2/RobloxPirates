@@ -58,23 +58,37 @@ function BattleLobby.open(parent, gameClient, playerProfile, onClose)
                 44,
                 240
             )
-            Widgets.button(list,"Challenge","Challenge",420,y+4,160,36,function()
-                if closed or busy then return end
-                busy=true
-                local moved,message=playerProfile:request("gs_map_move",{map_x=opponent.mapX,map_y=opponent.mapY})
-                local accepted=false
+            Widgets.button(list, "Challenge", "Challenge", 420, y + 4, 160, 36, function()
+                if closed or busy then
+                    return
+                end
+                busy = true
+                local moved, message = playerProfile:request(
+                    "gs_map_move",
+                    { map_x = opponent.mapX, map_y = opponent.mapY }
+                )
+                local accepted = false
                 if moved then
                     if opponent.bot then
-                        accepted,message=gameClient:startSnapshotBattle(opponent.userId,playerProfile.data)
+                        accepted, message =
+                            gameClient:startSnapshotBattle(opponent.userId, playerProfile.data)
                     else
-                        accepted,message=gameClient:requestLiveBattle("invite_battle",{opponentUserId=opponent.userId})
+                        accepted, message = gameClient:requestLiveBattle(
+                            "invite_battle",
+                            { opponentUserId = opponent.userId }
+                        )
                     end
                 end
-                busy=false
-                if closed then return end
-                if accepted then close() else status.Text=message end
+                busy = false
+                if closed then
+                    return
+                end
+                if accepted then
+                    close()
+                else
+                    status.Text = message
+                end
             end)
-
         end
     end
 

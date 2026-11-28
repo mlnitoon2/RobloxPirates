@@ -326,7 +326,7 @@ function ClientController.start(ownerScript: LocalScript)
                 modeButton.Text = buildMode
                 needsRedraw = true
             end, function(opponent, live)
-                if live or (kind~="Admin" and not opponent.bot and opponent.user_id>0) then
+                if live or (kind ~= "Admin" and not opponent.bot and opponent.user_id > 0) then
                     local ok, message = gameClient:requestLiveBattle(
                         "invite_battle",
                         { opponentUserId = opponent.user_id }
