@@ -119,7 +119,9 @@ function LiveBattleRules.ready(match, side, confirm)
     if match.phase ~= "fight" or match.ready[side] then
         return false
     end
-    if match.confirmSwap and confirm ~= true then return false end
+    if match.confirmSwap and confirm ~= true then
+        return false
+    end
     match.ready[side] = true
     return true
 end
@@ -274,8 +276,11 @@ end
 
 -- Original client protocol supports gs_swap_stance; alternating each resolved
 -- non-terminal round is a provisional server policy, not recovered server logic.
+
 function LiveBattleRules.swapStance(match)
-    if match.phase ~= "fight" or next(match.ready) or next(match.submissions) then return false end
+    if match.phase ~= "fight" or next(match.ready) or next(match.submissions) then
+        return false
+    end
     match.attackSide = 3 - match.attackSide
     match.confirmSwap = true
     match.sync += 1

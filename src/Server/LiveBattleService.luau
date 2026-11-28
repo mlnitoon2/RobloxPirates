@@ -196,7 +196,11 @@ local function settleRound(session)
         local swapSync = match.sync
         if LiveBattleRules.swapStance(match) then
             for side, participant in session.players do
-                send(participant,"gs_swap_stance",{sync_counter=swapSync,attacker=side==match.attackSide})
+                send(
+                    participant,
+                    "gs_swap_stance",
+                    { sync_counter = swapSync, attacker = side == match.attackSide }
+                )
             end
         end
     end
@@ -313,7 +317,10 @@ local function process(player, command, parameters)
             defend_raft = parameters.defend_raft,
         })
     elseif command == "gs_battle_client_ready" then
-        if os.clock() < session.nextRollAt or not LiveBattleRules.ready(match, side, parameters.confirm_swap_stance) then
+        if
+            os.clock() < session.nextRollAt
+            or not LiveBattleRules.ready(match, side, parameters.confirm_swap_stance)
+        then
             return fail("Not ready")
         end
         send(player, command, { sync_counter = sync })

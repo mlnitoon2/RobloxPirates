@@ -245,7 +245,7 @@ function Battle:handle(command, p)
     if command == "gs_battle_position" and self.phase == "Positioning" then
         if p.attack_position_okay then
             self.positioned = true
-            self.attackPosition = {x=p.attack_x,y=p.attack_y}
+            self.attackPosition = { x = p.attack_x, y = p.attack_y }
             self.sync += 1
         else
             self.message = "Position rejected"

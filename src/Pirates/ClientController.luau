@@ -391,25 +391,19 @@ function ClientController.start(ownerScript: LocalScript)
                         modeButton.Text = buildMode
                         statusLabel.Text = "Select destination"
                     elseif command == "flip" then
-                        request(
-                            "gs_build_update",
-                            {
-                                parent_id = raftId,
-                                new_parent_id = raftId,
-                                object_id = componentId,
-                                pos_x = component.position.X,
-                                pos_y = component.position.Y,
-                                flipped = component.flipped ~= 1,
-                            }
-                        )
+                        request("gs_build_update", {
+                            parent_id = raftId,
+                            new_parent_id = raftId,
+                            object_id = componentId,
+                            pos_x = component.position.X,
+                            pos_y = component.position.Y,
+                            flipped = component.flipped ~= 1,
+                        })
                     else
-                        request(
-                            command,
-                            {
-                                parent_id = componentId ~= 0 and raftId or 0,
-                                object_id = componentId ~= 0 and componentId or raftId,
-                            }
-                        )
+                        request(command, {
+                            parent_id = componentId ~= 0 and raftId or 0,
+                            object_id = componentId ~= 0 and componentId or raftId,
+                        })
                     end
                 end,
                 function()
