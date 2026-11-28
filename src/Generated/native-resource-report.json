@@ -9,6 +9,8 @@
     "animations": 44,
     "particles": 23,
     "nineSlices": 2,
+    "maps": 5,
+    "map_layers": 20,
     "compositions": 169
   },
   "warnings": [
