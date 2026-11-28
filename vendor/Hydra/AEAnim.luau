@@ -1,5 +1,6 @@
 -- Supports both baked frames and compact Rev1.5 property tracks.
 local Pose = require(script.Parent.CompositionPose)
+local EffectClock = require(script.Parent.EffectClock)
 local ParticleSystem = require(script.Parent.ParticleSystem)
 local SoundEngine = require(script.Parent.SoundEngine)
 local Sprite = require(script.Parent.Sprite)
@@ -174,25 +175,21 @@ function AEAnim:updateEffects(effects, dt)
         seen[key] = true
         local state = self.effects[key] or {}
         self.effects[key] = state
-        local active = self.visible
-            and e.time >= l.start
-            and (l.endTime <= l.start or e.time < l.endTime)
+        local startTime, endTime = l.start or 0, l.endTime or -1
+        local active =
+            EffectClock.particle(e.time, startTime, endTime, self.visible and e.opacity > 0)
         if state.lastTime and e.time < state.lastTime then
             state.active = false
-            if state.voice then
-                self.sound:stop(state.voice)
-                state.voice = nil
-            end
+            state.fired = false
             if state.particle then
                 state.particle:stop(true)
             end
         end
         state.lastTime = e.time
         if l.type == 4 then
-            local crossed = state.lastTimeBefore
-                and state.lastTimeBefore < l.start
-                and e.time >= l.start
-            if (active or crossed) and not state.active and not self.muted and self.visible then
+            if
+                EffectClock.sound(state, e.time, startTime, endTime, self.muted or not self.visible)
+            then
                 state.voice = self.sound:play(l.path)
             end
         else
@@ -230,6 +227,7 @@ function AEAnim:updateEffects(effects, dt)
     for key, state in pairs(self.effects) do
         if not seen[key] then
             state.active = false
+            state.fired = false
             if state.particle then
                 state.particle:stop(false)
                 state.particle:tick(dt)
@@ -282,6 +280,8 @@ function AEAnim:play(loop)
             else
                 self:seek(duration, dt)
                 self:pause()
+                -- Completed animations must not truncate already-fired one-shots.
+                self.sound:setPaused(false)
                 for _, state in pairs(self.effects) do
                     if state.particle then
                         state.particle:stop(false)
@@ -320,7 +320,31 @@ function AEAnim:setAnimation(name)
     local comp = assert(self.group and self.group[name], "Unknown composition: " .. tostring(name))
     self:clearEffects()
     self.comp = comp
+    if self.clearValues then
+        table.clear(self.text)
+        table.clear(self.remaps)
+    end
     self:seek(0)
+end
+
+function AEAnim:setClearValues(enabled)
+    self.clearValues = enabled == true
+end
+
+function AEAnim:GetPriorityRange()
+    local low, high = math.huge, -math.huge
+    for _, layer in self.comp.layers or {} do
+        low = math.min(low, layer.order)
+        high = math.max(high, layer.order)
+    end
+    if low == math.huge then
+        return 0, 0
+    end
+    return low, high
+end
+
+function AEAnim:centered()
+    return self.comp.flag == true or self.comp.flag == 1
 end
 
 function AEAnim:hasAnimation(name)
@@ -456,6 +480,7 @@ end
 
 function AEAnim:pause()
     self.playing = false
+    self.sound:setPaused(true)
     if self.connection then
         self.connection:Disconnect()
         self.connection = nil

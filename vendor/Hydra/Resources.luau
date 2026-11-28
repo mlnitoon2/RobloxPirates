@@ -107,6 +107,26 @@ function Resources:raw(path, crop)
     return result
 end
 
+-- Crop a cell in its untrimmed coordinate space without stretching it.
+
+function Resources:clipCell(cell, left, top, width, height)
+    if not cell or width <= 0 or height <= 0 then
+        return nil
+    end
+    local x, y = cell.ox or 0, cell.oy or 0
+    local x1, y1 = math.max(x, left), math.max(y, top)
+    local x2, y2 = math.min(x + cell.w, left + width), math.min(y + cell.h, top + height)
+    if x2 <= x1 or y2 <= y1 then
+        return nil
+    end
+    local result = table.clone(cell)
+    result.x = (cell.x or 0) + x1 - x
+    result.y = (cell.y or 0) + y1 - y
+    result.ox, result.oy = x1, y1
+    result.w, result.h = x2 - x1, y2 - y1
+    return result
+end
+
 function Resources:alphaMask(path)
     if type(path) ~= "string" then
         return nil

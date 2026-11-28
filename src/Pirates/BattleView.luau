@@ -21,12 +21,16 @@ local function makeMeter(parent, resources, x, color)
     end
     local label = Widgets.text(parent, "BattlePoints", "", x, 4, 147, 19, 246)
     local maximum = 1
+    local lastValue
     return function(value)
+        if lastValue==value then return end
+        lastValue=value
         maximum = math.max(maximum, value)
         label.Text = tostring(value) .. " BP"
-        if fill:setCell(fillCell) then
-            local ratio = math.clamp(value / maximum, 0, 1)
-            fill:pose(x + 5, 26, ratio, 1, 0, ratio > 0 and 1 or 0, 242)
+        local ratio = math.clamp(value / maximum, 0, 1)
+        local cropped=fillCell and resources:clipCell(fillCell,0,0,math.floor(fillCell.w*ratio),fillCell.h)
+        if fill:setCell(cropped) then
+            fill:pose(x+5,26,1,1,0,1,242)
         end
     end
 end

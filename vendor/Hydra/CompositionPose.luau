@@ -111,6 +111,9 @@ function Pose.resolve(c, t, outer, alpha)
     outer = outer or identity
     alpha = alpha or 100
     local layers = c.layers or {}
+    if #layers == 0 then
+        return {}, {}
+    end
     local poses, state = {}, {}
     local cached = prepare(c)
     local parents, order = cached.parents, cached.order
@@ -153,7 +156,11 @@ function Pose.draws(comp, group, time, outer, alpha)
             return
         end
         stack[c] = true
-        local layers = c.layers
+        local layers = c.layers or {}
+        if not c.layers then
+            stack[c] = nil
+            return
+        end
         local poses, order = Pose.resolve(c, t, outer, alpha)
         for _, i in ipairs(order) do
             local l, p = layers[i], poses[i]
@@ -162,7 +169,11 @@ function Pose.draws(comp, group, time, outer, alpha)
                     local child = group[l.child]
                     if child and t >= l.start and (l.endTime <= l.start or t < l.endTime) then
                         local ct = math.max(0, t - l.start)
-                        if child.duration > 0 and ct >= child.duration and child.marker >= 0 then
+                        if
+                            child.duration > 0
+                            and ct >= child.duration
+                            and (child.marker or -1) >= 0
+                        then
                             local marker = math.clamp(child.marker, 0, child.duration)
                             local span = child.duration - marker
                             ct = span > 0 and marker + (ct - child.duration) % span

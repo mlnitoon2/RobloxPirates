@@ -1,0 +1,36 @@
+name: Import native resources
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import-native-resources.yml', 'tools/import_native_resources.py']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: native-resource-import
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/checkout@v4
+        with:
+          repository: mlnitoon2/RaftPirates
+          ref: 844b784db38131c00f8808be81a57da570a4e203
+          path: native-source
+          persist-credentials: false
+          sparse-checkout: assets
+      - name: Convert native definitions
+        run: python tools/import_native_resources.py native-source/assets src/Generated/NativeResources
+      - name: Commit generated definitions
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/Generated/NativeResources src/Generated/native-resource-report.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "assets: import native animation, menu, atlas and PSI definitions"
+          git pull --rebase origin main
+          git push origin HEAD:main

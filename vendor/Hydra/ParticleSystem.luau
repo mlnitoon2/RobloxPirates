@@ -5,6 +5,12 @@ ParticleSystem.__index = ParticleSystem
 
 function ParticleSystem.new(parent, resources, info, texture, seed, limit)
     local cell = resources:raw(texture)
+    if not cell or cell.w <= 0 or cell.h <= 0 then
+        local name = info.textureName
+        if name then
+            cell = resources:raw("gfx/fx/" .. name)
+        end
+    end
     return setmetatable({
         parent = parent,
         resources = resources,
@@ -26,6 +32,8 @@ function ParticleSystem.new(parent, resources, info, texture, seed, limit)
         alpha = 1,
         scale = 1,
         z = 100,
+        pathMode = -1,
+        pathPlaying = false,
     }, ParticleSystem)
 end
 
@@ -34,8 +42,8 @@ function ParticleSystem:fire()
 end
 
 function ParticleSystem:fireAt(p)
-    self.position = p
-    self.previous = p
+    self:stop(false)
+    self:setPosition(p, false)
     self:fire()
 end
 
@@ -67,7 +75,7 @@ end
 function ParticleSystem:spawn()
     local i, r = self.info, self.rng
     local function range(a)
-        return r:NextNumber(math.min(a[1], a[2]), math.max(a[1], a[2]))
+        return a[1] + (a[2] - a[1]) * r:NextNumber()
     end
     local function vary(a, b, v)
         return a + (b - a) * v * r:NextNumber()
@@ -95,7 +103,7 @@ function ParticleSystem:spawn()
     end
     local sprite = table.remove(self.spritePool) or Sprite.new(self.parent, self.resources)
     sprite:setCell(self.cell)
-    table.insert(self.particles, {
+    local particle = {
         sprite = sprite,
         position = pos,
         origin = pos,
@@ -108,7 +116,9 @@ function ParticleSystem:spawn()
         color = color,
         lifetime = lifetime,
         age = 0,
-    })
+    }
+    table.insert(self.particles, particle)
+    self:drawParticle(particle)
 end
 
 function ParticleSystem:setLifetimeScale(scale)
@@ -118,11 +128,111 @@ end
 
 function ParticleSystem:setVisible(visible)
     self.visible = visible
-    if not visible then
-        for _, particle in self.particles do
-            particle.sprite.gui.Visible = false
+    for _, particle in self.particles do
+        self:drawParticle(particle)
+    end
+end
+
+function ParticleSystem:drawParticle(p)
+    if not self.cell or not self.visible then
+        p.sprite.gui.Visible = false
+        return
+    end
+    local i = self.info
+    local u = p.age / p.lifetime
+    local size = (p.size + (i.sizeEnd - p.size) * u) * self.scale
+    if size <= 0 or size ~= size then
+        p.sprite.gui.Visible = false
+        return
+    end
+    local spin = p.spin + (i.spinEnd - p.spin) * u
+    local color = {}
+    for k = 1, 4 do
+        color[k] = math.clamp(p.color[k] + (i.colorEnd[k] - p.color[k]) * u, 0, 1)
+    end
+    local dx = (self.cell.ow or self.cell.w) * size / 2
+    local dy = (self.cell.oh or self.cell.h) * size / 2
+    local cosine, sine = math.cos(spin), math.sin(spin)
+    p.sprite:pose(
+        p.position.X - dx * cosine + dy * sine,
+        p.position.Y - dx * sine - dy * cosine,
+        size,
+        size,
+        math.deg(spin),
+        color[4] * self.alpha,
+        self.z,
+        Color3.new(color[1] * self.color.R, color[2] * self.color.G, color[3] * self.color.B)
+    )
+end
+
+-- Native ParticleSystem::play/updatePlay. Shipped PSI files have no
+-- path points, but retain the API for other Hydra resources.
+
+function ParticleSystem:play(mode)
+    local points = self.info.pathPoints or {}
+    if mode ~= nil and mode ~= -1 then
+        self.pathMode = mode
+    elseif self.pathMode == -1 then
+        self.pathMode = self.info.pathMode or 0
+    end
+    if #points < 2 then
+        self.pathPlaying = false
+        return
+    end
+    self:fireAt(Vector2.new(points[1][1], points[1][2]))
+    self.pathPlaying = true
+    self.pathIndex = 1
+    self.pathElapsed = 0
+    self.pathReverse = false
+    self.pathStep = (self.info.pathDuration or 0) / #points
+    if self.pathStep <= 0 then
+        self.pathStep = 0.05
+    end
+end
+
+function ParticleSystem:updatePlay(dt)
+    if not self.pathPlaying then
+        return
+    end
+    local points = self.info.pathPoints
+    self.pathElapsed += dt
+    while self.pathElapsed > self.pathStep do
+        self.pathElapsed -= self.pathStep
+        if self.pathMode == 0 then
+            self.pathIndex += 1
+            if self.pathIndex >= #points then
+                self.pathPlaying = false
+                return
+            end
+        elseif self.pathMode == 1 then
+            self.pathIndex = self.pathIndex % (#points - 1) + 1
+        elseif self.pathMode == 2 then
+            if not self.pathReverse then
+                self.pathIndex += 1
+                if self.pathIndex > #points then
+                    self.pathIndex = #points
+                    self.pathReverse = true
+                end
+            elseif self.pathIndex == 1 then
+                self.pathReverse = false
+            else
+                self.pathIndex -= 1
+            end
+        else
+            self.pathPlaying = false
+            return
         end
     end
+    if self.pathIndex >= #points then
+        return
+    end
+    local first, nextPoint = points[self.pathIndex], points[self.pathIndex + 1]
+    local origin = Vector2.new(first[1], first[2])
+    local delta = Vector2.new(nextPoint[1], nextPoint[2]) - origin
+    if delta:Dot(delta) > 0.000000476837158203125 then
+        delta = delta.Unit
+    end
+    self:setPosition(origin + delta * (self.pathElapsed / self.pathStep), false)
 end
 
 function ParticleSystem:step(dt)
@@ -135,6 +245,9 @@ function ParticleSystem:step(dt)
             self.age = previousAge == 0 and i.lifetime or -2
         end
     end
+    if self.pathPlaying then
+        self:updatePlay(dt)
+    end
     for n = #self.particles, 1, -1 do
         local p = self.particles[n]
         p.age += dt
@@ -144,31 +257,11 @@ function ParticleSystem:step(dt)
             table.remove(self.particles, n)
         else
             local radial = p.position - self.position
-            radial = radial.Magnitude > 1e-6 and radial.Unit or Vector2.zero
+            radial = radial:Dot(radial) > 0.000000476837158203125 and radial.Unit or radial
             local tangent = Vector2.new(-radial.Y, radial.X)
             p.velocity += (radial * p.radial + tangent * p.tangential + Vector2.new(0, p.gravity)) * dt
             p.position += p.velocity * self.scale
-            local u = p.age / p.lifetime
-            local size = (p.size + (i.sizeEnd - p.size) * u) * self.scale
-            local spin = p.spin + (i.spinEnd - p.spin) * u
-            local color = {}
-            for k = 1, 4 do
-                color[k] = math.clamp(p.color[k] + (i.colorEnd[k] - p.color[k]) * u, 0, 1)
-            end
-            p.sprite:pose(
-                p.position.X - self.cell.w * size / 2,
-                p.position.Y - self.cell.h * size / 2,
-                size,
-                size,
-                math.deg(spin),
-                self.visible and color[4] * self.alpha or 0,
-                self.z,
-                Color3.new(
-                    color[1] * self.color.R,
-                    color[2] * self.color.G,
-                    color[3] * self.color.B
-                )
-            )
+            self:drawParticle(p)
         end
     end
     if self.age ~= -2 then
