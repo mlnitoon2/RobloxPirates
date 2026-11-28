@@ -387,14 +387,15 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
         end
 
         details.Visible = true
-        local closeCell=resources:cell(MENU_SHEET,"btn_close")
+        local closeCell = resources:cell(MENU_SHEET, "btn_close")
         if closeCell then
-            local dismiss=Widgets.button(details,"DismissItem","",0,0,30,30,function()
-                selectedIndex=0;refreshDetails()
+            local dismiss = Widgets.button(details, "DismissItem", "", 0, 0, 30, 30, function()
+                selectedIndex = 0
+                refreshDetails()
             end)
-            dismiss.BackgroundTransparency=1
-            dismiss.ZIndex=252
-            image(dismiss,resources,MENU_SHEET,"btn_close",0,0,30,30,251)
+            dismiss.BackgroundTransparency = 1
+            dismiss.ZIndex = 252
+            image(dismiss, resources, MENU_SHEET, "btn_close", 0, 0, 30, 30, 251)
         end
         local font = resources.data.fonts and resources.data.fonts.rp_font_title
         if font and resources:image(font.image) ~= "" then

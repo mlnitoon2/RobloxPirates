@@ -157,9 +157,8 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
             sonarVisible[player] = nil
         end
         if
-            command == "ping_sonar" or (
-                command == "admin_cheat" and parameters.type == "ping_sonar"
-            )
+            command == "ping_sonar"
+            or (command == "admin_cheat" and parameters.type == "ping_sonar")
         then
             local rows = World.list(player, updatedProfile.world.zone)
             local ids = {}

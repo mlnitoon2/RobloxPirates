@@ -87,17 +87,24 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             or NativeTuning.BATTLE_MAX_DEFEND_DICE
         return math.max(1, math.min(math.floor(gameClient.player:currentBP() / 2), cap, 8))
     end
-    local frame=Widgets.frame(parent,"Battle",0,0,640,400,nil,200)
-    local background=Widgets.frame(frame,"OceanOverscan",0,0,640,400,Color3.fromRGB(0,145,171),200)
-    local canvas=parent.Parent
+    local frame = Widgets.frame(parent, "Battle", 0, 0, 640, 400, nil, 200)
+    local background =
+        Widgets.frame(frame, "OceanOverscan", 0, 0, 640, 400, Color3.fromRGB(0, 145, 171), 200)
+    local canvas = parent.Parent
     local function resizeBackground()
-        local w,h=canvas:GetAttribute("ViewportWidth") or 640,canvas:GetAttribute("ViewportHeight") or 400
-        background.Size=UDim2.fromOffset(w,h);background.Position=UDim2.fromOffset((640-w)/2,(400-h)/2)
+        local w, h =
+            canvas:GetAttribute("ViewportWidth") or 640,
+            canvas:GetAttribute("ViewportHeight") or 400
+        background.Size = UDim2.fromOffset(w, h)
+        background.Position = UDim2.fromOffset((640 - w) / 2, (400 - h) / 2)
     end
     resizeBackground()
-    local vw=canvas:GetAttributeChangedSignal("ViewportWidth"):Connect(resizeBackground)
-    local vh=canvas:GetAttributeChangedSignal("ViewportHeight"):Connect(resizeBackground)
-    frame.Destroying:Connect(function() vw:Disconnect();vh:Disconnect() end)
+    local vw = canvas:GetAttributeChangedSignal("ViewportWidth"):Connect(resizeBackground)
+    local vh = canvas:GetAttributeChangedSignal("ViewportHeight"):Connect(resizeBackground)
+    frame.Destroying:Connect(function()
+        vw:Disconnect()
+        vh:Disconnect()
+    end)
     local grad = Instance.new("UIGradient")
     grad.Color = ColorSequence.new(Color3.fromRGB(0, 165, 188), Color3.fromRGB(0, 109, 144))
     grad.Rotation = 90
