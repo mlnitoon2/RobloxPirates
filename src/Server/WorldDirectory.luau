@@ -431,9 +431,14 @@ local function zoneBots(zone)
             for index, candidate in candidates do
                 local nearest = math.huge
                 for _, existing in result do
-                    nearest = math.min(nearest, (candidate[1] - existing.map_x)^2 + (candidate[2] - existing.map_y)^2)
+                    nearest = math.min(
+                        nearest,
+                        (candidate[1] - existing.map_x) ^ 2 + (candidate[2] - existing.map_y) ^ 2
+                    )
                 end
-                if nearest > bestDistance then bestIndex, bestDistance = index, nearest end
+                if nearest > bestDistance then
+                    bestIndex, bestDistance = index, nearest
+                end
             end
             pos = table.remove(candidates, bestIndex)
         end
@@ -578,10 +583,13 @@ function World.encounter(player, profile, infos)
         end
     end
 end
+
 function World.emptyTile(player, profile)
     local world = profile.world
     local map = Static.map_collision[tostring(world.zone)]
-    if not map then return nil end
+    if not map then
+        return nil
+    end
     local occupied = {}
     for _, row in World.list(player, world.zone) do
         occupied[tile(map, row.map_x, row.map_y)] = true
@@ -591,11 +599,18 @@ function World.emptyTile(player, profile)
     for y = 0, map.height - 1 do
         for x = 0, map.width - 1 do
             local index = y * map.width + x
-            if index ~= current and not occupied[index] and not table.find(map.land, index) and not table.find(map.safe, index) then
+            if
+                index ~= current
+                and not occupied[index]
+                and not table.find(map.land, index)
+                and not table.find(map.safe, index)
+            then
                 local px = math.round((x + 0.5) * 200 / map.width - 100)
                 local py = math.round((y + 0.5) * 200 / map.height - 100)
-                local distance = (px-world.x)^2 + (py-world.y)^2
-                if not bestDistance or distance < bestDistance then bestX, bestY, bestDistance = px, py, distance end
+                local distance = (px - world.x) ^ 2 + (py - world.y) ^ 2
+                if not bestDistance or distance < bestDistance then
+                    bestX, bestY, bestDistance = px, py, distance
+                end
             end
         end
     end

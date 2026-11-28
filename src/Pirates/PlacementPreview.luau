@@ -68,7 +68,8 @@ local function drawTile(self, list, index, ocean, p, color, z, thickness, edges)
     end
 end
 
-local neighbors = { Vector2.new(0,-1), Vector2.new(1,0), Vector2.new(0,1), Vector2.new(-1,0) }
+local neighbors = { Vector2.new(0, -1), Vector2.new(1, 0), Vector2.new(0, 1), Vector2.new(-1, 0) }
+
 local function footprintEdges(cells, offset)
     local result = {}
     for i, direction in neighbors do
@@ -132,7 +133,17 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
     end
     local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
     for i, offset in footprint do
-        drawTile(self, self.tiles, i, ocean, origin + offset, valid and GREEN or RED, 110, 2, footprintEdges(footprint, offset))
+        drawTile(
+            self,
+            self.tiles,
+            i,
+            ocean,
+            origin + offset,
+            valid and GREEN or RED,
+            110,
+            2,
+            footprintEdges(footprint, offset)
+        )
         minX = math.min(minX, offset.X)
         minY = math.min(minY, offset.Y)
         maxX = math.max(maxX, offset.X)

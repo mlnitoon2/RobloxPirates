@@ -26,7 +26,13 @@ end
 
 local function findRaft(fleet, id)
     for _, raft in fleet.rafts do
-        if raft.user_raft_id == id and raft.state == 0 and raft.current_bp > 0 and raft.raft_id ~= 1 and raft.raft_id ~= 41 then
+        if
+            raft.user_raft_id == id
+            and raft.state == 0
+            and raft.current_bp > 0
+            and raft.raft_id ~= 1
+            and raft.raft_id ~= 41
+        then
             return raft
         end
     end
@@ -120,12 +126,23 @@ function LiveBattleRules.select(match, attackId, defenseId)
 end
 
 -- Each participant can submit only a raft from their own fleet.
+
 function LiveBattleRules.selectOwn(match, side, id)
-    if match.phase ~= "select" or (side ~= 1 and side ~= 2) or not findRaft(match.fleets[side], id) then return false end
+    if
+        match.phase ~= "select"
+        or (side ~= 1 and side ~= 2)
+        or not findRaft(match.fleets[side], id)
+    then
+        return false
+    end
     match.raftPicks = match.raftPicks or {}
-    if match.raftPicks[side] then return false end
+    if match.raftPicks[side] then
+        return false
+    end
     match.raftPicks[side] = id
-    if not match.raftPicks[3 - side] then return true, false end
+    if not match.raftPicks[3 - side] then
+        return true, false
+    end
     local attack, defend = match.raftPicks[match.attackSide], match.raftPicks[3 - match.attackSide]
     return LiveBattleRules.select(match, attack, defend), true, attack, defend
 end
@@ -315,7 +332,12 @@ function LiveBattleRules.submit(match, side, count, roll, weaponId, targetId)
         local alive = { false, false }
         for sideIndex, fleet in match.fleets do
             for _, raft in fleet.rafts do
-                if raft.state == 0 and raft.current_bp > 0 and raft.raft_id ~= 1 and raft.raft_id ~= 41 then
+                if
+                    raft.state == 0
+                    and raft.current_bp > 0
+                    and raft.raft_id ~= 1
+                    and raft.raft_id ~= 41
+                then
                     alive[sideIndex] = true
                     break
                 end

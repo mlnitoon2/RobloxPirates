@@ -67,7 +67,12 @@ local function eligible(first, second)
 
     local function hasRaft(profile)
         for _, raft in profile.rafts do
-            if raft.state == 0 and raft.current_bp > 0 and raft.raft_id ~= 1 and raft.raft_id ~= 41 then
+            if
+                raft.state == 0
+                and raft.current_bp > 0
+                and raft.raft_id ~= 1
+                and raft.raft_id ~= 41
+            then
                 return true
             end
         end
@@ -345,7 +350,9 @@ local function process(player, command, parameters)
 
         local invitation =
             { sender = player, receiver = opponent, expiresAt = os.clock() + INVITE_SECONDS }
-        if not startMatch(invitation) then return fail("Opponent unavailable") end
+        if not startMatch(invitation) then
+            return fail("Opponent unavailable")
+        end
         return success()
     elseif command == "gs_encounter_response" then
         local invitation = invitations[player]
@@ -442,11 +449,20 @@ local function process(player, command, parameters)
             attack_y = parameters.attack_y,
         })
     elseif command == "gs_battle_select_raft" then
-        if os.clock() < session.nextRollAt then return fail("Wait for dice playback") end
-        local ok, complete, attack, defend = LiveBattleRules.selectOwn(match, side, parameters.own_raft)
-        if not ok then return fail("Invalid raft selection") end
+        if os.clock() < session.nextRollAt then
+            return fail("Wait for dice playback")
+        end
+        local ok, complete, attack, defend =
+            LiveBattleRules.selectOwn(match, side, parameters.own_raft)
+        if not ok then
+            return fail("Invalid raft selection")
+        end
         if complete then
-            broadcast(session, command, { sync_counter = sync, attack_raft = attack, defend_raft = defend })
+            broadcast(
+                session,
+                command,
+                { sync_counter = sync, attack_raft = attack, defend_raft = defend }
+            )
         end
     elseif command == "gs_battle_client_ready" then
         if

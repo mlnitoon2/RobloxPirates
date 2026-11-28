@@ -262,7 +262,10 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
         end
 
         closed = true
-        if options then options.close(); options = nil end
+        if options then
+            options.close()
+            options = nil
+        end
         if profileConnection then
             profileConnection:Disconnect()
         end
@@ -809,13 +812,24 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
             end
         end
         local tabButton = Widgets.button(tabFrame, tab.name, "", 0, 0, w, 60, function()
-            if busy or options then return end
+            if busy or options then
+                return
+            end
             if tab.name == "Settings" then
                 frame.Visible = false
-                options = SettingsView.open(parent, resources, "Settings", profile, catalogue, function()
-                    options = nil
-                    if not closed then frame.Visible = true end
-                end)
+                options = SettingsView.open(
+                    parent,
+                    resources,
+                    "Settings",
+                    profile,
+                    catalogue,
+                    function()
+                        options = nil
+                        if not closed then
+                            frame.Visible = true
+                        end
+                    end
+                )
             else
                 show(tab.name, false)
             end

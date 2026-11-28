@@ -85,7 +85,9 @@ function SettingsView.open(parent, resources, _kind, profile, _catalogue, onClos
         local previousVolume = values[key] > 0 and values[key] or 100
         local function set(n)
             values[key] = math.clamp(math.round(n), 0, 100)
-            if values[key] > 0 then previousVolume = values[key] end
+            if values[key] > 0 then
+                previousVolume = values[key]
+            end
             Hydra.SoundEngine.setChannelVolume(channel, values[key] / 100)
             fill.Size = UDim2.fromOffset(214 * values[key] / 100, 12)
             peg.Position = UDim2.fromOffset(214 * values[key] / 100 - 9, -6)

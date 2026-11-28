@@ -77,7 +77,8 @@ function BattlePlacementView.new(parent, resources, onMove, onPick)
                         math.abs(d.X) / (self.step / 2) + math.abs(d.Y) / (self.step / 4) <= 1
                         and c.state == 0
                         and c.bp > 0
-                        and c.type ~= 1 and c.type ~= 41
+                        and c.type ~= 1
+                        and c.type ~= 41
                     then
                         self.onPick(c.side, c.id)
                         break

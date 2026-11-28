@@ -332,7 +332,12 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                     b:position(x, y)
                 end
             end, "btn_long_green")
-        elseif b.phase == "Positioning" and gameClient.liveBattle and not b.attacker and not b.positioned then
+        elseif
+            b.phase == "Positioning"
+            and gameClient.liveBattle
+            and not b.attacker
+            and not b.positioned
+        then
             placementView = BattlePlacementView.new(frame, resources, nil, nil)
             if b.attackPosition then
                 x, y = -b.attackPosition.x, -b.attackPosition.y
@@ -371,7 +376,8 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             end
             local function refresh()
                 placementView:show(gameClient.player, gameClient.opponent, x, y, ownId, enemyId)
-                stageHint.Text = ownId and "Select your raft, then confirm." or "Build or repair a combat raft first."
+                stageHint.Text = ownId and "Select your raft, then confirm."
+                    or "Build or repair a combat raft first."
                 if battleMenus.positioning then
                     battleMenus:setPlacementState(ownId and 2 or 1)
                 end

@@ -290,11 +290,15 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
         table.insert(animations, a)
     end
     attack = function(opponent)
-        if opponent.safe == 1 or not onAttack or busy then return end
+        if opponent.safe == 1 or not onAttack or busy then
+            return
+        end
         busy = true
         local accepted = onAttack(opponent, not opponent.bot)
         busy = false
-        if accepted then close() end
+        if accepted then
+            close()
+        end
     end
 
     render = function()

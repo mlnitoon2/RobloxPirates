@@ -218,12 +218,24 @@ function PlayerDataService.setBattleLocked(player: Player, locked: boolean)
 end
 
 -- Move after combat without charging a map move or triggering another encounter.
+
 function PlayerDataService.leaveEncounter(player)
     local before = PlayerDataService.getProfile(player)
-    if not before then return end
+    if not before then
+        return
+    end
     local x, y = World.emptyTile(player, before)
     local profile = PlayerDataService.getProfile(player)
-    if not x or not profile or profile.world.zone ~= before.world.zone or profile.world.x ~= before.world.x or profile.world.y ~= before.world.y or battleLockedPlayers[player] then return end
+    if
+        not x
+        or not profile
+        or profile.world.zone ~= before.world.zone
+        or profile.world.x ~= before.world.x
+        or profile.world.y ~= before.world.y
+        or battleLockedPlayers[player]
+    then
+        return
+    end
     local updated = PlayerState.Clone(profile, true)
     updated.world.x, updated.world.y, updated.world.safe = x, y, false
     Rules.updateDaring(updated, catalogue, os.time())

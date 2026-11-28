@@ -161,7 +161,9 @@ local function clearBattle(player)
     local battle = battles[player]
     battles[player] = nil
     PlayerDataService.setBattleLocked(player, false)
-    if not battle.debug then PlayerDataService.leaveEncounter(player) end
+    if not battle.debug then
+        PlayerDataService.leaveEncounter(player)
+    end
 end
 
 local function process(player, command, parameters)

@@ -637,7 +637,9 @@ function ClientController.start(ownerScript: LocalScript)
             needsRedraw = true
             return
         end
-        if dragGesture then return end
+        if dragGesture then
+            return
+        end
         local t = input.UserInputType
         if
             t ~= Enum.UserInputType.MouseButton1

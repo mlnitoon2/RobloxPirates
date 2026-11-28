@@ -118,20 +118,16 @@ assert(ok and fight.ownRafts[1].current_bp == 50 and fight.opponentRafts[1].curr
 assert(packets[1].data.results[1].other_target_raft.current_bp == 50)
 print("Fair snapshot counter-damage passed")
 
-local armored = BattleRules.new(
-    own,
-    {
-        rafts = {
-            {
-                user_raft_id = 1,
-                current_bp = 50,
-                state = 0,
-                components = { { user_raft_component_id = 3, current_bp = 30, state = 0 } },
-            },
+local armored = BattleRules.new(own, {
+    rafts = {
+        {
+            user_raft_id = 1,
+            current_bp = 50,
+            state = 0,
+            components = { { user_raft_component_id = 3, current_bp = 30, state = 0 } },
         },
     },
-    true
-)
+}, true)
 armored.fairFight = true
 assert(
     BattleRules.apply(

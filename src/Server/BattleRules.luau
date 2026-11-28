@@ -11,7 +11,13 @@ end
 
 local function findRaft(rafts, id)
     for _, raft in rafts do
-        if raft.user_raft_id == id and raft.state == 0 and raft.current_bp > 0 and raft.raft_id ~= 1 and raft.raft_id ~= 41 then
+        if
+            raft.user_raft_id == id
+            and raft.state == 0
+            and raft.current_bp > 0
+            and raft.raft_id ~= 1
+            and raft.raft_id ~= 41
+        then
             return raft
         end
     end
@@ -162,12 +168,20 @@ function BattleRules.apply(battle, command, parameters, rollDice)
             return false, "Invalid battle phase"
         end
 
-        local ownId = parameters.own_raft or (battle.attacker and parameters.attack_raft or parameters.defend_raft)
+        local ownId = parameters.own_raft
+            or (battle.attacker and parameters.attack_raft or parameters.defend_raft)
         local ownRaft = findRaft(battle.ownRafts, ownId)
         local opponentRaft
         for _, candidate in battle.opponentRafts do
             if findRaft(battle.opponentRafts, candidate.user_raft_id) then
-                if not opponentRaft or candidate.current_bp > opponentRaft.current_bp or (candidate.current_bp == opponentRaft.current_bp and candidate.user_raft_id < opponentRaft.user_raft_id) then
+                if
+                    not opponentRaft
+                    or candidate.current_bp > opponentRaft.current_bp
+                    or (
+                        candidate.current_bp == opponentRaft.current_bp
+                        and candidate.user_raft_id < opponentRaft.user_raft_id
+                    )
+                then
                     opponentRaft = candidate
                 end
             end
@@ -250,15 +264,12 @@ function BattleRules.apply(battle, command, parameters, rollDice)
                     if part.current_bp == 0 then
                         part.state = 2
                     end
-                    table.insert(
-                        componentTargets,
-                        {
-                            user_raft = raft.user_raft_id,
-                            user_raft_component_id = part.user_raft_component_id,
-                            current_bp = part.current_bp,
-                            state = part.state,
-                        }
-                    )
+                    table.insert(componentTargets, {
+                        user_raft = raft.user_raft_id,
+                        user_raft_component_id = part.user_raft_component_id,
+                        current_bp = part.current_bp,
+                        state = part.state,
+                    })
                 end
             end
             raft.current_bp = math.max(0, raft.current_bp - remaining)
@@ -289,12 +300,22 @@ function BattleRules.apply(battle, command, parameters, rollDice)
         if target.state == 2 or battle.ownRaft.state == 2 then
             local ownAlive, enemyAlive = false, false
             for _, raft in battle.ownRafts do
-                if raft.state == 0 and raft.current_bp > 0 and raft.raft_id ~= 1 and raft.raft_id ~= 41 then
+                if
+                    raft.state == 0
+                    and raft.current_bp > 0
+                    and raft.raft_id ~= 1
+                    and raft.raft_id ~= 41
+                then
                     ownAlive = true
                 end
             end
             for _, raft in battle.opponentRafts do
-                if raft.state == 0 and raft.current_bp > 0 and raft.raft_id ~= 1 and raft.raft_id ~= 41 then
+                if
+                    raft.state == 0
+                    and raft.current_bp > 0
+                    and raft.raft_id ~= 1
+                    and raft.raft_id ~= 41
+                then
                     enemyAlive = true
                 end
             end
