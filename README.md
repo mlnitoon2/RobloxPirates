@@ -1,8 +1,8 @@
 # Raft Pirates — Roblox port
 
-![Estimated client progress](https://img.shields.io/badge/Client_port-95%25-orange)
+![Estimated client progress](https://img.shields.io/badge/Client_port-97%25-orange)
 
-**Estimated client port progress: 95%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
+**Estimated client port progress: 97%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
 
 Raft Pirates, reconstructed for Roblox using HydraLuau. The repository remains named RobloxPirates. In-game branding retains the original Raft Pirates title. This is an in-development Roblox client and server, not a finished game.
 
@@ -38,6 +38,10 @@ Connect the plugin and press Play. HydraLuau is vendored at a recorded commit so
 - Generic Menu Redux and AE playback supplied by HydraLuau, including the actual extracted diving robot tracks. Optional raft artwork rendering, parallax diving layers, sound hooks, and offline inventory/map/shop inspection panels.
 
 Pass 5 replaces preview build objects and prices with the imported private-server catalogue. Server-backed construction, purchases, world state and tutorial progression are partially implemented. Snapshot battles are now available; live two-player combat, full progression and dynamic menus remain incomplete. Shop and inventory use PlayerState-backed data when the static pack is installed. Static menu data is included but not a verified recreation. PlayerState is required for persistence; the original combat backend and complete SmartBlox responses remain unfinished.
+
+## Pass 21
+
+Battle packet decoding retains component targets, both raft damage fields, weapon IDs, result flags and retaliation state. Battle damage indicators display authoritative BP deltas and play original explosion compositions on destruction. Reselection previews now follow the selected surviving raft. Stale snapshot retreats are rejected. Vendored native bar/slider elements and the Hydra PCM reference mixer. No monetization changes.
 
 ## Pass 20
 

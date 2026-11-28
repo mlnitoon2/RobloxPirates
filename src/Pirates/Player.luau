@@ -142,12 +142,17 @@ function Player:RaftsConnectedToRaft(id)
 end
 
 function Player:HandleBattleOutcome(results)
+    local damage = {}
     for _, row in ipairs(results or {}) do
         for _, target in { row.target_raft, row.other_target_raft } do
             local raft = target and self.rafts[target.user_raft_id]
             if raft then
                 if target.current_bp ~= nil then
-                    raft.bp = math.max(0, target.current_bp)
+                    local nextBP = math.max(0, target.current_bp)
+                    if nextBP < raft.bp then
+                        table.insert(damage, { raft = raft.id, amount = raft.bp - nextBP, destroyed = nextBP == 0 })
+                    end
+                    raft.bp = nextBP
                 end
                 if target.state ~= nil then
                     raft.state = target.state
@@ -159,7 +164,12 @@ function Player:HandleBattleOutcome(results)
             local component = parent and parent.components[part.user_raft_component_id]
             if component then
                 if part.current_bp ~= nil then
-                    component.bp = math.max(0, part.current_bp)
+                    local nextBP = math.max(0, part.current_bp)
+                    if nextBP < component.bp then
+                        table.insert(damage, { raft = parent.id, component = component.id, amount = component.bp - nextBP,
+                            x = component.x, y = component.y, destroyed = nextBP == 0 })
+                    end
+                    component.bp = nextBP
                 end
                 if part.state ~= nil then
                     component.state = part.state
@@ -167,6 +177,7 @@ function Player:HandleBattleOutcome(results)
             end
         end
     end
+    return damage
 end
 
 function Player:currentBP()

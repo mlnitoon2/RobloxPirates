@@ -7,6 +7,7 @@ return {
     MenuRedux = require(script.MenuRedux),
     PopupStack = require(script.PopupStack),
     SoundEngine = require(script.SoundEngine),
+    PCMMixer = require(script.PCMMixer),
     ParticleSystem = require(script.ParticleSystem),
     CompositionPose = require(script.CompositionPose),
     Variable = require(script.Variable),

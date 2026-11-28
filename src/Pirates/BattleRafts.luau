@@ -1,3 +1,4 @@
+local Hydra = require(game:GetService("ReplicatedStorage").Hydra)
 local Raft = require(script.Parent.Raft)
 local RaftRenderer = require(script.Parent.RaftRenderer)
 local OceanView = require(script.Parent.OceanView)
@@ -20,6 +21,7 @@ function BattleRafts.new(parent, resources, catalogue, centerX)
         catalogue = catalogue,
         ocean = ocean,
         renderer = RaftRenderer.new(root, resources, 200),
+        damageEffects = {},
     }, BattleRafts)
 end
 
@@ -69,7 +71,49 @@ function BattleRafts:fire(componentId)
     self.renderer:playAttack(componentId)
 end
 
+function BattleRafts:showDamage(changes)
+    for _, change in changes or {} do
+        if change.raft ~= self.lastId then continue end
+        local point = self.ocean:WorldToScreen(Vector2.new(change.x or 2.5, change.y or 2.5))
+        local label = Widgets.text(self.root, "Damage", "-" .. change.amount, point.X - 45, point.Y - 25, 90, 24, 390)
+        label.TextColor3 = Color3.fromRGB(255, 82, 55)
+        label.TextStrokeTransparency = 0.2
+        local effect = { label = label, point = point, time = 0, duration = change.component and 0.5 or 1.5 }
+        local group = (self.resources.data.animations or {})["xml_bin/anim_explosion.bin"]
+        local comp = group and group.explosion
+        if change.destroyed and comp then
+            effect.anim = Hydra.AEAnim.new(self.root, self.resources, comp, group)
+            effect.anim.scale = change.component and 0.4 or 0.8
+            effect.anim.origin = point - Vector2.new(comp.width, comp.height) * effect.anim.scale / 2
+            effect.anim.z = 380
+            effect.anim:play(false)
+        end
+        table.insert(self.damageEffects, effect)
+    end
+end
+
+function BattleRafts:tickDamage(dt)
+    for i = #self.damageEffects, 1, -1 do
+        local effect = self.damageEffects[i]
+        effect.time += dt
+        local t = math.clamp(effect.time / effect.duration, 0, 1)
+        effect.label.Position = UDim2.fromOffset(effect.point.X - 45, effect.point.Y - 25 - t * 30)
+        effect.label.TextTransparency = t
+        effect.label.TextStrokeTransparency = 0.2 + t * 0.8
+        if t >= 1 then
+            effect.label:Destroy()
+            if effect.anim then effect.anim:destroy() end
+            table.remove(self.damageEffects, i)
+        end
+    end
+end
+
 function BattleRafts:destroy()
+    for _, effect in self.damageEffects do
+        effect.label:Destroy()
+        if effect.anim then effect.anim:destroy() end
+    end
+    table.clear(self.damageEffects)
     self.renderer:destroy()
     self.root:Destroy()
 end

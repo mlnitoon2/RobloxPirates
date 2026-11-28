@@ -25,55 +25,7 @@ local commands = {
     "gs_battle_opponent_time",
 }
 
-local function decodeBattle(o)
-    local p = {}
-    for _, key in ipairs({
-        "sync_counter",
-        "attack_x",
-        "attack_y",
-        "attack_raft",
-        "defend_raft",
-        "opponent_time",
-    }) do
-        p[key] = o:getInt(key)
-    end
-    for _, key in ipairs({ "attacker", "attack_position_okay", "is_boss" }) do
-        p[key] = o:getBool(key)
-    end
-    p.message = o:getUtfString("message")
-    local rows = o:getSFSArray("results")
-    if rows then
-        p.results = {}
-        for i = 1, rows:size() do
-            local row = rows:getSFSObject(i)
-            if row then
-                local r = {
-                    attack_roll = row:getInt("attack_roll"),
-                    defense_roll = row:getInt("defense_roll"),
-                }
-                local target = row:getSFSObject("target_raft")
-                if target then
-                    r.target_raft = {
-                        user_raft_id = target:getInt("user_raft_id"),
-                        current_bp = target:getInt("current_bp"),
-                        state = target:getInt("state"),
-                    }
-                end
-                local component = row:getSFSObject("target_component")
-                if component then
-                    r.target_component = {
-                        user_raft = component:getInt("user_raft"),
-                        user_raft_component_id = component:getInt("user_raft_component_id"),
-                        current_bp = component:getInt("current_bp"),
-                        state = component:getInt("state"),
-                    }
-                end
-                table.insert(p.results, r)
-            end
-        end
-    end
-    return p
-end
+local BattlePacket = require(script.Parent.BattlePacket)
 
 function GameClient.new()
     local self = setmetatable({ network = Network.new(), player = Player.new() }, GameClient)
@@ -196,7 +148,7 @@ function GameClient:startSnapshotBattle(userId, ownProfile)
 end
 
 function GameClient:handleBattle(command, object)
-    local p = decodeBattle(object)
+    local p = BattlePacket.decode(object)
     if command == "gs_opponent" then
         local data = object:getSFSObject("player_object")
         if not data then
@@ -222,8 +174,8 @@ function GameClient:handleBattleData(command, packet)
             self.battle.message = "Ambiguous battle result ownership"
             return
         end
-        self.player:HandleBattleOutcome(packet.results)
-        self.opponent:HandleBattleOutcome(packet.results)
+        self.battle.ownDamage = self.player:HandleBattleOutcome(packet.results)
+        self.battle.enemyDamage = self.opponent:HandleBattleOutcome(packet.results)
         if own.state == 2 or enemy.state == 2 then
             self.battle.phase = "Positioning"
             self.battle.needReady = false

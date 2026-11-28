@@ -352,7 +352,9 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             end)
         end
     end
-    connection = RunService.PreRender:Connect(function()
+    connection = RunService.PreRender:Connect(function(dt)
+        ownScene:tickDamage(dt)
+        enemyScene:tickDamage(dt)
         if b.phase == "Idle" then
             close()
             return
@@ -448,8 +450,9 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             rebuild()
         end
         local ownIds, enemyIds = ids(gameClient.player), ids(enemy)
-        local ownId = b.ownRaft or ownIds[ownIndex]
-        local enemyId = b.enemyRaft or enemyIds[enemyIndex]
+        local selecting = b.phase == "Positioning" and b.animationRemaining <= 0
+        local ownId = selecting and ownIds[ownIndex] or b.ownRaft or ownIds[ownIndex]
+        local enemyId = selecting and enemyIds[enemyIndex] or b.enemyRaft or enemyIds[enemyIndex]
         local sceneKey = tostring(ownId)
             .. ":"
             .. tostring(enemyId)
@@ -464,6 +467,8 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
         end
         if b.resultSequence > lastResultSequence then
             lastResultSequence = b.resultSequence
+            ownScene:showDamage(b.ownDamage)
+            enemyScene:showDamage(b.enemyDamage)
             local row = b.rolls[1] or {}
             if gameClient.liveBattle then
                 ownScene:fire(

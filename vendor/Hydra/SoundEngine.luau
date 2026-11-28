@@ -99,7 +99,7 @@ function SoundEngine:pause(sound, paused)
     if not voice then
         return
     end
-    voice.paused = paused == true
+    voice.paused = paused ~= false
     if voice.paused or self.globallyPaused then
         sound:Pause()
     else
@@ -134,6 +134,18 @@ end
 
 function SoundEngine:pauseAll(paused)
     self:setPaused(paused)
+end
+
+function SoundEngine:playing(sound)
+    return self.voices[sound] ~= nil
+end
+
+function SoundEngine:playSound(path, loop, gain, pitch)
+    return self:play(path, loop, gain, pitch)
+end
+
+function SoundEngine:streamSound(path, loop, gain, pitch)
+    return self:play(path, loop, gain, pitch)
 end
 
 function SoundEngine:stop(sound)

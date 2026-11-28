@@ -29,6 +29,8 @@ function Battle:reset()
     self.lastResult = nil
     self.resultAttacker = false
     self.resultSequence = 0
+    self.ownDamage = {}
+    self.enemyDamage = {}
     self.attackPosition = nil
     self.autoAttack = false
     self.allowAutoAttack = true

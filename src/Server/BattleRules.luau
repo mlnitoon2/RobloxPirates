@@ -98,6 +98,9 @@ end
 
 function BattleRules.apply(battle, command, parameters, rollDice)
     if command == "gs_battle_retreat" then
+        if parameters.sync_counter ~= battle.sync then
+            return false, "Battle out of sync"
+        end
         if battle.phase == "over" then
             return false, "Collect battle result first"
         end
