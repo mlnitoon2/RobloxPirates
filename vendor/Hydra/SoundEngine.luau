@@ -6,6 +6,23 @@ SoundEngine.__index = SoundEngine
 local masterGroups = {}
 local warned = {}
 local recentClicks = {}
+-- Original assets have very different recorded loudness. Compensate
+-- quiet cues before applying the player's saved SFX channel volume.
+local cueGain = {
+    ["dice_roll.wav"] = 4,
+    ["dice_bell_temp.wav"] = 3,
+    ["menu_button_down.wav"] = 2.5,
+    ["pain_sprinkler_hiss_01.wav"] = 2.5,
+    ["diving_game_swim.wav"] = 2,
+    ["explosion_02.wav"] = 1.1,
+    ["explosion_01.wav"] = 1.2,
+    ["sound152_robot_grunt.wav"] = 1.4,
+}
+local function resourceGain(path)
+    local lower = string.lower(path)
+    if lower:find("audio/music/", 1, true) then return 1 end
+    return cueGain[lower:match("[^/]+$")] or 2
+end
 local Debris = game:GetService("Debris")
 
 local function group(kind)
@@ -38,7 +55,7 @@ end
 
 local function updateVolume(engine, voice)
     local master = voice.sound == engine.music and (engine.musicVolume or 1) or engine.volume
-    voice.sound.Volume = engine.muted and 0 or voice.volume * master
+    voice.sound.Volume = engine.muted and 0 or math.clamp(voice.volume * master * (voice.gain or 1), 0, 10)
 end
 
 function SoundEngine:play(path, loop, volume, pitch)
@@ -80,7 +97,7 @@ function SoundEngine:play(path, loop, volume, pitch)
     end)
 
     local voice =
-        { sound = sound, volume = math.clamp(volume or 1, 0, 1), paused = false, started = false }
+        { sound = sound, volume = math.clamp(volume or 1, 0, 1), gain = resourceGain(path), paused = false, started = false }
     self.voices[sound] = voice
     updateVolume(self, voice)
 

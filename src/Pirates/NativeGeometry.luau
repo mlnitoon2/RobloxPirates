@@ -107,4 +107,20 @@ function NativeGeometry.backAnimationPath(asset)
     return (asset:gsub("_front%.bin$", ".bin"):gsub("%.bin$", "_back.bin"))
 end
 
+-- AccessorySprite::GetTimeString delegates to the native time formatter.
+function NativeGeometry.timeString(seconds)
+    local n = math.max(0, math.floor(seconds))
+    if n == 0 then return "Ready" end
+    local parts = {}
+    for _, unit in {{86400,"day"},{3600,"hour"},{60,"minute"},{1,"second"}} do
+        local count = math.floor(n / unit[1])
+        n %= unit[1]
+        if count > 0 then
+            table.insert(parts, tostring(count) .. " " .. unit[2] .. (count == 1 and "" or "s"))
+        end
+    end
+    if #parts == 1 then return parts[1] end
+    return table.concat(parts, ", ", 1, #parts-1) .. " and " .. parts[#parts]
+end
+
 return NativeGeometry

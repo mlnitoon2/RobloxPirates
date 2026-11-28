@@ -86,6 +86,16 @@ local function combatRaft(r)
     return false
 end
 
+local function selectedBP(player, id)
+    if not player then return 0 end
+    local raft = id and player.rafts[id]
+    if not raft then return player:currentBP() end
+    if raft.state == 2 then return 0 end
+    local bp = raft.bp
+    for _, p in raft.components do if p.state == 0 then bp += p.bp end end
+    return bp
+end
+
 local function ids(p)
     local result = {}
     for id, r in pairs(p and p.rafts or {}) do
@@ -669,10 +679,11 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             title.Text = b.phase .. "  |  " .. (b.attacker and "Attacker" or "Defender")
         end
         local enemy = gameClient.opponent
-        ownMeter(gameClient.player:currentBP(), gameClient.player.playerName)
-        enemyMeter(enemy and enemy:currentBP() or 0, enemy and enemy.playerName)
+        ownMeter(selectedBP(gameClient.player, b.ownRaft), gameClient.player.playerName)
+        enemyMeter(selectedBP(enemy, b.enemyRaft), enemy and enemy.playerName)
         title.Visible = (b.phase == "Over" and b.animationRemaining <= 0) or b.phase == "Desynced"
-        info.Visible = b.message ~= ""
+        local waiting = gameClient.liveBattle and (b.pending == "gs_battle_attack" or b.pending == "gs_battle_defend")
+        info.Visible = b.message ~= "" or waiting
         if divider then
             divider.gui.Visible = b.phase == "Fighting"
                 or (b.phase == "Over" and b.animationRemaining > 0)
@@ -711,7 +722,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             intro:Destroy()
             intro = nil
         end
-        info.Text = b.message ~= "" and b.message
+        info.Text = waiting and "Waiting for the other pirate to roll..." or b.message ~= "" and b.message
             or string.format(
                 "%s: %d BP  |  %s: %d BP",
                 gameClient.player.playerName,

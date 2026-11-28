@@ -200,9 +200,9 @@ function RaftRenderer:draw(raft, ocean)
                 timer.Parent = self.parent
                 self.timers[id] = timer
             end
-            timer.Position = UDim2.fromOffset(p.X - 45, p.Y - 29)
-            timer.Size = UDim2.fromOffset(90, 18)
-            timer.Text = math.max(0, (c.finish_at or 0) - os.time()) .. "s"
+            timer.Position = UDim2.fromOffset(p.X - 95, p.Y - 29)
+            timer.Size = UDim2.fromOffset(190, 18)
+            timer.Text = NativeGeometry.timeString((c.finish_at or 0) - os.time())
         elseif c.state == 2 then
             local damaged =
                 self.resources:cell("xml_resources/texture_busted_raft.xml", "busted_raft_01")
@@ -376,10 +376,10 @@ function RaftRenderer:draw(raft, ocean)
             timer.Parent = self.parent
             self.timers[id] = timer
         end
-        timer.Position = UDim2.fromOffset(center.X - 55, center.Y - 22)
-        timer.Size = UDim2.fromOffset(110, 20)
+        timer.Position = UDim2.fromOffset(center.X - 95, center.Y - 22)
+        timer.Size = UDim2.fromOffset(190, 20)
         local remaining = math.max(0, (raft.finish_at or 0) - os.time())
-        timer.Text = remaining > 0 and tostring(remaining) .. "s" or "Ready"
+        timer.Text = NativeGeometry.timeString(remaining)
     end
     for id, timer in self.timers do
         if not seenTimers[id] then

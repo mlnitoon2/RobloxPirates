@@ -56,3 +56,8 @@ assert(
         == "xml_bin/anim_mow_the_man_down_back.bin"
 )
 print("Centered placement anchors and complementary animation paths passed")
+
+assert(Geometry.timeString(570) == "9 minutes and 30 seconds")
+assert(Geometry.timeString(61) == "1 minute and 1 second")
+assert(Geometry.timeString(0) == "Ready")
+print("Readable construction countdowns passed")

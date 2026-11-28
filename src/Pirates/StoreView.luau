@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Hydra = require(ReplicatedStorage.Hydra)
 local Widgets = require(script.Parent.Widgets)
 
+local NativeGeometry = require(script.Parent.NativeGeometry)
 local StoreView = {}
 
 local SCREEN_WIDTH = 640
@@ -590,11 +591,7 @@ function StoreView.open(
                     or Color3.fromRGB(245, 61, 47)
             end
             local seconds = blueprint.build_seconds or 0
-            local duration = seconds >= 60
-                    and (tostring(math.floor(seconds / 60)) .. "m" .. (seconds % 60 > 0 and tostring(
-                        seconds % 60
-                    ) .. "s" or ""))
-                or tostring(seconds) .. "s"
+            local duration = NativeGeometry.timeString(seconds)
             if entry.owned then
                 if affordable then
                     actionLabel = "Build It - " .. duration

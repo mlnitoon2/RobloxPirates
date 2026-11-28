@@ -266,6 +266,10 @@ function BattleRules.apply(battle, command, parameters, rollDice)
             if battle.fairFight then
                 local parts = table.clone(raft.components)
                 table.sort(parts, function(a, b)
+                    if battle.tuning.BATTLE_DAMAGE_PER_PIP then
+                        local function weapon(p) local id=p.component_id; return id and (id==2 or id==4 or (id>=6 and id<=38 and id~=13 and id~=14)) end
+                        if not not weapon(a) ~= not not weapon(b) then return weapon(a) == true end
+                    end
                     return a.user_raft_component_id < b.user_raft_component_id
                 end)
                 for _, part in parts do
@@ -294,10 +298,11 @@ function BattleRules.apply(battle, command, parameters, rollDice)
                 raft.state = 2
             end
         end
-        hit(target, (battle.fairFight and damage or math.max(1, damage)) * 10)
+        local damagePerPip = battle.tuning.BATTLE_DAMAGE_PER_PIP or 10
+        hit(target, (battle.fairFight and damage or math.max(1, damage)) * damagePerPip)
         if battle.fairFight and counterDamage > 0 then
             local own = battle.ownRaft
-            hit(own, counterDamage * 10)
+            hit(own, counterDamage * damagePerPip)
             results[1].other_target_raft =
                 { user_raft_id = own.user_raft_id, current_bp = own.current_bp, state = own.state }
         end

@@ -275,6 +275,7 @@ function LiveBattleRules.submit(match, side, count, roll, weaponId, targetId)
     -- server only establishes paired d6 rolls and 10 BP per winning pip,
     -- not how to resolve different dice counts in a true live encounter.
     local diceCount = math.min(match.submissions[1], match.submissions[2])
+    local damagePerPip = match.tuning.BATTLE_DAMAGE_PER_PIP or 10
     local results = {}
     local damage = { 0, 0 }
     local attackingSide = match.attackSide
@@ -282,8 +283,8 @@ function LiveBattleRules.submit(match, side, count, roll, weaponId, targetId)
 
     for index = 1, diceCount do
         local attackRoll, defenseRoll = roll(), roll()
-        damage[attackingSide] += math.max(0, defenseRoll - attackRoll) * 10
-        damage[defendingSide] += math.max(0, attackRoll - defenseRoll) * 10
+        damage[attackingSide] += math.max(0, defenseRoll - attackRoll) * damagePerPip
+        damage[defendingSide] += math.max(0, attackRoll - defenseRoll) * damagePerPip
         results[index] = { attack_roll = attackRoll, defense_roll = defenseRoll }
     end
 
@@ -303,6 +304,7 @@ function LiveBattleRules.submit(match, side, count, roll, weaponId, targetId)
             if right.user_raft_component_id == preferred then
                 return false
             end
+            if match.tuning.BATTLE_DAMAGE_PER_PIP and isWeapon(left) ~= isWeapon(right) then return isWeapon(left) end
             return left.user_raft_component_id < right.user_raft_component_id
         end)
         for _, component in components do

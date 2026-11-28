@@ -31,3 +31,13 @@ assert(mineDive.elapsed == time)
 mineDive:touchUp(320, 350)
 assert(mineDive.confirmed)
 print("Mine collision and finish transition passed")
+
+local spawns = setmetatable({duration=20,rng={NextInteger=function(_,lo,hi) return lo end}},DivingGame)
+spawns:Reset()
+spawns.shape=2
+spawns:NextShape()
+assert(#spawns.items==2 and spawns.items[1].kind=="Gear" and spawns.items[2].kind=="Mine")
+assert(math.abs(spawns.items[1].x-spawns.items[2].x)>=40)
+spawns:NextShape()
+assert(#spawns.items==3 and math.abs(spawns.items[3].x-spawns.items[2].x)>=40)
+print("Gear and mine separation passed")
