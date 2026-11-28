@@ -74,7 +74,7 @@ local function eligible(first, second)
         return false
     end
 
-    return hasRaft(firstProfile) and hasRaft(secondProfile)
+    return hasRaft(firstProfile) and hasRaft(secondProfile) and World.sameTile(firstProfile.world.zone,firstProfile.world.x,firstProfile.world.y,secondProfile.world.x,secondProfile.world.y)
 end
 
 local function closeSession(session, command)

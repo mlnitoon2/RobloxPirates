@@ -64,6 +64,7 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
     local sonar = {}
     local worldShips = {}
     local scannedZone
+    local scanGeneration=0
     local sonarCount
     local attack
     local busy, closed = false, false
@@ -118,6 +119,13 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
                 scannedZone = profile.data.world.zone
                 sonar = result and result.infos or {}
                 worldShips = sonar
+                scanGeneration+=1
+                local generation=scanGeneration
+                task.delay(result and result.sonar_seconds or 8,function()
+                    if not closed and generation==scanGeneration then
+                        worldShips={};sonar={};scannedZone=nil;render()
+                    end
+                end)
             elseif
                 (command == "world_map" or command == "gs_map_move")
                 and scannedZone == profile.data.world.zone
@@ -328,24 +336,8 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
             end,
         }
         button("btn_return", 30, closeDialog)
-        if not opponent.bot then
-            local live = Instance.new("TextButton")
-            live.Name = "LiveChallenge"
-            live.Text = opponent.local_server and "Live fight" or "Join server"
-            live.Size = UDim2.fromOffset(116, 32)
-            live.Position = UDim2.fromOffset(112, 56)
-            live.BackgroundColor3 = Color3.fromRGB(40, 113, 139)
-            live.TextColor3 = Color3.new(1, 1, 1)
-            live.ZIndex = 411
-            live.Parent = panel
-            live.Activated:Connect(function()
-                if onAttack(opponent, true) then
-                    close()
-                end
-            end)
-        end
         button("btn_battlemap", 245, function()
-            if onAttack(opponent, false) then
+            if onAttack(opponent,not opponent.bot) then
                 close()
             else
                 closeDialog()

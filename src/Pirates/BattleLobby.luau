@@ -58,58 +58,23 @@ function BattleLobby.open(parent, gameClient, playerProfile, onClose)
                 44,
                 240
             )
-            if not opponent.bot then
-                Widgets.button(list, "Challenge", "Challenge", 350, y + 4, 115, 36, function()
-                    if closed or busy then
-                        return
-                    end
-                    busy = true
-                    local moved, message = playerProfile:request(
-                        "gs_map_move",
-                        { map_x = opponent.mapX, map_y = opponent.mapY }
-                    )
-                    local accepted = false
-                    if moved then
-                        accepted, message = gameClient:requestLiveBattle(
-                            "invite_battle",
-                            { opponentUserId = opponent.userId }
-                        )
-                    end
-                    busy = false
-                    if closed then
-                        return
-                    end
-                    if accepted then
-                        close()
-                    else
-                        status.Text = message
-                    end
-                end)
-            end
-            Widgets.button(list, "Snapshot", "Snapshot", 470, y + 4, 110, 36, function()
-                if closed or busy then
-                    return
-                end
-                busy = true
-                local moved, message = playerProfile:request(
-                    "gs_map_move",
-                    { map_x = opponent.mapX, map_y = opponent.mapY }
-                )
-                local accepted = false
+            Widgets.button(list,"Challenge","Challenge",420,y+4,160,36,function()
+                if closed or busy then return end
+                busy=true
+                local moved,message=playerProfile:request("gs_map_move",{map_x=opponent.mapX,map_y=opponent.mapY})
+                local accepted=false
                 if moved then
-                    accepted, message =
-                        gameClient:startSnapshotBattle(opponent.userId, playerProfile.data)
+                    if opponent.bot then
+                        accepted,message=gameClient:startSnapshotBattle(opponent.userId,playerProfile.data)
+                    else
+                        accepted,message=gameClient:requestLiveBattle("invite_battle",{opponentUserId=opponent.userId})
+                    end
                 end
-                busy = false
-                if closed then
-                    return
-                end
-                if accepted then
-                    close()
-                else
-                    status.Text = message
-                end
+                busy=false
+                if closed then return end
+                if accepted then close() else status.Text=message end
             end)
+
         end
     end
 

@@ -20,7 +20,7 @@ local function filtered(player, zone, rows)
         return rows
     end
     local scan = sonarVisible[player]
-    if not scan or scan.zone ~= zone then
+    if not scan or scan.zone ~= zone or os.clock() >= scan.expires then
         return {}
     end
     local out = {}
@@ -165,7 +165,8 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
             for _, row in rows do
                 ids[row.user_id] = true
             end
-            sonarVisible[player] = { zone = updatedProfile.world.zone, ids = ids }
+            sonarVisible[player] = { zone = updatedProfile.world.zone, ids = ids, expires = os.clock()+8 }
+            result.sonar_seconds=8
             result.infos = rows
         elseif command == "gs_map_move" then
             local rows = World.list(player, updatedProfile.world.zone)

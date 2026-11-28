@@ -165,7 +165,64 @@ local function tile(map, x, y)
     return math.clamp(math.floor((y + 100) * map.height / 200), 0, map.height - 1) * map.width
         + math.clamp(math.floor((x + 100) * map.width / 200), 0, map.width - 1)
 end
-local names = { "Barnacle Bea", "Rusty Roger", "Captain Clank", "Ironbeard" }
+local names = {"Barnacle Bea","Rusty Roger","Captain Clank","Ironbeard","The Copper Gull","Rivet Rose","Misty Mara","Blackwater Jack","Salty Circuit","Copper Crow","Cobalt Corsair","Davy Sparks","Pegleg Piper","Greasebeard","The Rust Bucket","Stormy Stella","Cutlass Clyde","Wrench Wally","Rogue Riveter","Captain Cog","Tinfin","The Old Compass","Brass Banshee","Cranky Crab","Sable Skipper","Gadget Gertie","The Broken Oar","Rumble Reef","Quiet Kraken","Piston Pete","Waverider","Gilded Gull","The Scupper","Deckhand Dot","Riptide Rex","Hollow Hull","The Sea Shanty","Mackerel Max","Bolt Betty","Sprocket Sam","The Jade Anchor","Redfin Raven","The Wandering Wheel","Soggy Socks","Steam Sails","Coral Cutter","Captain Tinker","Harbor Ghost","The Iron Pearl","Lost Lantern","The Wobbly Mast","Nautilus Nell","Tidal Tom","Admiral Axle","The Brass Boot","Oil Slick Ollie","Cannonball Cass","The Salt Shaker","Creaky Keel","Dreadful Dirk","Lobster Lucy","The Brass Baron","The Blue Bucket","Hookline Hugo","Mainsail Maggie","The Copper Compass","Siren Sally","Midnight Marlin","Rattletrap","Foamrunner","Coral Crow","The Bent Nail","Sandy Spanner","The Laughing Eel","Crimson Current","Buccaneer Buzz","The Leaky Legend","Captain Cinder","Skull & Spanner","Briny Briar","The Phantom Fin","Flintlock Finn","The Gutter Gull","Anchor Annie","The Drifting Gear","Biscuit Bill","The Sea Wasp","Foghorn Felix","The Roaring Rivet","Saltwater Sage","The Rolling Barrel","The Steel Squid","Barnacle Bess","The Dented Drum","Captain Kelp","The Rusty Crown","Wicked Winch","The Coral Crown","Skipper Switch","Stormhook","The Rusted Rudder","The Kraken's Kettle","The Sinking Star","Brass Buccaneer","Mainspring Molly","The Crooked Hook","Bellowing Bolt","The Empty Barrel","Moonlit Marauder","Turbine Tess","The Clanking Crab","Neptune's Nut","The Ghost Gear","The Red Ratchet","The Shattered Sail","Porthole Polly","The Golden Gasket","Iron Current","The Scarlet Spoke","The Last Lifeboat","The Storm Lantern","Keelhaul Kit","Copperhead","The Chattering Chest"}
+local random=Random.new()
+for i=#names,2,-1 do local j=random:NextInteger(1,i);names[i],names[j]=names[j],names[i] end
+local definitions={}
+for _,d in Static.grid_objects do
+    local _,body=d.data_string:match("^(%d+);([^;]+)")
+    local offsets={}
+    for x,y in (body or ""):gmatch("(%-?%d+),(%-?%d+)") do table.insert(offsets,{tonumber(x),tonumber(y)}) end
+    definitions[d.object_id]={bp=d.battle_points,cells=offsets}
+end
+local function botFleet(zone,tier,rng)
+    local count=tier==1 and 1 or tier==2 and math.min(3,zone+1) or tier==3 and zone+3 or zone*2+5
+    local fleet,used={},{}
+    local nextId=100
+    for i=1,count do
+        local x,y=0,0
+        if i>1 then
+            local choices={}
+            for _,raft in fleet do
+                for _,d in {{1,0},{-1,0},{0,1},{0,-1}} do
+                    local px,py=raft.pos_x+d[1],raft.pos_y+d[2]
+                    if not used[px..":"..py] then table.insert(choices,{px,py}) end
+                end
+            end
+            local pos=choices[rng:NextInteger(1,#choices)];x,y=pos[1],pos[2]
+        end
+        used[x..":"..y]=true
+        local base=i==1 and 41 or 5
+        local hp=tier==1 and rng:NextInteger(350,800) or definitions[base].bp
+        local raft={user_raft_id=i,raft_id=base,pos_x=x,pos_y=y,current_bp=hp,state=0,components={}}
+        local occupied={}
+        local number=tier==1 and 1 or tier==2 and 2 or tier==3 and 4 or 6
+        for j=1,number do
+            local maxWeapon=math.min(38,8+zone*6+tier*2)
+            local weapon=tier==1 and rng:NextInteger(6,8) or rng:NextInteger(6,maxWeapon)
+            local def=definitions[weapon]
+            local placed=false
+            if def then
+                for attempt=1,28 do
+                    local px,py=rng:NextInteger(0,5),rng:NextInteger(0,5)
+                    local valid=true
+                    for _,cell in def.cells do
+                        local a,b=px+cell[1],py+cell[2]
+                        if a<0 or a>5 or b<0 or b>5 or occupied[a..":"..b] then valid=false;break end
+                    end
+                    if valid then
+                        for _,cell in def.cells do occupied[(px+cell[1])..":"..(py+cell[2])]=true end
+                        nextId+=1
+                        table.insert(raft.components,{user_raft_component_id=nextId,component_id=weapon,pos_x=px,pos_y=py,current_bp=def.bp,state=0,flipped=0})
+                        placed=true;break
+                    end
+                end
+            end
+        end
+        table.insert(fleet,raft)
+    end
+    return fleet
+end
 local bots = {}
 
 local function zoneBots(zone)
@@ -197,55 +254,17 @@ local function zoneBots(zone)
     if #candidates == 0 then
         return result
     end
-    local rng = Random.new(9183 + zone)
-    for i, name in names do
-        if #candidates == 0 then
-            break
-        end
-        local pos = table.remove(candidates, rng:NextInteger(1, #candidates))
-        local health = 200 + zone * 100 + i * 50
-        local parts = {
-            {
-                user_raft_component_id = 10 + i,
-                component_id = 6,
-                pos_x = 2,
-                pos_y = 2,
-                current_bp = 100,
-                state = 0,
-                flipped = i % 2,
-            },
-        }
-        if zone >= 2 then
-            table.insert(parts, {
-                user_raft_component_id = 20 + i,
-                component_id = 8,
-                pos_x = 4,
-                pos_y = 4,
-                current_bp = 175,
-                state = 0,
-                flipped = 0,
-            })
-        end
-        local row = {
-            user_id = -10000 - zone * 10 - i,
-            display_name = name .. " [Bot]",
-            zone = zone,
-            map_x = pos[1],
-            map_y = pos[2],
-            safe = 0,
-            bot = true,
-            available = true,
-            rafts = {
-                {
-                    user_raft_id = 1,
-                    raft_id = 5,
-                    pos_x = 0,
-                    pos_y = 0,
-                    current_bp = health,
-                    state = 0,
-                    components = parts,
-                },
-            },
+    local rng=Random.new(random:NextInteger(1,2147483646))
+    local perZone=20
+    for i=1,perZone do
+        if #candidates==0 then break end
+        local name=names[(zone-1)*perZone+i]
+        if not name then break end
+        local pos=table.remove(candidates,rng:NextInteger(1,#candidates))
+        local tier=i<=5 and 1 or i<=11 and 2 or i<=17 and 3 or 4
+        local row={
+            user_id=-10000-zone*100-i,display_name=name,zone=zone,map_x=pos[1],map_y=pos[2],
+            safe=0,bot=true,available=true,rafts=botFleet(zone,tier,rng)
         }
         row.battle_points = bp(row)
         table.insert(result, row)
