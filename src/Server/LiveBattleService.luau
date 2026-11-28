@@ -330,7 +330,7 @@ local function process(player, command, parameters)
         if match.retaliationSide and not match.retaliationAccepted then
             return success()
         end
-        if match.retaliationSide == side then
+        if match.confirmSwap and match.retaliationSide == side then
             local formerAttacker = 3 - side
             if not match.ready[formerAttacker] then
                 LiveBattleRules.ready(match, formerAttacker, false)

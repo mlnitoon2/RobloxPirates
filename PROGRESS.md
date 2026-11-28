@@ -1,3 +1,3 @@
-# Estimated client port progress: 90%
+# Estimated client implementation progress: 92%
 
-Implementation estimate, not measured 1:1 parity. Pass 16 adds native map data, 157 English menu strings, auto attack/defend, snapshot isolation, pre-release settlement, animation upgrades and native tuning recovery. Historical economy values, complete media IDs, actual Studio integration and original retaliation sequence remain unresolved.
+Pass 17 adds retreat retaliation, original composition indices, and Hydra effect lifecycle fixes. The retaliation offer policy is provisional; full resource/media installation, actual Studio networking and rendering, and historical economy/weapon configuration remain incomplete. This is an engineering estimate, not verified 1:1 accuracy.

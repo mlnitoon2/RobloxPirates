@@ -1,6 +1,6 @@
 # Raft Pirates — Roblox port
 
-![Estimated client progress](https://img.shields.io/badge/Client_port-90%25-orange)
+![Estimated client progress](https://img.shields.io/badge/Client_port-92%25-orange)
 
 **Estimated client port progress: 89%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
 
@@ -38,6 +38,10 @@ Connect the plugin and press Play. HydraLuau is vendored at a recorded commit so
 - Generic Menu Redux and AE playback supplied by HydraLuau, including the actual extracted diving robot tracks. Optional raft artwork rendering, parallax diving layers, sound hooks, and offline inventory/map/shop inspection panels.
 
 Pass 5 replaces preview build objects and prices with the imported private-server catalogue. Server-backed construction, purchases, world state and tutorial progression are partially implemented. Snapshot battles are now available; live two-player combat, full progression and dynamic menus remain incomplete. Shop and inventory use PlayerState-backed data when the static pack is installed. Static menu data is included but not a verified recreation. PlayerState is required for persistence; the original combat backend and complete SmartBlox responses remain unfinished.
+
+## Pass 17
+
+Implemented one bounded retaliation offer on retreat by the current attacker using the original gs_swap_stance and confirm_swap_stance packets. The opponent can decline or become attacker; the former attacker waits for confirmation, and outstanding uncommitted dice are discarded. One offer per encounter, the timeout and automatic readiness of the former attacker are provisional server policy. Native serialized composition indices and effect seek handling are now integrated. No developer products added.
 
 ## Pass 16
 

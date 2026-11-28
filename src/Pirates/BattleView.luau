@@ -326,7 +326,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                 end
             end)
         end
-        if b.phase == "Fighting" and not b.swap and not b.pendingSwap then
+        if b.phase == "Fighting" and not b.swap and not b.pendingSwap and not b.waitingRetaliation then
             button(
                 "AutoAttack",
                 b.autoAttack and "Cancel auto" or (b.attacker and "Auto attack" or "Auto defend"),

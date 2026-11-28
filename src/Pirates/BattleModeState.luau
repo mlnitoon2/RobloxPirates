@@ -92,6 +92,7 @@ function Battle:ready(confirm)
     if
         self.phase ~= "Fighting"
         or not self.needReady
+        or self.waitingRetaliation
         or self.animationRemaining > 0
         or self.pendingSwap
     then
@@ -132,6 +133,7 @@ function Battle:setAutoAttack(enabled)
         and self.allowAutoAttack
         and not self.swap
         and not self.pendingSwap
+        and not self.waitingRetaliation
     return self.autoAttack
 end
 
@@ -144,7 +146,7 @@ function Battle:nextAutoAction(maximum)
     then
         return nil
     end
-    if self.swap or self.pendingSwap or not self.allowAutoAttack then
+    if self.swap or self.pendingSwap or self.waitingRetaliation or not self.allowAutoAttack then
         self.autoAttack = false
         return nil
     end

@@ -57,7 +57,7 @@ function Sprite:pose(x, y, sx, sy, rotation, opacity, z, color)
     g.ImageTransparency = 1 - math.clamp(opacity or 1, 0, 1)
     g.ImageColor3 = color or Color3.new(1, 1, 1)
     g.ZIndex = math.max(1, z or 1)
-    g.Visible = g.Image ~= "" and opacity ~= 0
+    g.Visible = g.Image ~= "" and g.ImageTransparency < 1 and sx ~= 0 and sy ~= 0
 end
 
 function Sprite:SetPickID(id)

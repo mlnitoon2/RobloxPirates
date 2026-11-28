@@ -106,7 +106,7 @@ def animation(data, archive):
         images.append(reader.string())
         reader.take(8)
     reader.align()
-    for _ in range(reader.count()):
+    for composition_index in range(reader.count()):
         name = reader.string()
         comp_header = reader.take(12)
         width, height, marker = struct.unpack_from("<hhf", comp_header)
@@ -151,7 +151,7 @@ def animation(data, archive):
             if path.endswith(".xml") and "/" not in path:
                 path = "xml_resources/" + path
             layers.append(dict(name=layer_name, parent=parent, order=order, type=kind, imageIndex=image, path=path, start=min(times, default=0), endTime=max(times, default=0), keys={k: v for k, v in keys.items() if v}))
-        comps.append(dict(name=name, width=width, height=height, marker=marker, flag=bool(comp_header[8]), duration=duration, layers=layers))
+        comps.append(dict(name=name, index=composition_index, width=width, height=height, marker=marker, flag=bool(comp_header[8]), duration=duration, layers=layers))
     if reader.pos != len(data):
         raise ValueError("trailing animation bytes")
     for comp in comps:

@@ -250,6 +250,7 @@ function AEAnim:clearEffects()
         end
     end
     table.clear(self.effects)
+    self.sound:stopAll()
 end
 
 function AEAnim:play(loop)
@@ -322,7 +323,8 @@ function AEAnim:play(loop)
 end
 
 function AEAnim:setAnimation(name)
-    local comp = assert(self.group and self.group[name], "Unknown composition: " .. tostring(name))
+    local comp =
+        assert(Pose.findComposition(self.group, name), "Unknown composition: " .. tostring(name))
     self:clearEffects()
     self.comp = comp
     if self.clearValues then
@@ -353,7 +355,11 @@ function AEAnim:centered()
 end
 
 function AEAnim:hasAnimation(name)
-    return self.group and self.group[name] ~= nil or false
+    return Pose.findComposition(self.group, name) ~= nil
+end
+
+function AEAnim:animationID()
+    return self.comp.index or -1
 end
 
 function AEAnim:queueAnimation(name)
@@ -426,7 +432,7 @@ function AEAnim:setTime(value)
     for _, effect in effects do
         if effect.layer.type == 4 then
             self.effects[effect.key] =
-                { fired = (effect.layer.start or 0) >= self.time, lastTime = self.time }
+                EffectClock.seek(self.time, effect.layer.start or 0, effect.layer.endTime or -1)
         end
     end
 end
@@ -444,6 +450,18 @@ function AEAnim:getLayerSize(name)
             local pose = Pose.evaluate(layer, self.time)
             if pose.cropW > 0 and pose.cropH > 0 then
                 return Vector2.new(pose.cropW, pose.cropH)
+            end
+            local remap = self.remaps[name]
+            local path = remap and remap.path and remap.path ~= "" and remap.path or layer.path
+            local spriteName = remap and remap.sprite and remap.sprite ~= "" and remap.sprite
+                or pose.sprite
+            local cell = path
+                and (
+                    spriteName ~= "" and self.resources:cell(path, spriteName)
+                    or self.resources:raw(path)
+                )
+            if cell then
+                return Vector2.new(cell.ow or cell.w, cell.oh or cell.h)
             end
         end
     end

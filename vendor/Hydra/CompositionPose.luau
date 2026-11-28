@@ -158,6 +158,25 @@ end
 -- Native AECompWrap reduces very large elapsed values by complete durations
 -- before adding the serialized loop marker.
 
+-- Animation IDs are the original zero-based serialization order, not alphabetical order.
+
+function Pose.findComposition(group, nameOrIndex)
+    if not group then
+        return nil
+    end
+    if type(nameOrIndex) == "string" then
+        return group[nameOrIndex]
+    end
+    if type(nameOrIndex) ~= "number" or nameOrIndex < 0 or nameOrIndex % 1 ~= 0 then
+        return nil
+    end
+    for _, comp in group do
+        if type(comp) == "table" and comp.index == nameOrIndex then
+            return comp
+        end
+    end
+end
+
 function Pose.loopTime(time, duration, marker)
     if duration <= 0 then
         return 0
@@ -188,8 +207,9 @@ function Pose.draws(comp, group, time, outer, alpha)
             if p.valid and p.opacity > 0 then
                 if l.type == 2 and l.child and group then
                     local child = group[l.child]
-                    if child and t >= l.start and (l.endTime <= l.start or t < l.endTime) then
-                        local ct = math.max(0, t - l.start)
+                    local startTime, endTime = l.start or 0, l.endTime or 0
+                    if child and t >= startTime and (endTime <= startTime or t < endTime) then
+                        local ct = math.max(0, t - startTime)
                         if
                             child.duration > 0
                             and ct >= child.duration

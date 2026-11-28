@@ -23,4 +23,10 @@ function EffectClock.particle(time, startTime, endTime, enabled)
     return enabled and time >= startTime and (endTime < 0 or time < endTime)
 end
 
+-- Seeking into an active sound interval must not replay an elapsed one-shot.
+
+function EffectClock.seek(time, startTime, endTime)
+    return { lastTime = time, fired = time >= startTime and (endTime < 0 or time < endTime) }
+end
+
 return EffectClock
