@@ -76,6 +76,17 @@ function FleetView:draw(ocean, grid, placing)
         end
         return da < db
     end)
+    local depths, componentDepths = {}, {}
+    for _, r in ordered do
+        componentDepths[r.id] = {}
+        for id, part in r.components do
+            local depth = r.position.X + r.position.Y + part.position.X + part.position.Y
+            for _, p in part.definition.cells do depth = math.max(depth, r.position.X + r.position.Y + part.position.X + part.position.Y + p.X + p.Y) end
+            table.insert(depths, {raft=r.id,id=id,depth=depth})
+        end
+    end
+    table.sort(depths, function(a,b) if a.depth == b.depth then return a.id < b.id end return a.depth < b.depth end)
+    for index, p in depths do componentDepths[p.raft][p.id] = math.floor(4 * (index-1) / math.max(1,#depths-1)) end
     for index, r in ordered do
         local id = r.id
         local renderer = self.renderers[id]
@@ -84,6 +95,7 @@ function FleetView:draw(ocean, grid, placing)
             self.renderers[id] = renderer
         end
         renderer.basePriority = 5 + math.floor(24 * (index - 1) / math.max(1, #ordered - 1))
+        renderer.componentDepth = componentDepths[r.id]
         renderer.showGrid = grid
         renderer.hideComponents = placing == true
         local artwork, covered = renderer:draw(r, ocean)

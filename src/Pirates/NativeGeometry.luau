@@ -85,4 +85,14 @@ function NativeGeometry.footprintSegments(cells)
     return segments
 end
 
+function NativeGeometry.footprintCenter(cells)
+    local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
+    for _, p in cells do
+        minX, minY = math.min(minX, p.X), math.min(minY, p.Y)
+        maxX, maxY = math.max(maxX, p.X), math.max(maxY, p.Y)
+    end
+    if minX == math.huge then return 0, 0 end
+    return (minX + maxX) / 2, (minY + maxY) / 2
+end
+
 return NativeGeometry

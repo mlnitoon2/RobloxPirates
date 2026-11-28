@@ -1,4 +1,5 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Hydra = require(ReplicatedStorage.Hydra)
 local Menu = require(script.Parent.OriginalMenu)
@@ -65,6 +66,7 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
     local worldShips = {}
     local scannedZone
     local scanGeneration = 0
+    local scanExpires = 0
     local sonarCount
     local attack
     local busy, closed = false, false
@@ -126,7 +128,9 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
                 worldShips = sonar
                 scanGeneration += 1
                 local generation = scanGeneration
-                task.delay(result and result.sonar_seconds or 8, function()
+                local seconds = result and result.sonar_seconds or 4
+                scanExpires = os.clock() + seconds
+                task.delay(seconds, function()
                     if not closed and generation == scanGeneration then
                         worldShips = {}
                         sonar = {}
@@ -361,7 +365,9 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
                 if cell then
                     local sprite = Hydra.Sprite.new(map, resources)
                     sprite:setCell(cell)
-                    sprite:pose(x - 18, y - 16, 1, 1, 0, 1, 242)
+                    local remaining = math.max(0, scanExpires - os.clock())
+                    sprite:pose(x - 18, y - 16, 1, 1, 0, math.min(1, remaining / 1.2), 242)
+                    TweenService:Create(sprite.gui, TweenInfo.new(math.min(1.2, remaining), Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, math.max(0, remaining-1.2)), {ImageTransparency=1}):Play()
                 end
                 local label = Instance.new("TextLabel")
                 label.Name = "SonarPirate"
@@ -378,8 +384,11 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
                 )
                 label.ZIndex = 244
                 label.Parent = map
+                local remaining = math.max(0, scanExpires - os.clock())
+                label.TextTransparency = 1 - math.min(1, remaining/1.2)
+                TweenService:Create(label, TweenInfo.new(math.min(1.2, remaining), Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, math.max(0, remaining-1.2)), {TextTransparency=1}):Play()
                 touch(map, "Pirate" .. pirate.user_id, 28, 28, x - 14, y - 14, 250, function()
-                    if not dialog then
+                    if not dialog and os.clock() < scanExpires then
                         request("gs_map_move", { map_x = pirate.map_x, map_y = pirate.map_y })
                     end
                 end)

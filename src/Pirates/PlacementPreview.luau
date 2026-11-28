@@ -77,19 +77,21 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
                     ocean,
                     raft.position + part.position,
                     part.definition.cells,
-                    RED,
-                    37,
-                    2
+                    part.state == 2 and Color3.fromRGB(255, 76, 22) or RED,
+                    160,
+                    2.5
                 )
             end
         end
     end
-    local raft, position = fleet:hit(worldPosition)
+    local cx, cy = NativeGeometry.footprintCenter(definition.cells)
+    local anchor = definition.type == 1 and worldPosition - Vector2.new(cx, cy) or worldPosition - Vector2.new(2.5, 2.5)
+    local raft, position = fleet:hit(anchor)
     local valid = false
     local origin, footprint
     if definition.type == 1 then
         origin = raft and raft.position + position
-            or Vector2.new(math.round(worldPosition.X), math.round(worldPosition.Y))
+            or Vector2.new(math.round(anchor.X), math.round(anchor.Y))
         footprint = definition.cells
         valid = raft ~= nil and raft:CanAddObject(definition, position, ignoredId)
     else
@@ -110,7 +112,7 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
         end
     end
     local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
-    drawFootprint(self, self.tiles, 0, ocean, origin, footprint, valid and GREEN or RED, 110, 2)
+    drawFootprint(self, self.tiles, 0, ocean, origin, footprint, valid and GREEN or RED, 170, 3)
     for _, offset in footprint do
         minX = math.min(minX, offset.X)
         minY = math.min(minY, offset.Y)
@@ -163,13 +165,13 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
         local center =
             ocean:WorldToScreen(origin + Vector2.new((minX + maxX) / 2, (minY + maxY) / 2))
         if ghost.comp then
-            ghost.scale = ocean.zoom * 0.5
+            ghost.scale = ocean.unit * ocean.zoom / 32
             ghost.origin = center
                 - Vector2.new(
                     ghost.comp.width * ghost.scale / 2,
-                    ghost.comp.height * ghost.scale / 2 + 12 * ocean.zoom
+                    ghost.comp.height * ghost.scale / 2 + 24 * ghost.scale
                 )
-            ghost.z = 85
+            ghost.z = 130
             ghost:seek(0)
             if self.backGhost then
                 local back = self.backGhost
@@ -177,14 +179,14 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
                 back.origin = center
                     - Vector2.new(
                         back.comp.width * back.scale / 2,
-                        back.comp.height * back.scale / 2 + 12 * ocean.zoom
+                        back.comp.height * back.scale / 2 + 24 * back.scale
                     )
                 back.z = ghost.z - #(back.comp.layers or {}) - 1
                 back:seek(0)
             end
         elseif ghost.cell then
             local c = ghost.cell
-            local scale = definition.type == 0 and ocean.unit * 6 * ocean.zoom / 192 or ocean.zoom
+            local scale = definition.type == 0 and ocean.unit * 6 * ocean.zoom / 192 or ocean.unit * ocean.zoom / 32
             local w, h = (c.ow or c.w) * scale, (c.oh or c.h) * scale
             ghost:pose(
                 center.X + (definition.flipped == 1 and w / 2 or -w / 2),
@@ -193,7 +195,7 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
                 scale,
                 0,
                 0.8,
-                85
+                130
             )
         end
     end

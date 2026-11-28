@@ -39,7 +39,17 @@ function DaringView.open(parent, resources, _kind, profile, catalogue, onClose)
     if data.world.safe then
         description = "Leave Safe Waters to fill the Daring Meter."
     elseif reason == "damage" then
-        description = "Repair damaged rafts and components to continue filling the meter."
+        local damaged = {}
+        for _, raft in data.rafts do
+            local def = catalogue.objects[raft.raft_id]
+            if raft.state == 2 or (raft.state == 0 and def and raft.current_bp < def.bp) then table.insert(damaged, (def and def.name or "Raft") .. " #" .. raft.user_raft_id) end
+            for _, p in raft.components do
+                local d = catalogue.objects[p.component_id]
+                if p.state == 2 or (p.state == 0 and d and p.current_bp < d.bp) then table.insert(damaged, d and d.name or "Component") end
+            end
+        end
+        local more = #damaged > 3 and (" and " .. (#damaged-3) .. " more") or ""
+        description = "Repair: " .. table.concat(damaged, ", ", 1, math.min(3,#damaged)) .. more .. "."
     elseif reason == "zone" then
         local bp = 0
         for _, raft in data.rafts do

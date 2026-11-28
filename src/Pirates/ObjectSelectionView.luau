@@ -18,7 +18,7 @@ function ObjectSelectionView.open(parent, resources, raft, componentId, onAction
     local finish = component and component.finish_at or raft.finish_at or 0
     local frame = Widgets.frame(parent, "ObjectSelection", 0, 0, 640, 400, nil, 280)
     local panel =
-        Widgets.frame(frame, "ObjectPanel", 135, 247, 370, 145, Color3.fromRGB(41, 62, 72), 280)
+        Widgets.frame(frame, "ObjectPanel", 35, 302, 570, 90, Color3.fromRGB(41, 62, 72), 280)
     local cell = resources:raw("gfx/menu/popup_bg.png")
     if cell and cell.w > 0 and resources:image(cell.image) ~= "" then
         panel.BackgroundTransparency = 1
@@ -27,15 +27,16 @@ function ObjectSelectionView.open(parent, resources, raft, componentId, onAction
             resources,
             cell,
             { left = 16, right = 16, top = 16, bottom = 16 },
-            370,
-            145,
+            570,
+            90,
             280
         )
     end
     local title =
-        Widgets.text(panel, "Name", definition and definition.name or "Raft", 0, 3, 370, 28, 290)
-    title.TextSize = 18
-    Widgets.text(panel, "BP", string.format("BP: %d / %d", points, maximum), 0, 32, 370, 24, 290)
+        Widgets.text(panel, "Name", definition and definition.name or "Raft", 0, 0, 570, 24, 290)
+    title.TextSize = 15
+    if state == 2 then title.TextColor3 = Color3.fromRGB(255, 90, 65); title.Text ..= " (Destroyed)" elseif points < maximum then title.TextColor3 = Color3.fromRGB(255, 176, 64); title.Text ..= " (Damaged)" end
+    Widgets.text(panel, "BP", string.format("BP: %d / %d", points, maximum), 0, 22, 570, 17, 290)
 
     local context
     local closed = false
@@ -97,226 +98,32 @@ function ObjectSelectionView.open(parent, resources, raft, componentId, onAction
         return true
     end
 
-    local templates = resources.data.templates or {}
-    local originalActions = {
-        ["gs_build_remove"] = "destroy",
-        ["gs_salvage"] = "salvage",
-        ["gs_build_repair"] = "repair",
-        ["move"] = "move",
-        ["gs_use_clock"] = "fast_clock",
-        ["gs_build_complete"] = "build",
-    }
-    -- Only mount the original template when every selected action has a native
-    -- equivalent. Flip still uses the existing fallback until its UI is recovered.
-    local nativeEntries = {}
-    local actionIcons = {
-        move = "btn_move",
-        destroy = "btn_dismantle",
-        build = "btn_yes",
-        fast_clock = "btn_clock",
-        salvage = "rp_challenge_salvage",
-        repair = "btn_repair",
-    }
-    for _, entry in entries do
-        if originalActions[entry.command] then
-            table.insert(nativeEntries, entry)
-        end
-    end
-    if
-        #nativeEntries > 0
-        and templates.ObjectSelectPopup
-        and templates.ObjectActionButton
-        and resources:image("gfx/menu/rp_menu.png") ~= ""
-    then
-        local bus = Hydra.MessageBus.new()
-        local bindings = {
-            zOffset = 280,
-            bus = bus,
-            environment = {
-                game = {
-                    engineReceiver = function()
-                        return bus
-                    end,
-                    MsgSpecificMaterialAvailAmountRequest = function()
-                        return { name = "rp::MsgSpecificMaterialAvailAmountRequest" }
-                    end,
-                },
-            },
-        }
-        for index, entry in nativeEntries do
-            bindings["Selection/Button" .. index .. "/Button"] = function()
-                if perform(entry) == false then
-                    title.Text = "Tap remove again to confirm"
-                end
-            end
-        end
-        local definition = {
-            children = {
-                {
-                    tag = "template",
-                    attrs = { type = "ObjectSelectPopup", name = "Selection" },
-                    children = {},
-                },
-            },
-        }
-        local ok, mounted =
-            pcall(Hydra.MenuRedux.mount, frame, resources, definition, bindings, 640, 400)
-        if ok then
-            context = mounted
-            local usable = true
-            for index = 1, 6 do
-                local path = "Selection/Button" .. index
-                local button = context:GetElement(path)
-                local touch = context:GetComponent(path .. "/Button", "Touch")
-                local sprite = context:GetComponent(path .. "/Button", "UpSprite")
-                if not button or not touch or not sprite then
-                    usable = false
-                    break
-                end
-                if nativeEntries[index] then
-                    button("action"):SetString(originalActions[nativeEntries[index].command])
-                    context:dispatch(path, "setAction")
-                    context:dispatch(path, "show")
-                    local icon = context:GetComponent(path .. "/Button", "Sprite")
-                    if icon then
-                        icon("sheetName"):SetString("xml_resources/rp_menu.xml")
-                        icon("spriteName"):SetString(
-                            actionIcons[originalActions[nativeEntries[index].command]]
-                        )
-                        local cell = resources:cell(
-                            "rp_menu",
-                            actionIcons[originalActions[nativeEntries[index].command]]
-                        )
-                        if cell then
-                            icon("width"):SetFloat(cell.ow or cell.w)
-                            icon("height"):SetFloat(cell.oh or cell.h)
-                            if icon.gui then
-                                icon.gui.ZIndex = 575
-                            end
-                        end
-                        icon("visible"):SetInt(1)
-                    end
-                    touch("enabled"):SetInt(1)
-                    if sprite("width"):GetInt() <= 0 then
-                        usable = false
-                        break
-                    end
-                else
-                    context:dispatch(path, "hide")
-                    button("visible"):SetInt(0)
-                    touch("enabled"):SetInt(0)
-                end
-            end
-            if usable then
-                context:dispatch("Selection/Bg", "enableMe")
-                context:dispatch("Selection/Gears", "disableMe")
-                local gears = context:GetElement("Selection/Gears")
-                if gears then
-                    gears("visible"):SetInt(0)
-                end
-                context:dispatch("Selection/InstructionText", "disableMe")
-                local instruction = context:GetComponent("Selection/InstructionText", "Text")
-                if instruction then
-                    instruction("visible"):SetInt(0)
-                end
-                context:solve()
-                -- Keep the actual BP visible in a compact caption outside the
-                -- native action bar and retain a separate flip control.
-                panel.Visible = false
-                local caption = Widgets.text(
-                    frame,
-                    "SelectedObject",
-                    string.format(
-                        "%s • %d/%d BP",
-                        definition and definition.name or "Raft",
-                        points,
-                        maximum
-                    ),
-                    80,
-                    205,
-                    480,
-                    35,
-                    590
-                )
-                caption.Visible = false
-                title = caption
-                -- Back and repair-all use the original atlas. Flip has no
-                -- standalone native icon in the recovered object-action template;
-                -- keep that action accessible with a compact native text button.
-                local function nativeAction(icon, x, action, captionText)
-                    local button = Widgets.button(frame, "ObjectAction", "", x, 348, 64, 49, action)
-                    button.BackgroundTransparency = 1
-                    button.ZIndex = 595
-                    local art = Hydra.Sprite.new(frame, resources)
-                    art:setCell(resources:cell("xml_resources/rp_menu.xml", icon))
-                    art:pose(x, 348, 1, 1, 0, 1, 590)
-                    if captionText then
-                        local font = resources.data.fonts.rp_font_title
-                        if font and resources:image(font.image) ~= "" then
-                            local label = Hydra.BitmapFont.new(frame, resources, font)
-                            label.root.Position = UDim2.fromOffset(x, 348)
-                            label.root.Size = UDim2.fromOffset(64, 49)
-                            label:draw(
-                                captionText,
-                                64,
-                                49,
-                                0.6,
-                                false,
-                                true,
-                                "CENTER",
-                                Color3.new(1, 1, 1),
-                                592,
-                                1,
-                                true
-                            )
-                        end
-                    end
-                end
-                local slot = 10
-                for _, entry in entries do
-                    if entry.command == "flip" then
-                        nativeAction("btn_green", slot, function()
-                            perform(entry)
-                        end, "Flip")
-                        slot += 65
-                    elseif entry.command == "repair_all" then
-                        nativeAction("btn_repair", slot, function()
-                            perform(entry)
-                        end)
-                        slot += 65
-                    end
-                end
-                nativeAction("btn_return", 570, close)
-                return { close = close }
-            end
-            context:destroy()
-            context = nil
-        end
-    end
-
+    local icons = {move="btn_move", gs_build_remove="btn_dismantle", gs_salvage="rp_challenge_salvage",
+        gs_build_repair="btn_repair", repair_all="btn_repair", gs_use_clock="btn_clock",
+        gs_build_complete="btn_yes", flip="btn_green"}
+    table.insert(entries, {name="Back", command="close"})
+    local slot = math.min(78, 550 / #entries)
+    local left = (570 - slot * #entries) / 2
     for index, entry in entries do
-        local x = 8 + (index - 1) % 3 * 118
-        local y = 61 + math.floor((index - 1) / 3) * 39
-        local button
-        button = Widgets.button(panel, entry.name, entry.name, x, y, 114, 34, function()
-            if closed then
-                return
-            end
-            if
-                (entry.command == "gs_build_remove" or entry.command == "gs_salvage")
-                and not confirming
-            then
-                confirming = true
-                button.Text = "Confirm remove"
-                return
-            end
-            close()
-            onAction(entry.command, raft.id, componentId, component)
+        local x = left + (index-1)*slot
+        local button = Widgets.button(panel, entry.name, "", x + 2, 39, slot-4, 33, function()
+            if entry.command == "close" then close(); return end
+            if perform(entry) == false then title.Text = "Tap again to confirm " .. string.lower(entry.name) end
         end)
-        button.ZIndex = 295
+        button.ZIndex = 300
+        local cell = resources:cell("xml_resources/rp_menu.xml", icons[entry.command] or "btn_return")
+        if cell and resources:image(cell.image) ~= "" then
+            button.BackgroundTransparency = 1
+            local art = Hydra.Sprite.new(panel, resources)
+            art:setCell(cell)
+            local size = math.min(32/(cell.ow or cell.w), 32/(cell.oh or cell.h))
+            art:pose(x + (slot-(cell.ow or cell.w)*size)/2, 39, size, size, 0, 1, 299)
+        else
+            button.Text = entry.name
+        end
+        local label = Widgets.text(panel, "ActionLabel", entry.name, x, 72, slot, 16, 301)
+        label.TextSize = 10
     end
-    local dismiss = Widgets.button(frame, "Close", "Back", 510, 348, 120, 42, close)
-    dismiss.ZIndex = 295
     return { close = close }
 end
 

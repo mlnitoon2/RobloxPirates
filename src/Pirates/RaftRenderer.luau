@@ -92,7 +92,7 @@ function RaftRenderer:draw(raft, ocean)
     end
     local covered = {}
     for id, c in pairs(raft.components) do
-        if self.hideComponents then
+        if self.hideComponents and c.state == 0 and c.bp >= c.definition.bp then
             continue
         end
         -- Center multi-cell art on its occupied footprint rather than its first cell.
@@ -228,23 +228,15 @@ function RaftRenderer:draw(raft, ocean)
                     return NativeGeometry.particleAllowed(layer.name, health, c.state)
                 end
                 a.hflip = c.flipped == 1
-                a.scale = ocean.zoom * 0.5
+                a.tint = health < 1 and Color3.fromRGB(255, 186, 159) or Color3.new(1,1,1)
+                a.scale = scale
                 a.origin = p
                     - Vector2.new(
                         a.comp.width * a.scale / 2,
-                        a.comp.height * a.scale / 2 + 12 * ocean.zoom
+                        a.comp.height * a.scale / 2 + 24 * a.scale
                     )
                 -- Absolute world depth, not the raft-local grid or creation order.
-                a.z = self.zOffset
-                    + 40
-                    + math.floor(
-                        math.clamp(
-                            (raft.position.X + raft.position.Y + c.position.X + c.position.Y) / 4
-                                + 26,
-                            0,
-                            55
-                        )
-                    )
+                a.z = self.zOffset + 50 + (self.componentDepth and self.componentDepth[id] or 0) * 24
                 a:seek(a.time)
                 local backAsset = asset:gsub("_front%.bin$", "_back.bin")
                 if backAsset ~= asset then
@@ -263,11 +255,12 @@ function RaftRenderer:draw(raft, ocean)
                             back:setAnimation(target)
                         end
                         back.hflip = a.hflip
+                        back.tint = a.tint
                         back.scale = a.scale
                         back.origin = p
                             - Vector2.new(
                                 back.comp.width * back.scale / 2,
-                                back.comp.height * back.scale / 2 + 12 * ocean.zoom
+                                back.comp.height * back.scale / 2 + 24 * back.scale
                             )
                         back.z = a.z - #(back.comp.layers or {}) - 1
                         back.particleFilter = a.particleFilter

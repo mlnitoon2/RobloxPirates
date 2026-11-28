@@ -16,9 +16,6 @@ local battleLockedPlayers = {}
 local sonarVisible = {}
 
 local function filtered(player, zone, rows)
-    if player.Name == "mlnitoon2" then
-        return rows
-    end
     local scan = sonarVisible[player]
     if not scan or scan.zone ~= zone or os.clock() >= scan.expires then
         return {}
@@ -166,8 +163,8 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
                 ids[row.user_id] = true
             end
             sonarVisible[player] =
-                { zone = updatedProfile.world.zone, ids = ids, expires = os.clock() + 8 }
-            result.sonar_seconds = 8
+                { zone = updatedProfile.world.zone, ids = ids, expires = os.clock() + 4 }
+            result.sonar_seconds = 4
             result.infos = rows
         elseif command == "gs_map_move" then
             local rows = World.list(player, updatedProfile.world.zone)

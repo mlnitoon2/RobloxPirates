@@ -31,6 +31,7 @@ local StaticData = require(ReplicatedStorage.StaticData)
 local Generated = require(ReplicatedStorage.Generated)
 local AssetIds = require(ReplicatedStorage.AssetIds)
 
+local NativeGeometry = require(script.Parent.NativeGeometry)
 local ClientController = {}
 
 function ClientController.start(ownerScript: LocalScript)
@@ -266,7 +267,8 @@ function ClientController.start(ownerScript: LocalScript)
             if not placementWorld then
                 local r = selectedComponent and fleet.rafts[selectedComponent.parent]
                 local part = r and r.components[selectedComponent.id]
-                placementWorld = part and r.position + part.position or fleet:center()
+                local cx, cy = NativeGeometry.footprintCenter(def.cells)
+                placementWorld = part and r.position + part.position + Vector2.new(cx, cy) or fleet:center()
             end
             return placementPreview:show(fleet, ocean, def, placementWorld, ignore)
         end
@@ -499,6 +501,9 @@ function ClientController.start(ownerScript: LocalScript)
             end,
             DaringMeter = function()
                 panel("Daring")
+            end,
+            Settings = function()
+                panel("Settings")
             end,
             Admin = Players.LocalPlayer.Name == "mlnitoon2" and function()
                 panel("Admin")

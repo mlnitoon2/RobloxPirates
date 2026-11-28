@@ -314,6 +314,10 @@ function Hud.mount(parent, resources, actions)
         end
     end
 
+    if actions.Settings then
+        local settings = Hud.button(root, resources, "Settings", "rp_sound_on", "Options", 582, 47, 52, 48, actions.Settings)
+        settings.ZIndex = 510
+    end
     if actions.Admin then
         Hud.button(root, resources, "Admin", "btn_mainmenu", "", 582, 105, 52, 48, actions.Admin).ZIndex =
             500
