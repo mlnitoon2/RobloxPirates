@@ -3,8 +3,17 @@ local Swipe = {}
 Swipe.__index = Swipe
 
 function Swipe.new(properties)
-    return setmetatable({ properties = properties, offset = tonumber(properties.offset) or 0,
-        delta = 0, velocity = 0, dragging = false, moved = false }, Swipe)
+    return setmetatable(
+        {
+            properties = properties,
+            offset = tonumber(properties.offset) or 0,
+            delta = 0,
+            velocity = 0,
+            dragging = false,
+            moved = false,
+        },
+        Swipe
+    )
 end
 
 function Swipe:clamp(value)
@@ -78,8 +87,10 @@ function Swipe:tick(dt)
             p.scrollTarget = nil
         end
         self.velocity = 0
-    elseif (p.momentum == true or p.momentum == 1 or (p.momentum == nil and p.mode == 1))
-        and math.abs(self.velocity) > 1 then
+    elseif
+        (p.momentum == true or p.momentum == 1 or (p.momentum == nil and p.mode == 1))
+        and math.abs(self.velocity) > 1
+    then
         local target = self.offset + self.velocity * dt
         self.offset = self:clamp(target)
         if self.offset ~= target then

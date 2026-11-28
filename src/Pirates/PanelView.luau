@@ -178,7 +178,10 @@ function PanelView.open(parent, resources, kind, profile, catalogue, onClose, on
             if comp then
                 local anim = Hydra.AEAnim.new(body, resources, comp, group)
                 anim.scale = math.min(1, 340 / math.max(1, comp.width))
-                anim.origin = Vector2.new(320 - comp.width * anim.scale / 2, 135 - comp.height * anim.scale / 2)
+                anim.origin = Vector2.new(
+                    320 - comp.width * anim.scale / 2,
+                    135 - comp.height * anim.scale / 2
+                )
                 anim.z = 235
                 anim:seek(0)
                 anim:play(true)
@@ -256,20 +259,60 @@ function PanelView.open(parent, resources, kind, profile, catalogue, onClose, on
                                     * mapData.height
                                     * mapData.tileHeight
                                     * scale
-                                if not animatedMarker(map,
-                                    pirate.safe == 1 and "map_raft_sonar_safe" or "map_raft_sonar",
-                                    markerX, markerY, 22) then
-                                    local icon = Widgets.text(map, "NearbyPirate", pirate.safe == 1 and "○" or "◆",
-                                        markerX - 8, markerY - 8, 16, 16, 253)
+                                if
+                                    not animatedMarker(
+                                        map,
+                                        pirate.safe == 1 and "map_raft_sonar_safe"
+                                            or "map_raft_sonar",
+                                        markerX,
+                                        markerY,
+                                        22
+                                    )
+                                then
+                                    local icon = Widgets.text(
+                                        map,
+                                        "NearbyPirate",
+                                        pirate.safe == 1 and "○" or "◆",
+                                        markerX - 8,
+                                        markerY - 8,
+                                        16,
+                                        16,
+                                        253
+                                    )
                                     icon.TextColor3 = Color3.fromRGB(255, 140, 80)
                                 end
                             end
                         end
                         local w = profile.data.world
-                        local markerX = (w.x + 100) / 200 * mapData.width * mapData.tileWidth * scale
-                        local markerY = (w.y + 100) / 200 * mapData.height * mapData.tileHeight * scale
-                        if not animatedMarker(map, w.safe and "map_raft_safe" or "map_raft", markerX, markerY, 24) then
-                            Widgets.text(map, "Marker", "●", markerX - 9, markerY - 9, 18, 18, 252)
+                        local markerX = (w.x + 100)
+                            / 200
+                            * mapData.width
+                            * mapData.tileWidth
+                            * scale
+                        local markerY = (w.y + 100)
+                            / 200
+                            * mapData.height
+                            * mapData.tileHeight
+                            * scale
+                        if
+                            not animatedMarker(
+                                map,
+                                w.safe and "map_raft_safe" or "map_raft",
+                                markerX,
+                                markerY,
+                                24
+                            )
+                        then
+                            Widgets.text(
+                                map,
+                                "Marker",
+                                "●",
+                                markerX - 9,
+                                markerY - 9,
+                                18,
+                                18,
+                                252
+                            )
                         end
                     end
                 else
@@ -323,23 +366,41 @@ function PanelView.open(parent, resources, kind, profile, catalogue, onClose, on
             local scroll = list(#rows, 52)
             for index, row in rows do
                 local visited = table.find(data.discoveries, row.id) ~= nil
-                Widgets.text(scroll, "Discovery", row.name .. (visited and " • Visited" or ""),
-                    0, (index - 1) * 52, 420, 48, 240)
-                Widgets.button(scroll, "Visit", "Visit", 440, (index - 1) * 52 + 4, 130, 40, function()
-                    if closed or profile.busy then
-                        return
+                Widgets.text(
+                    scroll,
+                    "Discovery",
+                    row.name .. (visited and " • Visited" or ""),
+                    0,
+                    (index - 1) * 52,
+                    420,
+                    48,
+                    240
+                )
+                Widgets.button(
+                    scroll,
+                    "Visit",
+                    "Visit",
+                    440,
+                    (index - 1) * 52 + 4,
+                    130,
+                    40,
+                    function()
+                        if closed or profile.busy then
+                            return
+                        end
+                        local ok, message =
+                            profile:request("discovery_goto", { discoveryid = row.id })
+                        if closed then
+                            return
+                        end
+                        if ok then
+                            discoveryRow = row
+                            show("Discovery")
+                        else
+                            status.Text = message
+                        end
                     end
-                    local ok, message = profile:request("discovery_goto", { discoveryid = row.id })
-                    if closed then
-                        return
-                    end
-                    if ok then
-                        discoveryRow = row
-                        show("Discovery")
-                    else
-                        status.Text = message
-                    end
-                end)
+                )
             end
         elseif tab == "Quests" then
             local q = catalogue.static.quests[data.quest_index + 1]

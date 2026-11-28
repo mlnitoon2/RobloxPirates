@@ -151,7 +151,8 @@ local function parse(lines)
                 table.insert(nodes, { kind = "block", body = body })
             elseif line == "repeat" then
                 local body = parseBlock()
-                local test = assert(lines[index] and lines[index]:match("^until%s+(.+)$"), "Unclosed repeat")
+                local test =
+                    assert(lines[index] and lines[index]:match("^until%s+(.+)$"), "Unclosed repeat")
                 index += 1
                 table.insert(nodes, { kind = "repeat", condition = test, body = body })
             elseif

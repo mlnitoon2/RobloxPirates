@@ -431,8 +431,17 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 function component:setWindowSize(value)
                     self:GetVar("windowSize"):SetFloat(math.max(0, value))
                 end
-                table.insert(swipes, { state = swipe, object = component, owner = elementObject,
-                    key = key, frame = frame, publish = publish })
+                table.insert(
+                    swipes,
+                    {
+                        state = swipe,
+                        object = component,
+                        owner = elementObject,
+                        key = key,
+                        frame = frame,
+                        publish = publish,
+                    }
+                )
             elseif
                 c.tag == "spriteSheetComponent"
                 or c.tag == "ninesliceComponent"
@@ -868,9 +877,14 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                         for _, entry in swipes do
                             local target = entry.state.touch
                             local targetFrame = target and frameByObject[target]
-                            if (target == component or target == elementObject
-                                or (targetFrame and button:IsDescendantOf(targetFrame)))
-                                and entry.state:start(input, coordinate(entry, input.Position)) then
+                            if
+                                (
+                                    target == component
+                                    or target == elementObject
+                                    or (targetFrame and button:IsDescendantOf(targetFrame))
+                                )
+                                and entry.state:start(input, coordinate(entry, input.Position))
+                            then
                                 table.insert(activeSwipes, entry)
                                 context:dispatch(entry.key, "StartScroll", entry.object)
                             end
@@ -896,7 +910,10 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                                 )
                             then
                                 for _, entry in activeSwipes do
-                                    entry.state:drag(activeInput, coordinate(entry, changed.Position))
+                                    entry.state:drag(
+                                        activeInput,
+                                        coordinate(entry, changed.Position)
+                                    )
                                     entry.publish()
                                 end
                                 dispatchPointer("onTouchDrag", changed.Position)
@@ -927,7 +944,10 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                             if button.Parent then
                                 component:GetVar("downInside"):SetBool(false)
                                 showPressed(false)
-                                dispatchPointer(cancelled and "onTouchCancel" or "onTouchRelease", ended.Position)
+                                dispatchPointer(
+                                    cancelled and "onTouchCancel" or "onTouchRelease",
+                                    ended.Position
+                                )
                             end
                             cleanup()
                         end)
