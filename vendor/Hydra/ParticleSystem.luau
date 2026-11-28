@@ -18,6 +18,12 @@ function ParticleSystem.new(parent, resources, info, texture, seed, limit)
         previous = Vector2.zero,
         age = -2,
         residue = 0,
+        ticks = 0,
+        lifetimeScale = 1,
+        accumulator = 0,
+        visible = true,
+        color = Color3.new(1, 1, 1),
+        alpha = 1,
         scale = 1,
         z = 100,
     }, ParticleSystem)
@@ -105,37 +111,41 @@ function ParticleSystem:spawn()
     })
 end
 
-function ParticleSystem:tick(dt)
-    dt = math.clamp(dt, 0, 0.1)
+function ParticleSystem:setLifetimeScale(scale)
+    assert(scale > 0 and scale < math.huge, 'Invalid lifetime scale')
+    self.lifetimeScale = scale
+end
+
+function ParticleSystem:setVisible(visible)
+    self.visible = visible
+    if not visible then
+        for _, particle in self.particles do particle.sprite.gui.Visible = false end
+    end
+end
+
+function ParticleSystem:step(dt)
+    self.ticks += 1
     local i = self.info
     if self.age >= 0 then
+        local previousAge = self.age
         self.age += dt
-        if self.age >= i.lifetime then
-            self.age = -2
+        if self.age >= i.lifetime and self.ticks > 1 then
+            self.age = previousAge == 0 and i.lifetime or -2
         end
     end
-    if self.age ~= -2 then
-        local amount = self.residue + i.emission * dt
-        local count = math.floor(amount)
-        self.residue = amount - count
-        for _ = 1, math.min(count, self.limit - #self.particles) do
-            self:spawn()
-        end
-    end
-    self.previous = self.position
     for n = #self.particles, 1, -1 do
         local p = self.particles[n]
         p.age += dt
-        if p.age >= p.lifetime then
+        if p.age >= p.lifetime * self.lifetimeScale then
             p.sprite.gui.Visible = false
             table.insert(self.spritePool, p.sprite)
             table.remove(self.particles, n)
         else
-            local radial = p.position - p.origin
+            local radial = p.position - self.position
             radial = radial.Magnitude > 1e-6 and radial.Unit or Vector2.zero
             local tangent = Vector2.new(-radial.Y, radial.X)
             p.velocity += (radial * p.radial + tangent * p.tangential + Vector2.new(0, p.gravity)) * dt
-            p.position += p.velocity * dt
+            p.position += p.velocity * self.scale
             local u = p.age / p.lifetime
             local size = (p.size + (i.sizeEnd - p.size) * u) * self.scale
             local spin = p.spin + (i.spinEnd - p.spin) * u
@@ -149,11 +159,30 @@ function ParticleSystem:tick(dt)
                 size,
                 size,
                 math.deg(spin),
-                color[4],
+                self.visible and color[4] * self.alpha or 0,
                 self.z,
-                Color3.new(color[1], color[2], color[3])
+                Color3.new(color[1] * self.color.R, color[2] * self.color.G, color[3] * self.color.B)
             )
         end
+    end
+    if self.age ~= -2 then
+        local amount = self.residue + i.emission * dt
+        local count = math.floor(amount)
+        self.residue = amount - count
+        for _ = 1, math.min(count, self.limit - #self.particles) do
+            self:spawn()
+        end
+    end
+    self.previous = self.position
+end
+
+-- Roblox frame rates vary; use fixed native-style updates rather than
+-- applying the native per-tick movement once per arbitrary render frame.
+function ParticleSystem:tick(dt)
+    self.accumulator += math.clamp(dt, 0, 0.25)
+    while self.accumulator >= 1 / 60 do
+        self.accumulator -= 1 / 60
+        self:step(1 / 60)
     end
 end
 

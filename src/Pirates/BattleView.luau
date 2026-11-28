@@ -3,6 +3,7 @@ local RunService = game:GetService("RunService")
 
 local Hydra = require(ReplicatedStorage.Hydra)
 local Widgets = require(script.Parent.Widgets)
+local BattleRafts = require(script.Parent.BattleRafts)
 local BattleView = {}
 
 local MENU_SHEET = "xml_resources/rp_menu.xml"
@@ -38,13 +39,17 @@ local function ids(p)
     return result
 end
 
-function BattleView.open(parent, resources, gameClient, onClose)
+function BattleView.open(parent, resources, gameClient, catalogue, onClose)
     local b = gameClient.battle
     local frame = Widgets.frame(parent, "Battle", 0, 0, 640, 400, Color3.fromRGB(36, 133, 168), 200)
     local title = Widgets.text(frame, "Heading", "", 0, 5, 640, 34, 240)
     local info = Widgets.text(frame, "Info", "", 0, 39, 640, 28, 240)
     local ownMeter = makeMeter(frame, resources, 5, "green")
     local enemyMeter = makeMeter(frame, resources, 488, "red")
+    local ownScene = BattleRafts.new(frame, resources, catalogue, 153)
+    local enemyScene = BattleRafts.new(frame, resources, catalogue, 487)
+    local lastSceneKey = ""
+    local lastResultSequence = 0
     local controls = Widgets.frame(frame, "Controls", 0, 240, 640, 160, nil, 240)
     local results = Widgets.frame(frame, "Dice", 0, 0, 640, 230, nil, 210)
     local group = (resources.data.animations or {})["xml_bin/anim_dice.bin"]
@@ -70,6 +75,8 @@ function BattleView.open(parent, resources, gameClient, onClose)
         closed = true
         connection:Disconnect()
         clearDice()
+        ownScene:destroy()
+        enemyScene:destroy()
         frame:Destroy()
         onClose()
     end
@@ -218,6 +225,20 @@ function BattleView.open(parent, resources, gameClient, onClose)
             phaseKey = key
             rebuild()
         end
+        local ownIds, enemyIds = ids(gameClient.player), ids(enemy)
+        local ownId = b.ownRaft or ownIds[ownIndex]
+        local enemyId = b.enemyRaft or enemyIds[enemyIndex]
+        local sceneKey = tostring(ownId) .. ':' .. tostring(enemyId) .. ':' .. tostring(b.resultSequence) .. ':' .. b.phase
+        if sceneKey ~= lastSceneKey then
+            lastSceneKey = sceneKey
+            ownScene:show(gameClient.player, ownId)
+            enemyScene:show(enemy, enemyId)
+        end
+        if b.resultSequence > lastResultSequence then
+            lastResultSequence = b.resultSequence
+            ownScene:fire()
+            enemyScene:fire()
+        end
         if b.animationRemaining <= 0 then
             if next(animations) then
                 clearDice()
@@ -240,7 +261,7 @@ function BattleView.open(parent, resources, gameClient, onClose)
                     .. (win and "_win00" or "_roll00")
                     .. value
                 local px = (own and 100 or 420) + (i - 1) % 4 * 45
-                local py = 90 + math.floor((i - 1) / 4) * 48
+                local py = 92 + math.floor((i - 1) / 4) * 40
                 local k = i .. ":" .. side
                 local a = animations[k]
                 if not a or a.name ~= name then
@@ -260,7 +281,7 @@ function BattleView.open(parent, resources, gameClient, onClose)
                             py - 18,
                             36,
                             36,
-                            235
+                            345
                         ),
                     }
                     animations[k] = a
@@ -269,7 +290,7 @@ function BattleView.open(parent, resources, gameClient, onClose)
                         a.anim = Hydra.AEAnim.new(results, resources, comp, group)
                         a.anim.origin = Vector2.new(px - comp.width * 0.3, py - comp.height * 0.3)
                         a.anim.scale = 0.6
-                        a.anim.z = 220
+                        a.anim.z = 345
                     end
                 end
                 local visible = false

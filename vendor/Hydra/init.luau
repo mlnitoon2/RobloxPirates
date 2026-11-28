@@ -4,6 +4,7 @@ return {
     Canvas = require(script.Canvas),
     AEAnim = require(script.AEAnim),
     MenuRedux = require(script.MenuRedux),
+    PopupStack = require(script.PopupStack),
     SoundEngine = require(script.SoundEngine),
     ParticleSystem = require(script.ParticleSystem),
     CompositionPose = require(script.CompositionPose),

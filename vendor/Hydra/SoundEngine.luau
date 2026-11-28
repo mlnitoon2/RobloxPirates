@@ -1,57 +1,112 @@
 local SoundService = game:GetService("SoundService")
+
 local SoundEngine = {}
 SoundEngine.__index = SoundEngine
 
 function SoundEngine.new(resources)
-    return setmetatable(
-        { resources = resources, voices = {}, volume = 1, muted = false },
-        SoundEngine
-    )
+    return setmetatable({resources = resources, voices = {}, volume = 1, muted = false, globallyPaused = false}, SoundEngine)
+end
+
+local function updateVolume(engine, voice)
+    voice.sound.Volume = engine.muted and 0 or voice.volume * engine.volume
 end
 
 function SoundEngine:play(path, loop, volume)
     local id = self.resources:image(path)
-    if id == "" then
-        return nil
-    end
-    local s = Instance.new("Sound")
-    s.SoundId = id
-    s.Looped = loop == true
-    local baseVolume = math.clamp(volume or 1, 0, 10)
-    s.Volume = self.muted and 0 or baseVolume * self.volume
-    s.Parent = SoundService
-    self.voices[s] = baseVolume
-    s.Ended:Connect(function()
-        self.voices[s] = nil
-        s:Destroy()
+    if id == "" or self.destroyed then return nil end
+
+    local sound = Instance.new("Sound")
+    sound.SoundId = id
+    sound.Looped = loop == true
+    sound.Parent = SoundService
+
+    local voice = { sound = sound, volume = math.clamp(volume or 1, 0, 1), paused = false }
+    self.voices[sound] = voice
+    updateVolume(self, voice)
+
+    voice.ended = sound.Ended:Connect(function()
+        local callback = voice.finished
+        self:stop(sound)
+        if callback then callback(sound) end
     end)
-    s:Play()
-    return s
+
+    if not self.globallyPaused then sound:Play() end
+    return sound
 end
 
-function SoundEngine:setVolume(volume: number)
+function SoundEngine:onVoiceFinished(sound, callback)
+    local voice = self.voices[sound]
+    if voice then voice.finished = callback end
+end
+
+function SoundEngine:setMasterVolume(volume)
     self.volume = math.clamp(volume, 0, 1)
-    for voice, baseVolume in self.voices do
-        voice.Volume = self.muted and 0 or baseVolume * self.volume
+    for _, voice in self.voices do updateVolume(self, voice) end
+end
+
+function SoundEngine:setVolume(soundOrVolume, volume)
+    if volume == nil then
+        self:setMasterVolume(soundOrVolume)
+        return
+    end
+    local voice = self.voices[soundOrVolume]
+    if voice then
+        voice.volume = math.clamp(volume, 0, 1)
+        updateVolume(self, voice)
     end
 end
 
-function SoundEngine:setMuted(muted: boolean)
+function SoundEngine:setMuted(muted)
     self.muted = muted
-    self:setVolume(self.volume)
+    self:setMasterVolume(self.volume)
 end
 
-function SoundEngine:stop(s)
-    if self.voices[s] then
-        self.voices[s] = nil
-        s:Destroy()
+function SoundEngine:setPitch(sound, pitch)
+    assert(pitch > 0 and pitch <= 16, "Invalid pitch")
+    if self.voices[sound] then sound.PlaybackSpeed = math.clamp(pitch, 0.01, 20) end
+end
+
+function SoundEngine:setLoop(sound, loop)
+    if self.voices[sound] then sound.Looped = loop == true end
+end
+
+function SoundEngine:pause(sound, paused)
+    local voice = self.voices[sound]
+    if not voice then return end
+    voice.paused = paused == true
+    if voice.paused or self.globallyPaused then sound:Pause() else sound:Resume() end
+end
+
+function SoundEngine:paused(sound)
+    return self.voices[sound] ~= nil and self.voices[sound].paused
+end
+
+function SoundEngine:setPaused(paused)
+    self.globallyPaused = paused == true
+    for sound, voice in self.voices do
+        if self.globallyPaused or voice.paused then
+            sound:Pause()
+        elseif not sound.IsPlaying then
+            if sound.TimePosition == 0 then sound:Play() else sound:Resume() end
+        end
     end
+end
+
+function SoundEngine:stop(sound)
+    local voice = self.voices[sound]
+    if not voice then return end
+    self.voices[sound] = nil
+    voice.ended:Disconnect()
+    sound:Destroy()
+end
+
+function SoundEngine:stopAll()
+    for sound in table.clone(self.voices) do self:stop(sound) end
 end
 
 function SoundEngine:destroy()
-    for s in pairs(self.voices) do
-        s:Destroy()
-    end
-    table.clear(self.voices)
+    self.destroyed = true
+    self:stopAll()
 end
+
 return SoundEngine

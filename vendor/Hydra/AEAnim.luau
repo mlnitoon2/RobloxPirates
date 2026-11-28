@@ -147,6 +147,7 @@ function AEAnim:updateEffects(effects, dt)
             and (l.endTime <= l.start or e.time < l.endTime)
         if state.lastTime and e.time < state.lastTime then
             state.active = false
+            if state.voice then self.sound:stop(state.voice); state.voice = nil end
             if state.particle then
                 state.particle:stop(true)
             end
@@ -157,7 +158,7 @@ function AEAnim:updateEffects(effects, dt)
                 and state.lastTimeBefore < l.start
                 and e.time >= l.start
             if (active or crossed) and not state.active and not self.muted and self.visible then
-                self.sound:play(l.path)
+                state.voice = self.sound:play(l.path)
             end
         else
             if not state.particle then
@@ -178,6 +179,9 @@ function AEAnim:updateEffects(effects, dt)
                 elseif not active and state.active then
                     state.particle:stop(false)
                 end
+                state.particle.scale = self.scale
+                state.particle.z = self.z
+                state.particle:setVisible(self.visible)
                 state.particle:setPosition(pos, false)
                 state.particle:tick(dt)
             end
@@ -202,6 +206,7 @@ function AEAnim:clearEffects()
         self.tail = nil
     end
     for _, state in pairs(self.effects) do
+        if state.voice then self.sound:stop(state.voice) end
         if state.particle then
             state.particle:destroy()
         end
@@ -219,8 +224,10 @@ function AEAnim:play(loop)
     end
     self.loop = loop == nil and (self.comp.marker or -1) >= 0 or loop == true
     if self.time >= self.comp.duration then
+        self:clearEffects()
         self:seek(0)
     end
+    self.sound:setPaused(false)
     if self.connection then
         self.connection:Disconnect()
     end
@@ -311,6 +318,9 @@ end
 
 function AEAnim:SetVisible(value)
     self.visible = value == true
+    for _, state in self.effects do
+        if state.particle then state.particle:setVisible(self.visible) end
+    end
     self:seek(self.time)
 end
 

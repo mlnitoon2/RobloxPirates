@@ -27,6 +27,7 @@ local function part(o, isRaft)
         bp = int(o, "current_bp"),
         state = int(o, "state"),
         remaining = int(o, "time_remaining_secs"),
+        flipped = int(o, "flipped"),
         components = {},
     }
 end
@@ -79,6 +80,10 @@ function Player:initWithProfile(profile)
                 type = component.component_id,
                 bp = component.current_bp,
                 state = component.state,
+                x = component.pos_x,
+                y = component.pos_y,
+                flipped = component.flipped,
+                finish_at = component.finish_at,
             }
         end
         self.rafts[entry.id] = entry

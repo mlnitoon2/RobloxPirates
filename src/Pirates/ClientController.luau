@@ -457,7 +457,7 @@ function ClientController.start(ownerScript: LocalScript)
             return
         end
         local restore = hideScene()
-        battleOverlay = BattleView.open(scene, resources, gameClient, function()
+        battleOverlay = BattleView.open(scene, resources, gameClient, catalogue, function()
             battleOverlay = nil
             restore()
         end)

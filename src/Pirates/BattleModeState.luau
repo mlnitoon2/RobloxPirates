@@ -31,7 +31,7 @@ function Battle:reset()
 end
 
 function Battle:action(command, params, withSync)
-    if self.pending then
+    if self.pending and command ~= "gs_battle_retreat" then
         return false
     end
     params = params or {}

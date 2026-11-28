@@ -4,7 +4,7 @@ local Hydra = require(ReplicatedStorage.Hydra)
 local RaftRenderer = {}
 RaftRenderer.__index = RaftRenderer
 
-function RaftRenderer.new(parent, resources)
+function RaftRenderer.new(parent, resources, zOffset)
     return setmetatable({
         parent = parent,
         resources = resources,
@@ -12,6 +12,7 @@ function RaftRenderer.new(parent, resources)
         animations = {},
         timers = {},
         showGrid = false,
+        zOffset = zOffset or 0,
     }, RaftRenderer)
 end
 
@@ -38,7 +39,7 @@ function RaftRenderer:draw(raft, ocean)
             scale,
             0,
             1,
-            z
+            z + self.zOffset
         )
         return true
     end
@@ -49,6 +50,13 @@ function RaftRenderer:draw(raft, ocean)
     local visible = drawCell("core", base, center, scale, 5)
     if not visible then
         visible = drawCell("wood", self.resources:raw("gfx/rafts/raft_wood.png"), center, scale, 5)
+    end
+    if raft.state == 2 then
+        local damaged = self.resources:cell("xml_resources/texture_busted_raft.xml", "busted_raft_01")
+        if drawCell("damagedRaft", damaged, center, scale, 8) then
+            if self.sprites.core then self.sprites.core.gui.Visible = false end
+            if self.sprites.wood then self.sprites.wood.gui.Visible = false end
+        end
     end
     if self.showGrid then
         drawCell("grid", self.resources:raw("gfx/rafts/raft_grid.png"), center, scale, 6)
@@ -62,7 +70,9 @@ function RaftRenderer:draw(raft, ocean)
         if asset and asset:match("%.pvr$") then
             asset = asset:gsub("%.pvr$", ".png")
         end
-        if c.state == 1 then
+        if raft.state == 2 then
+            covered[id] = true
+        elseif c.state == 1 then
             local construction =
                 self.resources:cell("xml_resources/rp_menu.xml", "construction_robots")
             if drawCell("construction" .. id, construction, p, scale, 80) then
@@ -78,7 +88,7 @@ function RaftRenderer:draw(raft, ocean)
                 timer.TextStrokeTransparency = 0.25
                 timer.Font = Enum.Font.GothamBold
                 timer.TextSize = 12
-                timer.ZIndex = 95
+                timer.ZIndex = 95 + self.zOffset
                 timer.Parent = self.parent
                 self.timers[id] = timer
             end
@@ -113,10 +123,10 @@ function RaftRenderer:draw(raft, ocean)
                 a.scale = ocean.zoom * 0.5
                 a.origin = p
                     - Vector2.new(
-                        comp.width * a.scale / 2,
-                        comp.height * a.scale / 2 + 12 * ocean.zoom
+                        a.comp.width * a.scale / 2,
+                        a.comp.height * a.scale / 2 + 12 * ocean.zoom
                     )
-                a.z = 40 + (c.position.X + c.position.Y) * 10
+                a.z = self.zOffset + 40 + (c.position.X + c.position.Y) * 10
                 a:seek(a.time)
                 for _, sprite in ipairs(a.sprites) do
                     if sprite.gui.Visible then
@@ -161,6 +171,33 @@ function RaftRenderer:draw(raft, ocean)
         end
     end
     return visible, covered
+end
+
+function RaftRenderer:playAttack()
+    for _, animation in self.animations do
+        local group = animation.group
+        local names = {}
+        for name in group or {} do
+            local normalized = string.lower(name)
+            if normalized == "attack" or normalized == "fire" or normalized == "shoot" or normalized == "attack_front" or normalized == "fire_front" then
+                table.insert(names, name)
+            end
+        end
+        table.sort(names)
+        local selected = names[1]
+        if selected then
+            local idle = animation.comp.name
+            animation:setAnimation(selected)
+            animation.finished = function()
+                animation.finished = nil
+                if animation:hasAnimation(idle) then
+                    animation:setAnimation(idle)
+                    animation:play()
+                end
+            end
+            animation:play(false)
+        end
+    end
 end
 
 function RaftRenderer:destroy()

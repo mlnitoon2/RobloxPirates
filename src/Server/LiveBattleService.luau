@@ -138,8 +138,13 @@ local function settleRound(session)
         return true
     end
 
+    if session.settling then return false end
+    session.settling = true
     local match = session.match
-    for side, player in session.players do
+    -- Apply non-rewarded participants first. The rewarded participant is last.
+    local order = match.winner == 1 and {2, 1} or {1, 2}
+    for _, side in order do
+        local player = session.players[side]
         if not pending.committed[side] then
             local ok, gold = PlayerDataService.commitBattleRound(
                 player,
@@ -151,9 +156,13 @@ local function settleRound(session)
             if ok then
                 pending.committed[side] = true
                 pending.gold[side] = gold
+            else
+                session.settling = false
+                return false
             end
         end
     end
+    session.settling = false
 
     if not pending.committed[1] or not pending.committed[2] then
         return false

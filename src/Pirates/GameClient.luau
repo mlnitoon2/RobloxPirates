@@ -224,7 +224,7 @@ function GameClient:handleBattleData(command, packet)
         end
         self.player:HandleBattleOutcome(packet.results)
         self.opponent:HandleBattleOutcome(packet.results)
-        if own.state == 2 or enemy.state == 2 then
+        if not self.liveBattle and (own.state == 2 or enemy.state == 2) then
             self.battle.phase = "Positioning"
             self.battle.needReady = false
         end
