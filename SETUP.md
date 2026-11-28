@@ -188,3 +188,7 @@ GitHub Actions compiles Luau, runs pure logic tests and attempts a Rojo build. T
 ## Pass 13 resource pack
 
 Extract `RobloxPirates-pass13-generated.zip` into the repository root, replacing `src/Generated` files. It includes the original converted menus/templates and 154 alpha masks covering 203 image paths. To regenerate masks from your staged media: `py -m pip install Pillow` then `py tools/alpha_masks.py src/upload-files.json staging src/Generated`. The media asset ID upload step remains required; no developer products were added.
+
+## Pass 14
+
+The Pass 13 generated pack is compatible with Pass 14 (extract only `src/Generated`); converted media remains separate. Original artwork IDs still need installing. No monetization changes.

@@ -309,12 +309,18 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
         end
         local listeners = {}
         function elementObject:SetupGenericListener(bus, message, event)
+            if bus == self then
+                bus = context.bus
+            end
             if bus and bus.listen then
                 local listenerKey = message .. ":" .. event
                 if listeners[listenerKey] then
                     return
                 end
                 local sub = bus:listen(message, function(msg)
+                    if type(msg) == "table" and msg.receiver and msg.receiver ~= self then
+                        return
+                    end
                     context:dispatch(key, event, nil, msg)
                 end)
                 listeners[listenerKey] = sub
@@ -797,6 +803,9 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
     end
     local rootListeners = {}
     function rootObject:SetupGenericListener(bus, message, event)
+        if bus == self then
+            bus = context.bus
+        end
         if not bus or not bus.listen then
             return
         end
@@ -805,6 +814,9 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
             return
         end
         local sub = bus:listen(message, function(msg)
+            if type(msg) == "table" and msg.receiver and msg.receiver ~= self then
+                return
+            end
             context:dispatch("", event, nil, msg)
         end)
         rootListeners[listenerKey] = sub
@@ -1001,6 +1013,11 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 cos = math.cos,
                 sqrt = math.sqrt,
                 pi = math.pi,
+                fmod = math.fmod,
+                pow = function(x, y)
+                    return x ^ y
+                end,
+                mod = math.fmod,
             },
             tonumber = tonumber,
             tostring = tostring,
@@ -1028,9 +1045,12 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
             entry.source = substitute(e.text or "", entry.variables or {})
         end
         local unsupported = MenuScript.run(entry.source, env, scriptGlobals)
+        local eventKey = entry.key .. ":" .. e.attrs.name
         if #unsupported > 0 then
             context.unsupported = context.unsupported or {}
-            context.unsupported[entry.key .. ":" .. e.attrs.name] = unsupported
+            context.unsupported[eventKey] = unsupported
+        elseif context.unsupported then
+            context.unsupported[eventKey] = nil
         end
     end
     local depth = 0

@@ -1,8 +1,8 @@
 # Raft Pirates — Roblox port
 
-![Estimated client progress](https://img.shields.io/badge/Client_port-80%25-orange)
+![Estimated client progress](https://img.shields.io/badge/Client_port-82%25-orange)
 
-**Estimated client port progress: 80%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
+**Estimated client port progress: 82%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
 
 Raft Pirates, reconstructed for Roblox using HydraLuau. The repository remains named RobloxPirates. In-game branding retains the original Raft Pirates title. This is an in-development Roblox client and server, not a finished game.
 
@@ -38,6 +38,10 @@ Connect the plugin and press Play. HydraLuau is vendored at a recorded commit so
 - Generic Menu Redux and AE playback supplied by HydraLuau, including the actual extracted diving robot tracks. Optional raft artwork rendering, parallax diving layers, sound hooks, and offline inventory/map/shop inspection panels.
 
 Pass 5 replaces preview build objects and prices with the imported private-server catalogue. Server-backed construction, purchases, world state and tutorial progression are partially implemented. Snapshot battles are now available; live two-player combat, full progression and dynamic menus remain incomplete. Shop and inventory use PlayerState-backed data when the static pack is installed. Static menu data is included but not a verified recreation. PlayerState is required for persistence; the original combat backend and complete SmartBlox responses remain unfinished.
+
+## Pass 14
+
+Repair-all restores damaged components and returns child BP updates. Salvage is restricted to wreckage, and removing a raft cannot disconnect the fleet (native CheckForHoles). The supplied server repairs for free and does not refund removal materials; the original gold/material formula has not been recovered. Six original templates and 23 atlas entries are committed, and the battle dice slider uses the original number and slider art with mouse/touch selection. Exact original BP-risk limits are unknown. Hydra menu scoping and targeted receivers are synced. Developer products are unchanged.
 
 ## Pass 13
 

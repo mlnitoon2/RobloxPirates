@@ -102,7 +102,8 @@ function AEAnim:seek(t, dt)
             local sx = math.sqrt(d.a * d.a + d.b * d.b)
             local sy = math.sqrt(d.c * d.c + d.d * d.d)
             local width, height =
-                override.width or math.max(1, d.cropW), override.height or math.max(1, d.cropH)
+                override.width or math.max(1, d.cropW or 1),
+                override.height or math.max(1, d.cropH or 1)
             local cx, cy = width / 2, height / 2
             label.Position =
                 UDim2.fromOffset(d.tx + d.a * cx + d.c * cy, d.ty + d.b * cx + d.d * cy)

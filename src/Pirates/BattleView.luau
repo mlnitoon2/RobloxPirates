@@ -6,6 +6,7 @@ local Widgets = require(script.Parent.Widgets)
 local BattleRafts = require(script.Parent.BattleRafts)
 local BattlePlacementView = require(script.Parent.BattlePlacementView)
 local BattleMenus = require(script.Parent.BattleMenus)
+local DiceSlider = require(script.Parent.DiceSlider)
 local BattleView = {}
 
 local MENU_SHEET = "xml_resources/rp_menu.xml"
@@ -198,11 +199,17 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                 end
             else
                 local label = Widgets.text(controls, "Count", "Dice: " .. count, 0, 0, 640, 28, 240)
-                for i = 1, 8 do
-                    button("Dice" .. i, tostring(i), 16 + (i - 1) * 76, 35, 70, function()
-                        count = i
-                        label.Text = "Dice: " .. count
-                    end)
+                local slider=DiceSlider.mount(controls,resources,count,function(value)
+                    count=value
+                    label.Text="Dice: "..count
+                end)
+                if not slider then
+                    for i = 1, 8 do
+                        button("Dice" .. i, tostring(i), 16 + (i - 1) * 76, 35, 70, function()
+                            count = i
+                            label.Text = "Dice: " .. count
+                        end)
+                    end
                 end
                 if gameClient.liveBattle then
                     local function choices(player, raftId, weaponsOnly)
