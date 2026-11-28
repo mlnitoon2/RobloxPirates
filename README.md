@@ -1,8 +1,8 @@
 # Raft Pirates — Roblox port
 
-![Estimated client progress](https://img.shields.io/badge/Client_port-79%25-orange)
+![Estimated client progress](https://img.shields.io/badge/Client_port-80%25-orange)
 
-**Estimated client port progress: 79%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
+**Estimated client port progress: 80%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
 
 Raft Pirates, reconstructed for Roblox using HydraLuau. The repository remains named RobloxPirates. In-game branding retains the original Raft Pirates title. This is an in-development Roblox client and server, not a finished game.
 
@@ -40,6 +40,8 @@ Connect the plugin and press Play. HydraLuau is vendored at a recorded commit so
 Pass 5 replaces preview build objects and prices with the imported private-server catalogue. Server-backed construction, purchases, world state and tutorial progression are partially implemented. Snapshot battles are now available; live two-player combat, full progression and dynamic menus remain incomplete. Shop and inventory use PlayerState-backed data when the static pack is installed. Static menu data is included but not a verified recreation. PlayerState is required for persistence; the original combat backend and complete SmartBlox responses remain unfinished.
 
 ## Pass 13
+
+Private-server dive info, dive collection and purchase result field schemas now use PlayerState-derived values. These are response bodies only; the original asynchronous extension command names and SmartBlox runtime integration still require verification.
 
 Original stance-confirmation XML added and bound to battle readiness/retreat. Original ObjectSelectPopup and ObjectActionButton templates are used when installed from the generated resource pack; flip and unavailable artwork retain fallback controls. The new offline alpha-mask generator supports cropped sprite picking. All 154 unique generated masks (203 texture keys) are distributed in the Pass 13 resource pack rather than uploaded to Roblox.
 

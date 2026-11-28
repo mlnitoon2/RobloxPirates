@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StaticData = require(ReplicatedStorage.StaticData)
 local PlayerDataService = require(script.Parent.PlayerDataService)
 local RequestService = require(script.Parent.RequestService)
+local LegacyPayloads = require(script.Parent.LegacyPayloads)
 
 local SmartBloxService = {}
 
@@ -123,6 +124,19 @@ function SmartBloxService.start()
                 return o
             end)
         end
+        Server:addRequestHandler("dive_info",function(user,params)
+            if not RequestService.isAuthenticated(user.Player) or not RequestService.allow(user.Player) then
+                return encode({success=false,message="Not authenticated or rate limited"})
+            end
+            local profile=PlayerDataService.getProfile(user.Player)
+            local parentId,objectId=params:getInt("parent_id"),params:getInt("object_id")
+            local zone=StaticData.zones[profile.world.zone]
+            local row=LegacyPayloads.diveInfo(profile,zone,parentId,objectId,os.time())
+            if not row then return encode({success=false,message="Diving unit not found"}) end
+            local response=encode(row)
+            response:putSFSArray("bonus_items",Array.new())
+            return response
+        end)
         local commands = {
             "gs_build_add",
             "gs_build_update",
@@ -181,7 +195,17 @@ function SmartBloxService.start()
                     parameters.new_parent_id = nil
                 end
 
+                local before = PlayerDataService.getProfile(user.Player)
                 local result = RequestService.handle(user.Player, cmd, parameters)
+                if cmd == 'purchase_item' then
+                    local after=PlayerDataService.getProfile(user.Player)
+                    if before and after then
+                        local row,changes=LegacyPayloads.purchase(before,after,result.success)
+                        local response=encode(row)
+                        response:putSFSArray('materials_changed',array(changes))
+                        return response
+                    end
+                end
                 if not result.success then
                     return encode({ success = false, message = result.message or "Request failed" })
                 end
@@ -260,6 +284,16 @@ function SmartBloxService.start()
                         state = 0,
                         time_remaining_secs = 0,
                     })
+                elseif cmd == "dive_start" then
+                    local row=LegacyPayloads.diveInfo(profile,StaticData.zones[profile.world.zone],parameters.parent_id,parameters.object_id,os.time())
+                    if not row then return encode({success=false,message="Diving unit not found"}) end
+                    local response=encode(row)
+                    response:putSFSArray("bonus_items",Array.new())
+                    return response
+                elseif cmd == "dive_collect" then
+                    local response=encode({silent=false,bonus=false,diver=true})
+                    response:putSFSArray("materials_changed",array(LegacyPayloads.materialChanges(before,profile)))
+                    return response
                 elseif cmd == "gs_build_update" then
                     return encode({ success = true })
                 elseif cmd == "zone_goto" then
