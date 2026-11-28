@@ -64,9 +64,17 @@ function BattleLobby.open(parent, gameClient, playerProfile, onClose)
                         return
                     end
                     busy = true
-                    local moved,message=playerProfile:request("gs_map_move",{map_x=opponent.mapX,map_y=opponent.mapY})
-                local accepted=false
-                if moved then accepted,message=gameClient:requestLiveBattle("invite_battle",{opponentUserId=opponent.userId}) end
+                    local moved, message = playerProfile:request(
+                        "gs_map_move",
+                        { map_x = opponent.mapX, map_y = opponent.mapY }
+                    )
+                    local accepted = false
+                    if moved then
+                        accepted, message = gameClient:requestLiveBattle(
+                            "invite_battle",
+                            { opponentUserId = opponent.userId }
+                        )
+                    end
                     busy = false
                     if closed then
                         return
@@ -83,9 +91,15 @@ function BattleLobby.open(parent, gameClient, playerProfile, onClose)
                     return
                 end
                 busy = true
-                local moved,message=playerProfile:request("gs_map_move",{map_x=opponent.mapX,map_y=opponent.mapY})
-                local accepted=false
-                if moved then accepted,message=gameClient:startSnapshotBattle(opponent.userId,playerProfile.data) end
+                local moved, message = playerProfile:request(
+                    "gs_map_move",
+                    { map_x = opponent.mapX, map_y = opponent.mapY }
+                )
+                local accepted = false
+                if moved then
+                    accepted, message =
+                        gameClient:startSnapshotBattle(opponent.userId, playerProfile.data)
+                end
                 busy = false
                 if closed then
                     return

@@ -250,10 +250,15 @@ function ClientController.start(ownerScript: LocalScript)
                 buildMode = "Build"
                 modeButton.Text = buildMode
                 needsRedraw = true
-            end, function(opponent,live)
+            end, function(opponent, live)
                 if live then
-                    local ok,message=gameClient:requestLiveBattle("invite_battle",{opponentUserId=opponent.user_id})
-                    if not ok then warn("Raft Pirates live challenge:",message) end
+                    local ok, message = gameClient:requestLiveBattle(
+                        "invite_battle",
+                        { opponentUserId = opponent.user_id }
+                    )
+                    if not ok then
+                        warn("Raft Pirates live challenge:", message)
+                    end
                     return ok
                 end
                 local success, message = gameClient:startSnapshotBattle(
@@ -468,8 +473,10 @@ function ClientController.start(ownerScript: LocalScript)
             if success then
                 showOcean()
                 task.defer(function()
-                    local ok,err=gameClient:requestLiveBattle("arrive_battle",{})
-                    if not ok then warn("Raft Pirates live battle arrival:",err) end
+                    local ok, err = gameClient:requestLiveBattle("arrive_battle", {})
+                    if not ok then
+                        warn("Raft Pirates live battle arrival:", err)
+                    end
                 end)
             end
 

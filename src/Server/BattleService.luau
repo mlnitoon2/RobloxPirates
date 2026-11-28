@@ -48,17 +48,15 @@ local function getOpponents(player)
     end
     for _, row in World.list(player, profile.world.zone) do
         if row.safe == 0 and row.available and row.battle_points > 0 then
-            table.insert(
-                opponents,
-                {
-                    userId = row.user_id,
-                    displayName = row.display_name,
-                    battlePoints = row.battle_points,
-                    mapX=row.map_x,mapY=row.map_y,
-                    bot = row.bot,
-                    localServer = row.local_server,
-                }
-            )
+            table.insert(opponents, {
+                userId = row.user_id,
+                displayName = row.display_name,
+                battlePoints = row.battle_points,
+                mapX = row.map_x,
+                mapY = row.map_y,
+                bot = row.bot,
+                localServer = row.local_server,
+            })
         end
     end
     return opponents

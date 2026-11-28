@@ -252,7 +252,7 @@ function BattleRules.apply(battle, command, parameters, rollDice)
                 )
             else
                 battle.phase = "position"
-                battle.positioned=not battle.attacker
+                battle.positioned = not battle.attacker
                 battle.ownRaft = nil
                 battle.opponentRaft = nil
             end

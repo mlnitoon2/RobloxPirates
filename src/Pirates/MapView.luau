@@ -309,21 +309,23 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
         }
         button("btn_return", 30, closeDialog)
         if not opponent.bot then
-            local live=Instance.new("TextButton")
-            live.Name="LiveChallenge"
-            live.Text=opponent.local_server and "Live fight" or "Join server"
-            live.Size=UDim2.fromOffset(116,32)
-            live.Position=UDim2.fromOffset(112,56)
-            live.BackgroundColor3=Color3.fromRGB(40,113,139)
-            live.TextColor3=Color3.new(1,1,1)
-            live.ZIndex=411
-            live.Parent=panel
+            local live = Instance.new("TextButton")
+            live.Name = "LiveChallenge"
+            live.Text = opponent.local_server and "Live fight" or "Join server"
+            live.Size = UDim2.fromOffset(116, 32)
+            live.Position = UDim2.fromOffset(112, 56)
+            live.BackgroundColor3 = Color3.fromRGB(40, 113, 139)
+            live.TextColor3 = Color3.new(1, 1, 1)
+            live.ZIndex = 411
+            live.Parent = panel
             live.Activated:Connect(function()
-                if onAttack(opponent,true) then close() end
+                if onAttack(opponent, true) then
+                    close()
+                end
             end)
         end
         button("btn_battlemap", 245, function()
-            if onAttack(opponent,false) then
+            if onAttack(opponent, false) then
                 close()
             else
                 closeDialog()

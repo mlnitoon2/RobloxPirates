@@ -53,18 +53,15 @@ local function copyFleet(profile)
             components = {},
         }
         for _, part in raft.components or {} do
-            table.insert(
-                row.components,
-                {
-                    user_raft_component_id = part.user_raft_component_id,
-                    component_id = part.component_id,
-                    pos_x = part.pos_x,
-                    pos_y = part.pos_y,
-                    current_bp = part.current_bp,
-                    state = part.state,
-                    flipped = part.flipped or 0,
-                }
-            )
+            table.insert(row.components, {
+                user_raft_component_id = part.user_raft_component_id,
+                component_id = part.component_id,
+                pos_x = part.pos_x,
+                pos_y = part.pos_y,
+                current_bp = part.current_bp,
+                state = part.state,
+                flipped = part.flipped or 0,
+            })
         end
         table.insert(rafts, row)
     end
@@ -219,18 +216,15 @@ local function zoneBots(zone)
             },
         }
         if zone >= 2 then
-            table.insert(
-                parts,
-                {
-                    user_raft_component_id = 20 + i,
-                    component_id = 8,
-                    pos_x = 4,
-                    pos_y = 4,
-                    current_bp = 175,
-                    state = 0,
-                    flipped = 0,
-                }
-            )
+            table.insert(parts, {
+                user_raft_component_id = 20 + i,
+                component_id = 8,
+                pos_x = 4,
+                pos_y = 4,
+                current_bp = 175,
+                state = 0,
+                flipped = 0,
+            })
         end
         local row = {
             user_id = -10000 - zone * 10 - i,
