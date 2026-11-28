@@ -414,7 +414,7 @@ local function process(player, command, parameters)
             return fail("Collect battle result first")
         end
         if LiveBattleRules.offerRetaliation(match, side) then
-            session.retreatInitiator=side
+            session.retreatInitiator = side
             session.nextRollAt = math.max(session.nextRollAt, os.clock())
             session.expiresAt = os.clock() + INVITE_SECONDS
             for participantSide, participant in session.players do
@@ -429,9 +429,13 @@ local function process(player, command, parameters)
         end
         if match.phase == "fight" or session.hasFought then
             -- Declining the attacker\'s retaliation offer is not itself desertion.
-            local payer=player
-            if match.retaliationSide==side and not match.retaliationAccepted and session.retreatInitiator then
-                payer=session.players[session.retreatInitiator]
+            local payer = player
+            if
+                match.retaliationSide == side
+                and not match.retaliationAccepted
+                and session.retreatInitiator
+            then
+                payer = session.players[session.retreatInitiator]
             end
             local profile = PlayerDataService.getProfile(payer)
             if not profile then
