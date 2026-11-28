@@ -7,6 +7,7 @@ local PlayerState = require(ReplicatedStorage.Libraries.PlayerState.PlayerStateS
 local PlayerDataService = require(script.Parent.PlayerDataService)
 local RequestService = require(script.Parent.RequestService)
 local BattleRules = require(script.Parent.BattleRules)
+local World=require(script.Parent.WorldDirectory)
 
 local BattleService = {}
 
@@ -40,42 +41,14 @@ local function validParameters(parameters)
 end
 
 local function getOpponents(player)
-    local profile = PlayerDataService.getProfile(player)
-    local opponents = {}
-
-    if not profile then
-        return opponents
-    end
-
-    for _, opponent in Players:GetPlayers() do
-        if opponent == player or not RequestService.isAuthenticated(opponent) then
-            continue
-        end
-        local opponentProfile = PlayerDataService.getProfile(opponent)
-        if
-            not opponentProfile
-            or opponentProfile.world.zone ~= profile.world.zone
-            or opponentProfile.world.safe
-        then
-            continue
-        end
-
-        local battlePoints = 0
-        for _, raft in opponentProfile.rafts do
-            if raft.state == 0 then
-                battlePoints += raft.current_bp
-            end
-        end
-
-        if battlePoints > 0 then
-            table.insert(opponents, {
-                userId = opponent.UserId,
-                displayName = opponent.DisplayName,
-                battlePoints = battlePoints,
-            })
+    local profile=PlayerDataService.getProfile(player)
+    local opponents={}
+    if not profile then return opponents end
+    for _,row in World.list(player,profile.world.zone) do
+        if row.safe==0 and row.available and row.battle_points>0 then
+            table.insert(opponents,{userId=row.user_id,displayName=row.display_name,battlePoints=row.battle_points,bot=row.bot,localServer=row.local_server})
         end
     end
-
     return opponents
 end
 
@@ -92,22 +65,21 @@ local function startBattle(player, opponentUserId, debugBattle)
         return { success = false, message = "Sail outside the safe zone first" }
     end
 
-    local found = debugBattle == true
-    for _, opponent in getOpponents(player) do
-        if opponent.userId == opponentUserId then
-            found = true
-            break
+    local opponentProfile
+    if debugBattle then
+        local opponent=Players:GetPlayerByUserId(opponentUserId)
+        if opponent and opponent~=player then opponentProfile=PlayerDataService.getProfile(opponent) end
+    else
+        local row=World.lookup(player,ownProfile.world.zone,opponentUserId)
+        if row and row.safe==0 and row.available and row.rafts and row.battle_points>0 then
+            -- All world encounters are coordinate-validated on the server.
+            if not World.sameTile(ownProfile.world.zone,ownProfile.world.x,ownProfile.world.y,row.map_x,row.map_y) then
+                return {success=false,message="Sail to that pirate first"}
+            end
+            opponentProfile={display_name=row.display_name,rafts=row.rafts}
         end
     end
-    if not found then
-        return { success = false, message = "Opponent unavailable" }
-    end
-
-    local opponent = Players:GetPlayerByUserId(opponentUserId)
-    local opponentProfile = opponent and PlayerDataService.getProfile(opponent)
-    if not opponentProfile or opponent == player then
-        return { success = false, message = "Opponent unavailable" }
-    end
+    if not opponentProfile then return {success=false,message="Opponent unavailable"} end
 
     local battle = BattleRules.new(
         PlayerState.Clone(ownProfile, true),
@@ -116,6 +88,7 @@ local function startBattle(player, opponentUserId, debugBattle)
         NativeTuning
     )
     battle.debug = debugBattle == true
+    battle.fairFight = not battle.debug
     battle.id = HttpService:GenerateGUID(false)
     battle.expiresAt = os.clock() + BATTLE_TIMEOUT
     battle.nextRollAt = 0
@@ -143,7 +116,7 @@ local function process(player, command, parameters)
         if command == "gs_debug_battle" and player.Name ~= "mlnitoon2" then
             return { success = false, message = "Unauthorized" }
         end
-        if type(parameters.opponentUserId) ~= "number" or parameters.opponentUserId <= 0 then
+        if type(parameters.opponentUserId) ~= "number" or parameters.opponentUserId == 0 then
             return { success = false, message = "Invalid opponent" }
         end
         return startBattle(player, parameters.opponentUserId, command == "gs_debug_battle")
@@ -162,7 +135,18 @@ local function process(player, command, parameters)
         return { success = false, message = "Wait for dice playback" }
     end
 
-    local accepted, packets, completion = BattleRules.apply(battle, command, parameters, function()
+    if command=="gs_battle_plunder" and os.clock()<battle.nextRollAt then return {success=false,message="Wait for dice playback"} end
+    -- Stage combat so failed persistence cannot advance the authoritative round.
+    local staged=table.clone(battle)
+    staged.ownRafts=PlayerState.Clone(battle.ownRafts,true)
+    staged.opponentRafts=PlayerState.Clone(battle.opponentRafts,true)
+    if battle.ownRaft then
+        for _,raft in staged.ownRafts do if raft.user_raft_id==battle.ownRaft.user_raft_id then staged.ownRaft=raft end end
+    end
+    if battle.opponentRaft then
+        for _,raft in staged.opponentRafts do if raft.user_raft_id==battle.opponentRaft.user_raft_id then staged.opponentRaft=raft end end
+    end
+    local accepted, packets, completion = BattleRules.apply(staged, command, parameters, function()
         return random:NextInteger(1, 6)
     end)
 
@@ -171,33 +155,29 @@ local function process(player, command, parameters)
     end
 
     if command == "gs_battle_attack" or command == "gs_battle_defend" then
-        battle.nextRollAt = os.clock() + 2.5
+        if not staged.debug then
+            local changes={}
+            for _,raft in staged.ownRafts do
+                table.insert(changes,{id=raft.user_raft_id,bp=raft.current_bp,components={}})
+            end
+            local ok=PlayerDataService.commitBattleRound(player,staged.id,staged.sync,changes,0,{})
+            if not ok then return {success=false,message="Unable to save damage; retry"} end
+        end
+        staged.nextRollAt=os.clock()+2.5
     end
+    battle=staged
+    battles[player]=battle
 
     if completion == "plunder" then
         if os.clock() < battle.nextRollAt then
             return { success = false, message = "Wait for dice playback" }
         end
-        if battle.won and not battle.debug then
-            local profile = PlayerDataService.getProfile(player)
-            if not profile then
-                return { success = false, message = "Unable to collect reward" }
-            end
-            local reward = os.time() - (profile.last_live_reward_at or 0) >= REWARD_COOLDOWN and 25
-                or 0
-            -- Use the same persistent receipt and cooldown as live combat.
-            -- Snapshots never mutate the real opponent's profile.
-            local committed = PlayerDataService.commitBattleRound(
-                player,
-                battle.id,
-                battle.sync,
-                {},
-                reward,
-                {}
-            )
-            if not committed then
-                return { success = false, message = "Unable to collect reward" }
-            end
+        if not battle.debug then
+            local profile=PlayerDataService.getProfile(player)
+            if not profile then return {success=false,message="Unable to collect reward"} end
+            local reward=battle.won and os.time()-(profile.last_live_reward_at or 0)>=REWARD_COOLDOWN and 25 or 0
+            local committed=PlayerDataService.commitBattleRound(player,battle.id,battle.sync+1,{},reward,{},battle.won and "win" or "loss")
+            if not committed then return {success=false,message="Unable to collect reward"} end
         end
         cooldowns[player] = os.clock() + REWARD_COOLDOWN
         clearBattle(player)

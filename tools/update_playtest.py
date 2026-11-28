@@ -30,6 +30,10 @@ tools/fix_dive_texture.py
 tools/dive-clean-upload.json
 src/Pirates/GameClient.luau
 src/Server/BattleService.luau
+src/Server/BattleRules.luau
+src/Server/LiveBattleService.luau
+src/Server/WorldDirectory.luau
+src/Pirates/BattleLobby.luau
 src/Pirates/RaftRenderer.luau
 src/Pirates/FleetView.luau
 src/Pirates/DiveView.luau

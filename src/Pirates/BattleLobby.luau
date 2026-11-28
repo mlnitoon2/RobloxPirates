@@ -58,6 +58,7 @@ function BattleLobby.open(parent, gameClient, playerProfile, onClose)
                 44,
                 240
             )
+            if opponent.localServer and not opponent.bot then
             Widgets.button(list, "Challenge", "Challenge", 350, y + 4, 115, 36, function()
                 if closed or busy then
                     return
@@ -77,6 +78,7 @@ function BattleLobby.open(parent, gameClient, playerProfile, onClose)
                     status.Text = message
                 end
             end)
+            end
             Widgets.button(list, "Snapshot", "Snapshot", 470, y + 4, 110, 36, function()
                 if closed or busy then
                     return

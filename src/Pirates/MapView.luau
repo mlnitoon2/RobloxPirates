@@ -62,6 +62,8 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
     local viewportConnections = {}
     local animations = {}
     local sonar = {}
+    local worldShips={}
+    local attack
     local busy, closed = false, false
     local function clearMap()
         for _, a in animations do
@@ -110,6 +112,7 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
             return false
         end
         if ok then
+            if result and result.infos then worldShips=result.infos end
             if command == "ping_sonar" then
                 sonar = result and result.infos or {}
             end
@@ -118,6 +121,7 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
                 closeDialog()
             end
             render()
+            if command=="gs_map_move" and result and result.encounter and attack then attack(result.encounter) end
         else
             warn("Raft Pirates map:", message)
         end
@@ -245,7 +249,7 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
         a:play(true)
         table.insert(animations, a)
     end
-    local function attack(opponent)
+    attack = function(opponent)
         if opponent.safe == 1 or not onAttack or busy then
             return
         end
@@ -358,12 +362,15 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
             )
             request("gs_map_move", { map_x = x, map_y = y })
         end)
-        for _, pirate in sonar do
-            if pirate.zone == world.zone then
-                local x, y = (pirate.map_x + 100) / 200 * w, (pirate.map_y + 100) / 200 * h
-                mapMarker(map, pirate.safe == 1 and "map_raft_sonar_safe" or "map_raft_sonar", x, y)
-                touch(map, "Pirate" .. pirate.user_id, 30, 30, x - 15, y - 15, 250, function()
-                    attack(pirate)
+        local scanned={}
+        for _,pirate in sonar do scanned[pirate.user_id]=true end
+        for _,pirate in worldShips do
+            if pirate.zone==world.zone then
+                local x,y=(pirate.map_x+100)/200*w,(pirate.map_y+100)/200*h
+                local icon=scanned[pirate.user_id] and (pirate.safe==1 and "map_raft_sonar_safe" or "map_raft_sonar") or (pirate.safe==1 and "map_raft_safe" or "map_enemy")
+                mapMarker(map,icon,x,y)
+                touch(map,"Pirate"..pirate.user_id,28,28,x-14,y-14,250,function()
+                    if not dialog then request("gs_map_move",{map_x=pirate.map_x,map_y=pirate.map_y}) end
                 end)
             end
         end
@@ -563,6 +570,12 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
     if success then
         context = mounted
         render()
+        task.spawn(function()
+            while not closed do
+                if not busy and not dialog and not profile.busy then request("world_map",{}) end
+                task.wait(10)
+            end
+        end)
         local canvas = parent.Parent
         for _, attribute in { "ViewportWidth", "ViewportHeight" } do
             table.insert(

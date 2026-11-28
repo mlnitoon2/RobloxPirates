@@ -13,6 +13,7 @@ local rateLimits = {}
 
 local commandParameters = {
     gs_player = {},
+    world_map = {},
     gs_settings = { music = "number", sfx = "number" },
     admin_material = { material_id = "number", amount = "number" },
     admin_cheat = { type = "string", target = "string" },
