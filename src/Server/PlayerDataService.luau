@@ -135,6 +135,8 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
             -- Duplicate the fleet only; no account or personal data is copied.
             updatedProfile.rafts = PlayerState.Clone(source.rafts, true)
             updatedProfile.active_dives = {}
+            updatedProfile.dive_sessions={}
+            updatedProfile.dive_multipliers={}
             updatedProfile.next_object_id =
                 math.max(updatedProfile.next_object_id or 1000, source.next_object_id or 1000)
             accepted, result = true, {}
@@ -142,6 +144,8 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
             local starter = require(ReplicatedStorage.Pirates.DefaultData).Pirates
             updatedProfile.rafts = PlayerState.Clone(starter.rafts, true)
             updatedProfile.active_dives = {}
+            updatedProfile.dive_sessions={}
+            updatedProfile.dive_multipliers={}
             accepted, result = true, {}
         elseif command == "refresh_perks" then
             accepted, result = true, {}

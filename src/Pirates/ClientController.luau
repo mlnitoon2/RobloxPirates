@@ -461,7 +461,7 @@ function ClientController.start(ownerScript: LocalScript)
             local params = { parent_id = parent, object_id = id }
             local finish = playerProfile.data.active_dives[tostring(parent) .. ":" .. tostring(id)]
             if finish then
-                local trace = pendingDiveTraces[tostring(parent) .. ":" .. tostring(id)]
+                local trace = pendingDiveTraces[tostring(id)]
                 if trace ~= nil or finish <= os.time() then
                     collectDive(parent, id, trace)
                 end
@@ -477,7 +477,7 @@ function ClientController.start(ownerScript: LocalScript)
             audio:playMP3("audio/music/underwater.mp3")
             local restore = hideScene(true)
             dive = DiveView.open(scene, canvas, resources, function(_gears, trace)
-                pendingDiveTraces[tostring(parent) .. ":" .. tostring(id)] = trace
+                pendingDiveTraces[tostring(id)] = trace
                 dive = nil
                 audio:play("audio/sfx/Core Dive Unit splash out1.wav")
                 audio:playMP3("audio/music/ambient.mp3")

@@ -464,7 +464,7 @@ data.materials["2"] = 0
 data.materials["3"] = 0
 data.materials["4"] = 0
 data.rafts[1].state = 0
-data.rafts[1].components[1].state = 0
+data.rafts[1].components = {{user_raft_component_id=2,component_id=3,pos_x=0,pos_y=0,current_bp=1000,state=0,flipped=0}}
 data.active_dives = {}
 local okDive, start = Rules.apply(data, c, "dive_start", { parent_id = 1, object_id = 2 }, 200000)
 assert(okDive and start.duration == 40 and start.finish_at == 200040)
