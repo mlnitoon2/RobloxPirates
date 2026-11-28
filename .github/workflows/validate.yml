@@ -23,6 +23,7 @@ jobs:
           /tmp/luau-build/luau tests/component_plunder.luau
           /tmp/luau-build/luau tests/weapon_targeting.luau
           /tmp/luau-build/luau tests/battle_placement.luau
+          /tmp/luau-build/luau tests/stance_switch.luau
           python -m py_compile tools/*.py
           python tools/roblox_style.py
       - name: Validate Rojo build

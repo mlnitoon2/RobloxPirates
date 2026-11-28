@@ -184,10 +184,15 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                 end
             end)
         elseif b.phase == "Fighting" then
-            if b.needReady then
+            if b.animationRemaining > 0 or b.pendingSwap then
+                Widgets.text(controls,"Playback","Resolving battle...",0,25,640,50,240)
+            elseif b.needReady then
                 button("Ready", b.swap and "Confirm stance" or "Ready", 210, 55, 220, function()
                     b:ready(b.swap)
                 end)
+                if b.swap then
+                    button("DeclineStance","Retreat",440,55,150,function() b:retreat() end)
+                end
             else
                 local label = Widgets.text(controls, "Count", "Dice: " .. count, 0, 0, 640, 28, 240)
                 for i = 1, 8 do
@@ -342,6 +347,8 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             .. tostring(b.swap)
             .. ":"
             .. tostring(b.attacker)
+            .. ":" .. tostring(b.animationRemaining > 0)
+            .. ":" .. tostring(b.pendingSwap ~= nil)
         if key ~= phaseKey then
             phaseKey = key
             rebuild()

@@ -28,6 +28,7 @@ function Battle:reset()
     self.lastResult = nil
     self.resultAttacker = false
     self.resultSequence = 0
+    self.attackPosition = nil
 end
 
 function Battle:action(command, params, withSync)
@@ -103,6 +104,7 @@ function Battle:dice(count, weaponId, targetId)
         self.phase ~= "Fighting"
         or self.needReady
         or self.animationRemaining > 0
+        or self.pendingSwap
         or count % 1 ~= 0
         or count < 1
         or count > 8
@@ -243,6 +245,7 @@ function Battle:handle(command, p)
     if command == "gs_battle_position" and self.phase == "Positioning" then
         if p.attack_position_okay then
             self.positioned = true
+            self.attackPosition = {x=p.attack_x,y=p.attack_y}
             self.sync += 1
         else
             self.message = "Position rejected"

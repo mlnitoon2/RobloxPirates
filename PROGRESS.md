@@ -1,3 +1,3 @@
-# Estimated client port progress: 74%
+# Estimated client port progress: 76%
 
-Implementation estimate. Pass 12 adds validated weapon/target selection, persistent targeted damage, C++-derived fleet placement validation, and state-aware object selection/repair controls. Original selection XML, exact stance and weapon mechanics, full media and Studio verification remain incomplete.
+Implementation estimate, not runtime parity. Pass 13 adds synchronized live stance switching, stable ownership, and correct attacker/defender dice routing. Original stance scheduling and commercial integration are not implemented as recovered behavior.

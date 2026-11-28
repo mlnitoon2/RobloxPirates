@@ -175,16 +175,13 @@ local function settleRound(session)
     session.pendingRound = nil
     session.nextRollAt = os.clock() + PLAYBACK_SECONDS
     session.expiresAt = os.clock() + MATCH_SECONDS
-    send(
-        session.players[1],
-        "gs_battle_attack",
-        { sync_counter = pending.sync, results = pending.results }
-    )
-    send(
-        session.players[2],
-        "gs_battle_defend",
-        { sync_counter = pending.sync, results = pending.results }
-    )
+    local attackingSide = match.attackSide
+    for side, participant in session.players do
+        send(participant, side == attackingSide and "gs_battle_attack" or "gs_battle_defend", {
+            sync_counter = pending.sync,
+            results = pending.results,
+        })
+    end
 
     if match.phase == "over" then
         for side, player in session.players do
@@ -194,6 +191,13 @@ local function settleRound(session)
                 gold_reward = pending.gold[side] or 0,
                 plunder_materials = match.winner == side and pending.materials[side] or {},
             })
+        end
+    else
+        local swapSync = match.sync
+        if LiveBattleRules.swapStance(match) then
+            for side, participant in session.players do
+                send(participant,"gs_swap_stance",{sync_counter=swapSync,attacker=side==match.attackSide})
+            end
         end
     end
     return true
@@ -309,16 +313,16 @@ local function process(player, command, parameters)
             defend_raft = parameters.defend_raft,
         })
     elseif command == "gs_battle_client_ready" then
-        if os.clock() < session.nextRollAt or not LiveBattleRules.ready(match, side) then
+        if os.clock() < session.nextRollAt or not LiveBattleRules.ready(match, side, parameters.confirm_swap_stance) then
             return fail("Not ready")
         end
         send(player, command, { sync_counter = sync })
     elseif command == "gs_battle_attack" or command == "gs_battle_defend" then
-        if (command == "gs_battle_attack") ~= (side == 1) then
+        if (command == "gs_battle_attack") ~= (side == match.attackSide) then
             return fail("Wrong battle stance")
         end
 
-        local count = side == 1 and parameters.attack_dice or parameters.defend_dice
+        local count = side == match.attackSide and parameters.attack_dice or parameters.defend_dice
         local accepted, results = LiveBattleRules.submit(match, side, count, function()
             return random:NextInteger(1, 6)
         end, parameters.weapon_id, parameters.target_component_id)

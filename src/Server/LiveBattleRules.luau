@@ -41,6 +41,8 @@ function LiveBattleRules.new(attackerProfile, defenderProfile)
         originalIds = { attackIds, defenseIds },
         phase = "position",
         sync = 0,
+        attackSide = 1,
+        confirmSwap = false,
         ready = {},
         submissions = {},
     }
@@ -113,10 +115,11 @@ function LiveBattleRules.select(match, attackId, defenseId)
     return true
 end
 
-function LiveBattleRules.ready(match, side)
+function LiveBattleRules.ready(match, side, confirm)
     if match.phase ~= "fight" or match.ready[side] then
         return false
     end
+    if match.confirmSwap and confirm ~= true then return false end
     match.ready[side] = true
     return true
 end
@@ -190,11 +193,13 @@ function LiveBattleRules.submit(match, side, count, roll, weaponId, targetId)
     local diceCount = math.min(match.submissions[1], match.submissions[2])
     local results = {}
     local damage = { 0, 0 }
+    local attackingSide = match.attackSide
+    local defendingSide = 3 - attackingSide
 
     for index = 1, diceCount do
         local attackRoll, defenseRoll = roll(), roll()
-        damage[1] += math.max(0, defenseRoll - attackRoll) * 10
-        damage[2] += math.max(0, attackRoll - defenseRoll) * 10
+        damage[attackingSide] += math.max(0, defenseRoll - attackRoll) * 10
+        damage[defendingSide] += math.max(0, attackRoll - defenseRoll) * 10
         results[index] = { attack_roll = attackRoll, defense_roll = defenseRoll }
     end
 
@@ -247,10 +252,10 @@ function LiveBattleRules.submit(match, side, count, roll, weaponId, targetId)
         }
     end
 
-    results[1].attack_component_id = match.selections[1].weapon
-    results[1].defend_component_id = match.selections[2].weapon
-    results[1].target_raft = targets[2]
-    results[1].other_target_raft = targets[1]
+    results[1].attack_component_id = match.selections[attackingSide].weapon
+    results[1].defend_component_id = match.selections[defendingSide].weapon
+    results[1].target_raft = targets[defendingSide]
+    results[1].other_target_raft = targets[attackingSide]
     results[1].target_components = componentTargets
     results[1].target_component = componentTargets[1]
 
@@ -265,6 +270,16 @@ function LiveBattleRules.submit(match, side, count, roll, weaponId, targetId)
     match.selections = {}
     match.sync += 1
     return true, results
+end
+
+-- Original client protocol supports gs_swap_stance; alternating each resolved
+-- non-terminal round is a provisional server policy, not recovered server logic.
+function LiveBattleRules.swapStance(match)
+    if match.phase ~= "fight" or next(match.ready) or next(match.submissions) then return false end
+    match.attackSide = 3 - match.attackSide
+    match.confirmSwap = true
+    match.sync += 1
+    return true
 end
 
 function LiveBattleRules.damageForSide(match, side)
