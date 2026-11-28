@@ -40,25 +40,39 @@ function NativeGeometry.footprintSegments(cells)
     end
     for _, cell in cells do
         local x, y = cell.X, cell.Y
-        if not occupied[key(x, y - 1)] then edge(horizontal, y - 0.5, x - 0.5) end
-        if not occupied[key(x, y + 1)] then edge(horizontal, y + 0.5, x - 0.5) end
-        if not occupied[key(x - 1, y)] then edge(vertical, x - 0.5, y - 0.5) end
-        if not occupied[key(x + 1, y)] then edge(vertical, x + 0.5, y - 0.5) end
+        if not occupied[key(x, y - 1)] then
+            edge(horizontal, y - 0.5, x - 0.5)
+        end
+        if not occupied[key(x, y + 1)] then
+            edge(horizontal, y + 0.5, x - 0.5)
+        end
+        if not occupied[key(x - 1, y)] then
+            edge(vertical, x - 0.5, y - 0.5)
+        end
+        if not occupied[key(x + 1, y)] then
+            edge(vertical, x + 0.5, y - 0.5)
+        end
     end
     local segments = {}
     local function merge(groups, isHorizontal)
         local lines = {}
-        for coordinate in groups do table.insert(lines, coordinate) end
+        for coordinate in groups do
+            table.insert(lines, coordinate)
+        end
         table.sort(lines)
         for _, coordinate in lines do
             local starts = groups[coordinate]
             local ordered = {}
-            for start in starts do table.insert(ordered, start) end
+            for start in starts do
+                table.insert(ordered, start)
+            end
             table.sort(ordered)
             for _, start in ordered do
                 if not starts[start - 1] then
                     local finish = start + 1
-                    while starts[finish] do finish += 1 end
+                    while starts[finish] do
+                        finish += 1
+                    end
                     local segment = isHorizontal and { start, coordinate, finish, coordinate }
                         or { coordinate, start, coordinate, finish }
                     table.insert(segments, segment)

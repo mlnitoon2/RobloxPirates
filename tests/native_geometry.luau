@@ -12,27 +12,33 @@ print("Native raft origin and damage particle gates passed")
 
 local function footprint(points)
     local cells = {}
-    for _, p in points do table.insert(cells, { X = p[1], Y = p[2] }) end
+    for _, p in points do
+        table.insert(cells, { X = p[1], Y = p[2] })
+    end
     return Geometry.footprintSegments(cells)
 end
 local function perimeter(segments)
     local length = 0
-    for _, e in segments do length += math.abs(e[3] - e[1]) + math.abs(e[4] - e[2]) end
+    for _, e in segments do
+        length += math.abs(e[3] - e[1]) + math.abs(e[4] - e[2])
+    end
     return length
 end
 local filled, hollow = {}, {}
 for y = 0, 2 do
     for x = 0, 2 do
-        table.insert(filled, {x, y})
-        if x ~= 1 or y ~= 1 then table.insert(hollow, {x, y}) end
+        table.insert(filled, { x, y })
+        if x ~= 1 or y ~= 1 then
+            table.insert(hollow, { x, y })
+        end
     end
 end
 local solid = footprint(filled)
 local ring = footprint(hollow)
 assert(#solid == 4 and perimeter(solid) == 12)
 assert(#ring == 8 and perimeter(ring) == 16)
-local twins = footprint({{0, 0}, {2, 0}})
+local twins = footprint({ { 0, 0 }, { 2, 0 } })
 assert(#twins == 8 and perimeter(twins) == 8)
-local flipped = footprint({{0,0},{0,1},{0,2}})
+local flipped = footprint({ { 0, 0 }, { 0, 1 }, { 0, 2 } })
 assert(#flipped == 4 and perimeter(flipped) == 8)
 print("Solid, hollow, disconnected and rotated footprint contours passed")

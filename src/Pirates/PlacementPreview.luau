@@ -71,8 +71,15 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
         for id, part in raft.components do
             if id ~= ignoredId then
                 occupied = drawFootprint(
-                    self, self.occupied, occupied, ocean,
-                    raft.position + part.position, part.definition.cells, RED, 37, 2
+                    self,
+                    self.occupied,
+                    occupied,
+                    ocean,
+                    raft.position + part.position,
+                    part.definition.cells,
+                    RED,
+                    37,
+                    2
                 )
             end
         end

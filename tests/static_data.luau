@@ -37,8 +37,12 @@ print("Committed static data checks passed")
 -- corresponding original footprint atlas cell.
 local sprinkler, musket
 for _, row in objects do
-    if row.object_id == 4 then sprinkler = row end
-    if row.object_id == 27 then musket = row end
+    if row.object_id == 4 then
+        sprinkler = row
+    end
+    if row.object_id == 27 then
+        musket = row
+    end
 end
 local function cells(row)
     local result = {}
@@ -56,7 +60,11 @@ end
 local cross = cells(musket)
 assert(cross["1:1"] and cross["0:0"] and cross["2:2"] and not cross["0:1"])
 for _, row in blueprints do
-    if row.object_id == 4 then assert(row.footprint_index == 32) end
-    if row.object_id == 27 then assert(row.footprint_index == 5) end
+    if row.object_id == 4 then
+        assert(row.footprint_index == 32)
+    end
+    if row.object_id == 27 then
+        assert(row.footprint_index == 5)
+    end
 end
 print("Corrected sprinkler and musket footprints passed")
