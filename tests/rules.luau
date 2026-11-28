@@ -101,8 +101,8 @@ assert(
 )
 assert(Rules.apply(data, c, "dive_start", { parent_id = 1, object_id = 2 }, 100))
 assert(not Rules.apply(data, c, "dive_collect", { parent_id = 1, object_id = 2 }, 107))
-assert(Rules.apply(data, c, "dive_collect", { parent_id = 1, object_id = 2 }, 108))
-assert(not Rules.apply(data, c, "dive_collect", { parent_id = 1, object_id = 2 }, 109))
+assert(Rules.apply(data, c, "dive_collect", { parent_id = 1, object_id = 2 }, 120))
+assert(not Rules.apply(data, c, "dive_collect", { parent_id = 1, object_id = 2 }, 121))
 assert(data.materials["2"] == 505)
 assert(not Rules.apply(data, c, "gs_build_remove", { parent_id = 0, object_id = 1 }, 100))
 assert(Rules.apply(data, c, "gs_build_remove", { parent_id = 1, object_id = 1000 }, 100))
@@ -414,3 +414,10 @@ for _, boss in Bosses do
     end
 end
 print("All ten zone boss layouts validated for collisions and functional fighters")
+
+local codeData={materials={}}
+local codeOK,codeReward=Rules.apply(codeData,c,"redeem_code",{code=" welcome "},100)
+assert(codeOK and codeReward.materials["2"]==100 and codeData.materials["2"]==100)
+assert(not Rules.apply(codeData,c,"redeem_code",{code="WELCOME"},100))
+assert(not Rules.apply(codeData,c,"redeem_code",{code="nope"},100))
+print("Code grants and duplicate protection passed")

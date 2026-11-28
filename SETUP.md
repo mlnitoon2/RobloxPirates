@@ -204,3 +204,9 @@ The Pass 13 generated pack is compatible with Pass 14 (extract only `src/Generat
 ## Developer products
 
 Create the consumable diamond, gold and fixed-material packs in Creator Dashboard using the suggested prices in `src/Pirates/DevProducts.luau`. Set each DevProductID to its actual ID. The local playtest updater merges catalogue changes and preserves nonzero product IDs by product name. Gold packs exchange diamonds using the original catalogue. The Robux prompt shows the actual Roblox price; the configured price is a suggested setup value. No random paid packs are sold directly. Keep IDs at 0 until the receipt flow is tested in a private published experience. The server requires PlayerState.GetProfile and ProfileStore.LastSavedData to verify a saved receipt before returning PurchaseGranted. Confirm purchase, rejoin persistence, duplicate receipt handling, and unavailable-product behavior before public sales.
+
+## Gamepasses, codes and ghost battles
+
+Set GamePassID in src/Pirates/Gamepasses.luau and create the corresponding passes at the suggested prices. The updater merges configured IDs by name. VIP adds 25% to earned gold (rounded down), not purchased gold or fixed promo grants. Double Dive doubles duration and salvage. Repair All is a consumable product delivered outside active combat. WELCOME is a one-time server code configured in src/Server/Codes.luau.
+
+Open-water fleets are cached as attackable ghost copies for up to seven days in MemoryStore. Ghost fights use the existing server-authoritative snapshot battle, do not damage the real owner's inventory, and are labeled Ghost. Live captains still support live challenges. Studio keeps an in-memory copy only. The cache is bounded and refreshed on a shared interval; it is not permanent offline storage. Load test published servers before raising maximum players.

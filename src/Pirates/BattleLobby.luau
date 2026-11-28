@@ -48,17 +48,18 @@ function BattleLobby.open(parent, gameClient, playerProfile, onClose)
         end
         for index, opponent in opponents do
             local y = (index - 1) * 50
-            Widgets.text(
+            local name=Widgets.text(
                 list,
                 "Pirate",
-                opponent.displayName .. " • " .. opponent.battlePoints .. " BP",
+                (opponent.vip and "[VIP] " or "")..opponent.displayName..(opponent.snapshot and " (Ghost)" or "") .. " • " .. opponent.battlePoints .. " BP",
                 0,
                 y,
                 340,
                 44,
                 240
             )
-            Widgets.button(list, "Challenge", "Challenge", 420, y + 4, 160, 36, function()
+            if opponent.vip then name.TextColor3=Color3.fromRGB(255,220,55) end
+            Widgets.button(list, "Challenge", opponent.snapshot and "Fight Ghost" or "Challenge", 420, y + 4, 160, 44, function()
                 if closed or busy then
                     return
                 end
@@ -69,7 +70,7 @@ function BattleLobby.open(parent, gameClient, playerProfile, onClose)
                 )
                 local accepted = false
                 if moved then
-                    if opponent.bot then
+                    if opponent.bot or opponent.snapshot then
                         accepted, message =
                             gameClient:startSnapshotBattle(opponent.userId, playerProfile.data)
                     else

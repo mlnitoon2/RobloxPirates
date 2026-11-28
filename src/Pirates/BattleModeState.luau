@@ -15,6 +15,7 @@ function Battle:reset()
     self.pending = nil
     self.whole = false
     self.boss = false
+    self.snapshot=false
     self.attacker = false
     self.positioned = false
     self.needReady = false
@@ -228,6 +229,7 @@ function Battle:handle(command, p)
         self.attacker = p.attacker == true
         self.whole = p.whole_fleet == true
         self.boss = p.boss == true
+        self.snapshot=p.snapshot==true
         self.phase = "Starting"
         return true
     end

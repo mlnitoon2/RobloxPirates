@@ -17,6 +17,11 @@ local localRows = {}
 local cache = {}
 local pending = {}
 local lastZone = {}
+local ghostCache,ghostLocal,ghostWrites={}, {}, {}
+local GHOST_TTL=7*24*60*60
+local GHOST_BASE=1000000000000
+local function ghostStore(zone) return MemoryStoreService:GetSortedMap("PirateGhostsV1_"..zone) end
+local function ghostID(id) return -GHOST_BASE-id end
 local warned = false
 
 local function report(err)
@@ -85,10 +90,59 @@ local function public(row)
         fleet_battle = row.fleet_battle == true,
         battle_points = row.battle_points,
         bot = row.bot == true,
+        snapshot = row.snapshot == true,
         boss = row.boss == true,
         local_server = row.job_id == game.JobId,
         available = row.available,
     }
+end
+
+local function saveGhost(row,force)
+    if row.safe~=0 or not row.rafts or row.battle_points<=0 or not row.available then return end
+    local ghost=table.clone(row)
+    ghost.user_id=ghostID(row.user_id)
+    ghost.owner_id=row.user_id
+    ghost.snapshot=true
+    ghost.job_id=nil
+    ghost.updated=os.time()
+    ghostLocal[ghost.user_id]=ghost
+    if RunService:IsStudio() then return end
+    local previous=ghostWrites[row.user_id]
+    if previous and (previous.pending or (not force and os.clock()-previous.at<60)) then return end
+    ghostWrites[row.user_id]={at=os.clock(),pending=true}
+    task.spawn(function()
+        local ok,err=pcall(function()
+            ghostStore(ghost.zone):SetAsync(tostring(ghost.user_id),ghost,GHOST_TTL,ghost.updated)
+        end)
+        local state=ghostWrites[row.user_id]
+        if state then state.pending=false end
+        if not ok then report(err) end
+    end)
+end
+local function ghosts(zone)
+    local rows={}
+    for id,row in ghostLocal do
+        if os.time()-row.updated>GHOST_TTL then ghostLocal[id]=nil
+        elseif row.zone==zone then rows[id]=row end
+    end
+    if RunService:IsStudio() then return rows end
+    local current=ghostCache[zone]
+    if not current or os.clock()-current.at>=45 then
+        local slot={at=os.clock(),rows=current and current.rows or {}}
+        ghostCache[zone]=slot
+        local ok,items=pcall(function() return ghostStore(zone):GetRangeAsync(Enum.SortDirection.Descending,30) end)
+        if ok then
+            local data={}
+            for _,item in items do
+                local row=item.value
+                if type(row)=="table" and row.snapshot==true and row.zone==zone and row.rafts and type(row.owner_id)=="number" and row.user_id==ghostID(row.owner_id) then data[row.user_id]=row end
+            end
+            slot.rows=data
+        else report(items) end
+        current=slot
+    end
+    for id,row in current.rows do if not rows[id] and os.time()-row.updated<GHOST_TTL then rows[id]=row end end
+    return rows
 end
 
 function World.publish(player, profile, locked)
@@ -116,6 +170,7 @@ function World.publish(player, profile, locked)
         row.rafts = nil
         row.available = false
     end
+    saveGhost(row,false)
     if RunService:IsStudio() or id <= 0 then
         return
     end
@@ -151,7 +206,9 @@ end
 function World.remove(player)
     local id = player.UserId
     local row = localRows[id]
+    if row then saveGhost(row,true) end
     localRows[id] = nil
+    ghostWrites[id]=nil
     local zone = lastZone[id] or (row and row.zone)
     lastZone[id] = nil
     -- A TTL also cleans up crashed servers. Avoid racing a newer session.
@@ -478,8 +535,9 @@ local function remoteRows(zone)
     if current and os.clock() - current.at < 15 then
         return current.rows
     end
+    cache[zone]={at=os.clock(),rows=current and current.rows or {}}
     local ok, items = pcall(function()
-        return store(zone):GetRangeAsync(Enum.SortDirection.Descending, 100)
+        return store(zone):GetRangeAsync(Enum.SortDirection.Descending, 60)
     end)
     if not ok then
         report(items)
@@ -521,6 +579,10 @@ function World.list(player, zone)
     for _, bot in zoneBots(zone) do
         rows[bot.user_id] = bot
     end
+    local ghostCount=0
+    for id,row in ghosts(zone) do
+        if row.owner_id~=player.UserId and not rows[row.owner_id] and ghostCount<20 then rows[id]=row;ghostCount+=1 end
+    end
     local result = {}
     local own = localRows[player.UserId]
     local whole = own and own.fleet_battle == true or false
@@ -542,6 +604,11 @@ function World.lookup(player, zone, id)
     local row = localRows[id]
     if row then
         return row.zone == zone and row or nil
+    end
+    if id < -GHOST_BASE then
+        local ghost=ghosts(zone)[id]
+        if ghost and ghost.owner_id~=player.UserId and ghost.zone==zone then return ghost end
+        return nil
     end
     if id < -10000 then
         for _, bot in zoneBots(zone) do

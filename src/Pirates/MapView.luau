@@ -305,7 +305,7 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
             return
         end
         busy = true
-        local accepted = onAttack(opponent, not opponent.bot)
+        local accepted = onAttack(opponent, not opponent.bot and not opponent.snapshot)
         busy = false
         if accepted then
             close()
@@ -431,7 +431,7 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
                 label.BackgroundTransparency = 1
                 label.Text = (pirate.vip and "[VIP] " or "")
                     .. (pirate.boss and "BOSS: " or "")
-                    .. pirate.display_name
+                    .. pirate.display_name .. (pirate.snapshot and " (Ghost)" or "")
                     .. "\n"
                     .. pirate.battle_points
                     .. " BP"

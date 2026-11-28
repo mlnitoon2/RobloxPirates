@@ -55,6 +55,8 @@ local function getOpponents(player)
                 mapX = row.map_x,
                 mapY = row.map_y,
                 bot = row.bot,
+                snapshot=row.snapshot==true,
+                vip=row.vip==true,
                 localServer = row.local_server,
             })
         end
@@ -133,6 +135,7 @@ local function startBattle(player, opponentUserId, debugBattle)
                 rafts = row.rafts,
                 world = { fleet_battle = row.fleet_battle == true },
                 bot_tier = row.bot_tier,
+                snapshot=row.snapshot==true,
                 boss = row.boss == true,
                 boss_reward = row.boss_reward,
             }
@@ -170,8 +173,9 @@ local function startBattle(player, opponentUserId, debugBattle)
     )
     battle.debug = debugBattle == true
     battle.bot = opponentUserId < 0
+    battle.snapshot=opponentProfile.snapshot==true
     battle.boss = opponentProfile.boss == true
-    battle.bossReward = opponentProfile.boss_reward or 25
+    battle.bossReward = opponentProfile.boss_reward or (battle.snapshot and 35 or 25)
     battle.whole = not battle.debug and ownProfile.world.fleet_battle == true
     battle.fairFight = not battle.debug or opponentUserId < 0
     battle.id = HttpService:GenerateGUID(false)
