@@ -73,6 +73,24 @@ local function nativeButton(parent, resources, name, spriteName, caption, x, y, 
     return button
 end
 
+local function bodyText(parent,resources,name,value,x,y,w,h,z,scale,multiline)
+    local font = resources.data.fonts and resources.data.fonts.blue_highway
+    if font and resources:image(font.image)~="" then
+        local label=Hydra.BitmapFont.new(parent,resources,font)
+        label.root.Name=name
+        label.root.Position=UDim2.fromOffset(x,y)
+        label.root.Size=UDim2.fromOffset(w,h)
+        label:draw(value,w,h,scale or 1,multiline==true,true,"CENTER",Color3.new(1,1,1),z,1,true)
+        return label
+    end
+    local label=Widgets.text(parent,name,value,x,y,w,h,z)
+    label.Font=Enum.Font.SourceSans
+    label.TextSize=math.floor(16*(scale or 1))
+    label.TextWrapped=multiline==true
+    label.TextColor3=Color3.new(1,1,1)
+    return label
+end
+
 local function backing(parent, resources, name, x, y, width, height, priority)
     local panel =
         Widgets.frame(parent, name, x, y, width, height, Color3.fromRGB(42, 59, 67), priority)
@@ -193,7 +211,8 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
     local shelf = backing(frame, resources, "ItemShelf", -16, 300, 672, 100, 210)
     local details = backing(frame, resources, "SelectedItem", 108, 87, 424, 151, 214)
     local status = Widgets.text(frame, "Status", "", 95, 241, 450, 27, 245)
-    local tabStrip = Widgets.frame(frame, "Tabs", 8, 263, 624, 40, nil, 220)
+    local tabStrip = Widgets.frame(frame, "Tabs", 0, 236, 640, 64, nil, 220)
+    local tabFrames, currencyLabels = {}, {}
 
     local scroll = Instance.new("ScrollingFrame")
     scroll.Name = "ItemList"
@@ -202,7 +221,7 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
     scroll.Size = UDim2.fromOffset(586, ITEM_HEIGHT)
     scroll.Position = UDim2.fromOffset(27, 305)
     scroll.ScrollingDirection = Enum.ScrollingDirection.X
-    scroll.ScrollBarThickness = 3
+    scroll.ScrollBarThickness = 0
     scroll.ClipsDescendants = true
     scroll.ZIndex = 222
     scroll.Parent = frame
@@ -278,10 +297,11 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
 
         local entry = activeEntries[selectedIndex]
         if not entry then
-            Widgets.text(details, "Empty", "No items available", 0, 42, 424, 40, 240)
+            details.Visible=false
             return
         end
 
+        details.Visible=true
         local font = resources.data.fonts and resources.data.fonts.rp_font_title
         if font and resources:image(font.image) ~= "" then
             local name = Hydra.BitmapFont.new(details, resources, font)
@@ -345,28 +365,8 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
                 end
             end
 
-            Widgets.text(
-                details,
-                "BP",
-                "BP: " .. tostring(definition and definition.bp or 0),
-                132,
-                32,
-                280,
-                22,
-                240
-            )
-            local costs = Widgets.text(
-                details,
-                "Requirements",
-                table.concat(requirements, "  •  "),
-                130,
-                58,
-                284,
-                40,
-                240
-            )
-            costs.TextWrapped = true
-            costs.TextSize = 12
+            bodyText(details,resources,"BP","BP: "..tostring(definition and definition.bp or 0),132,32,280,22,240,1,false)
+            bodyText(details,resources,"Requirements",table.concat(requirements,"   "),130,58,284,40,240,.8,true)
 
             if entry.owned then
                 actionLabel = "Build"
@@ -388,19 +388,9 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
                 end
             end
         elseif entry.material then
-            Widgets.text(details, "Balance", "Owned: " .. entry.amount, 130, 48, 284, 38, 240)
+            bodyText(details,resources,"Balance",tostring(entry.amount),130,48,284,38,240,1,false)
         elseif entry.storeItem then
-            local description = Widgets.text(
-                details,
-                "Description",
-                entry.storeItem.item_desc or entry.name,
-                132,
-                34,
-                280,
-                57,
-                240
-            )
-            description.TextWrapped = true
+            bodyText(details,resources,"Description",entry.storeItem.item_desc or entry.name,132,34,280,57,240,.85,true)
             actionLabel = entry.locked and "Unavailable"
                 or (
                     (confirming and "Confirm " or "Buy ")
@@ -485,17 +475,14 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
                 55,
                 230
             )
-            local name = Widgets.text(item, "Name", entry.name, 0, 58, ITEM_WIDTH - 4, 17, 235)
-            name.Font = Enum.Font.SourceSans
-            name.TextSize = 11
-            name.TextTruncate = Enum.TextTruncate.AtEnd
+            bodyText(item,resources,"Name",entry.name,0,58,ITEM_WIDTH-4,17,235,.7,false)
 
             local price = entry.owned and ""
                 or entry.amount ~= nil and tostring(entry.amount)
                 or entry.locked and "Locked"
                 or entry.storeItem and tostring(entry.storeItem.price)
                 or ""
-            Widgets.text(item, "Price", price, 0, 73, ITEM_WIDTH - 4, 14, 235).TextSize = 11
+            bodyText(item,resources,"Price",price,0,73,ITEM_WIDTH-4,14,235,.7,false)
 
             local selectButton = Widgets.button(
                 item,
@@ -514,39 +501,52 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
             selectButton.BackgroundTransparency = 1
         end
 
-        status.Text = string.format(
-            "Gold: %d   •   Diamonds: %d",
-            profile.data.materials["4"] or 0,
-            profile.data.materials["11"] or 0
-        )
+        status.Text = ""
+        for name, label in currencyLabels do
+            local id = name == "Gold" and "4" or "11"
+            local amount = tostring(profile.data.materials[id] or 0)
+            if label.draw then
+                label:draw(amount,70,32,1,false,true,"CENTER",Color3.new(1,1,1),251,1,true)
+            else
+                label.Text=amount
+            end
+        end
+        for name, tab in tabFrames do
+            local y = name == activeTab and 0 or 14
+            tab.Position = UDim2.fromOffset(tab.Position.X.Offset,y)
+        end
         refreshDetails()
     end
 
     for index, tab in tabs do
-        local tabButton = Widgets.button(
-            tabStrip,
-            tab.name,
-            tab.name,
-            (index - 1) * 88,
-            0,
-            84,
-            40,
-            function()
-                if not busy then
-                    show(tab.name, false)
-                end
+        local currency = index >= 5
+        local x = currency and (index == 5 and 366 or 490) or (index-1)*56+8
+        local w = currency and 118 or 53
+        local tabFrame = backing(tabStrip,resources,tab.name.."Tab",x,14,w,88,223)
+        tabFrames[tab.name]=tabFrame
+        -- The MenuTabCurrency icon is right-aligned with the amount to its left.
+        image(tabFrame,resources,MENU_SHEET,tab.icon,currency and w-49 or 2,3,49,40,249)
+        if currency then
+            local font = resources.data.fonts and resources.data.fonts.blue_highway
+            if font and resources:image(font.image)~="" then
+                local label=Hydra.BitmapFont.new(tabFrame,resources,font)
+                label.root.Position=UDim2.fromOffset(0,7)
+                label.root.Size=UDim2.fromOffset(70,32)
+                currencyLabels[tab.name]=label
+            else
+                local label=Widgets.text(tabFrame,"Amount","",0,7,70,32,251)
+                label.Font=Enum.Font.SourceSans
+                label.TextSize=14
+                currencyLabels[tab.name]=label
             end
-        )
-
-        if
-            image(tabStrip, resources, MENU_SHEET, tab.icon, (index - 1) * 88 + 17, 0, 50, 40, 249)
-        then
-            tabButton.TextTransparency = 1
-            tabButton.BackgroundTransparency = 1
         end
+        local tabButton=Widgets.button(tabFrame,tab.name,"",0,0,w,60,function()
+            if not busy then show(tab.name,false) end
+        end)
+        tabButton.BackgroundTransparency=1
+        tabButton.ZIndex=255
     end
-
-    nativeButton(tabStrip, resources, "Back", "btn_return", "", 544, 0, 78, 40, close)
+    nativeButton(frame, resources, "Back", "btn_return", "", 291, 248, 58, 49, close)
     nativeButton(frame, resources, "LeftArrow", "shop_arrow", "", 2, 330, 25, 32, function()
         scroll.CanvasPosition =
             Vector2.new(math.max(0, scroll.CanvasPosition.X - ITEM_WIDTH * 2), 0)

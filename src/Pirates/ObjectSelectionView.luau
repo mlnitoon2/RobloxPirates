@@ -109,6 +109,7 @@ function ObjectSelectionView.open(parent, resources, raft, componentId, onAction
     -- Only mount the original template when every selected action has a native
     -- equivalent. Flip still uses the existing fallback until its UI is recovered.
     local nativeEntries = {}
+    local actionIcons = {move="btn_move",destroy="btn_dismantle",build="btn_yes",fast_clock="btn_clock",salvage="rp_challenge_salvage",repair="btn_repair"}
     for _, entry in entries do
         if originalActions[entry.command] then
             table.insert(nativeEntries, entry)
@@ -167,20 +168,30 @@ function ObjectSelectionView.open(parent, resources, raft, componentId, onAction
                 end
                 if nativeEntries[index] then
                     button("action"):SetString(originalActions[nativeEntries[index].command])
-                    context:dispatch(path, "enableMe")
+                    context:dispatch(path, "setAction")
+                    context:dispatch(path, "show")
+                    local icon = context:GetComponent(path .. "/Button","Sprite")
+                    if icon then
+                        icon("sheetName"):SetString("xml_resources/rp_menu.xml")
+                        icon("spriteName"):SetString(actionIcons[originalActions[nativeEntries[index].command]])
+                        icon("visible"):SetInt(1)
+                    end
                     touch("enabled"):SetInt(1)
                     if sprite("width"):GetInt() <= 0 then
                         usable = false
                         break
                     end
                 else
-                    context:dispatch(path, "disableMe")
+                    context:dispatch(path, "hide")
                     touch("enabled"):SetInt(0)
                 end
             end
             if usable then
                 context:dispatch("Selection/Bg", "enableMe")
                 context:dispatch("Selection/Gears", "disableMe")
+                context:dispatch("Selection/InstructionText","disableMe")
+                local instruction=context:GetComponent("Selection/InstructionText","Text")
+                if instruction then instruction("visible"):SetInt(0) end
                 context:solve()
                 -- Keep the actual BP visible in a compact caption outside the
                 -- native action bar and retain a separate flip control.
@@ -200,26 +211,39 @@ function ObjectSelectionView.open(parent, resources, raft, componentId, onAction
                     35,
                     590
                 )
+                caption.Visible=false
                 title = caption
-                for _, entry in entries do
-                    if entry.command == "flip" or entry.command == "repair_all" then
-                        local flip = Widgets.button(
-                            frame,
-                            entry.name,
-                            entry.name,
-                            10,
-                            348,
-                            120,
-                            42,
-                            function()
-                                perform(entry)
-                            end
-                        )
-                        flip.ZIndex = 590
+                -- Back and repair-all use the original atlas. Flip has no
+                -- standalone native icon in the recovered object-action template;
+                -- keep that action accessible with a compact native text button.
+                local function nativeAction(icon, x, action, captionText)
+                    local button=Widgets.button(frame,"ObjectAction","",x,348,64,49,action)
+                    button.BackgroundTransparency=1
+                    button.ZIndex=595
+                    local art=Hydra.Sprite.new(frame,resources)
+                    art:setCell(resources:cell("xml_resources/rp_menu.xml",icon))
+                    art:pose(x,348,1,1,0,1,590)
+                    if captionText then
+                        local font=resources.data.fonts.rp_font_title
+                        if font and resources:image(font.image)~="" then
+                            local label=Hydra.BitmapFont.new(frame,resources,font)
+                            label.root.Position=UDim2.fromOffset(x,348)
+                            label.root.Size=UDim2.fromOffset(64,49)
+                            label:draw(captionText,64,49,.6,false,true,"CENTER",Color3.new(1,1,1),592,1,true)
+                        end
                     end
                 end
-                local dismiss = Widgets.button(frame, "Close", "Back", 530, 348, 100, 42, close)
-                dismiss.ZIndex = 590
+                local slot=10
+                for _, entry in entries do
+                    if entry.command=="flip" then
+                        nativeAction("btn_green",slot,function() perform(entry) end,"Flip")
+                        slot+=65
+                    elseif entry.command=="repair_all" then
+                        nativeAction("btn_repair",slot,function() perform(entry) end)
+                        slot+=65
+                    end
+                end
+                nativeAction("btn_return",570,close)
                 return { close = close }
             end
             context:destroy()
