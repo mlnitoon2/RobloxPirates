@@ -255,7 +255,8 @@ function RaftRenderer:draw(raft, ocean)
                     40
                         + math.floor(
                             math.clamp(
-                                (raft.position.X + raft.position.Y + c.position.X + c.position.Y) / 4
+                                (raft.position.X + raft.position.Y + c.position.X + c.position.Y)
+                                        / 4
                                     + 26,
                                 0,
                                 55

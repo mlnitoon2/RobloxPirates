@@ -819,7 +819,11 @@ function Rules.apply(data, c, cmd, p, now)
     elseif cmd == "daring_advance" then
         Rules.updateDaring(data, c, now)
         if data.daring_paused then
-            return fail(data.daring_lock_reason=="zone" and "Fleet BP or level exceeds this sea's limit" or data.daring_lock_reason=="damage" and "Repair your fleet first" or "Leave Safe Waters first")
+            return fail(
+                data.daring_lock_reason == "zone" and "Fleet BP or level exceeds this sea's limit"
+                    or data.daring_lock_reason == "damage" and "Repair your fleet first"
+                    or "Leave Safe Waters first"
+            )
         end
         if data.world.safe then
             return fail("Daring is unavailable in safe water")
