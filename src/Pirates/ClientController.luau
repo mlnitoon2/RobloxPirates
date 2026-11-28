@@ -317,11 +317,8 @@ function ClientController.start(ownerScript: LocalScript)
                 dive = nil
                 audio:playMP3("audio/music/ambient.mp3")
                 restore()
-                local readyAt =
-                    playerProfile.data.active_dives[tostring(parent) .. ":" .. tostring(id)]
-                if readyAt and readyAt <= os.time() then
-                    request("dive_collect", params)
-                end
+                -- Salvage is collected by tapping the diving unit after it returns.
+                needsRedraw=true
             end)
         end
         local diveButton = Widgets.button(scene, "Dive", "Dive", 392, 346, 65, 42, function()
@@ -730,7 +727,7 @@ function ClientController.start(ownerScript: LocalScript)
             if fleet then
                 for _, raft in fleet.rafts do
                     for _, component in raft.components do
-                        if component.state == 1 then
+                        if component.state == 1 or component.dive_finish then
                             needsRedraw = true
                             break
                         end

@@ -63,6 +63,18 @@ function DaringView.open(parent, resources, _kind, profile, catalogue, onClose)
                 warn("Daring:", message)
                 return
             end
+            local audio=Hydra.SoundEngine.new(resources)
+            audio:play("audio/sfx/daring_meter.wav")
+            task.delay(3,function() audio:destroy() end)
+            local group=resources.data.animations["xml_bin/anim_daring_explosion.bin"]
+            if group and group.daring_explosion then
+                local animation=Hydra.AEAnim.new(panel,resources,group.daring_explosion,group)
+                animation.origin=Vector2.new(170,36)
+                animation.z=345
+                animation.finished=function() animation:destroy();close() end
+                animation:play(false)
+                return
+            end
         end
         close()
     end)

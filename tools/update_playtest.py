@@ -14,6 +14,7 @@ vendor/Hydra/BitmapFont.luau
 vendor/Hydra/SoundEngine.luau
 vendor/Hydra/Resources.luau
 src/Pirates/ProfileClient.luau
+src/Pirates/TitleView.luau
 src/Pirates/Raft.luau
 src/Pirates/AdminView.luau
 src/Pirates/DaringView.luau

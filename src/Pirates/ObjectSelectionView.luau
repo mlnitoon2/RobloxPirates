@@ -183,6 +183,12 @@ function ObjectSelectionView.open(parent, resources, raft, componentId, onAction
                         icon("spriteName"):SetString(
                             actionIcons[originalActions[nativeEntries[index].command]]
                         )
+                        local cell=resources:cell("rp_menu",actionIcons[originalActions[nativeEntries[index].command]])
+                        if cell then
+                            icon("width"):SetFloat(cell.ow or cell.w)
+                            icon("height"):SetFloat(cell.oh or cell.h)
+                            if icon.gui then icon.gui.ZIndex=575 end
+                        end
                         icon("visible"):SetInt(1)
                     end
                     touch("enabled"):SetInt(1)
@@ -192,6 +198,7 @@ function ObjectSelectionView.open(parent, resources, raft, componentId, onAction
                     end
                 else
                     context:dispatch(path, "hide")
+                    button("visible"):SetInt(0)
                     touch("enabled"):SetInt(0)
                 end
             end
