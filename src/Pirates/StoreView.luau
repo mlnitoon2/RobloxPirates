@@ -166,7 +166,7 @@ local function makeEntries(catalogue, profile, tabName)
     elseif tabName == "Inventory" then
         for _, material in catalogue.static.materials do
             table.insert(entries, {
-                name = material.material_id==9 and "Fast Clock" or material.name,
+                name = material.material_id == 9 and "Fast Clock" or material.name,
                 material = material,
                 sheet = material.sheet_id,
                 sprite = material.image_id,
@@ -293,24 +293,59 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
         end
         show(activeTab, true)
         if not success then
-            status.Text=message
+            status.Text = message
             warn("Purchase:", message)
         elseif result and result.materials and next(result.materials) then
-            local reward=backing(frame,resources,"CollectedMaterials",112,90,416,210,390)
-            bodyText(reward,resources,"Title","Materials collected",0,8,416,34,400,1,true)
-            local keys={}
-            for k in result.materials do table.insert(keys,k) end
-            table.sort(keys,function(a,b) return tonumber(a)<tonumber(b) end)
-            for i,key in keys do
-                local mat=catalogue.materials[tonumber(key)]
-                local x=15+(i-1)%4*99
-                local y=45+math.floor((i-1)/4)*55
-                if mat then image(reward,resources,mat.sheet_id,mat.image_id,x,y,42,40,400) end
-                bodyText(reward,resources,"Amount"..i,"+"..tostring(result.materials[key]),x+42,y,54,40,401,.85,false)
+            local reward = backing(frame, resources, "CollectedMaterials", 112, 90, 416, 210, 390)
+            bodyText(reward, resources, "Title", "Materials collected", 0, 8, 416, 34, 400, 1, true)
+            local keys = {}
+            for k in result.materials do
+                table.insert(keys, k)
             end
-            local button=nativeButton(reward,resources,"CollectedOK","btn_long_blue","OK",142,163,132,38,function() reward:Destroy() end)
-            button.ZIndex=405
-            for _,child in button:GetDescendants() do if child:IsA("GuiObject") then child.ZIndex=406 end end
+            table.sort(keys, function(a, b)
+                return tonumber(a) < tonumber(b)
+            end)
+            for i, key in keys do
+                local mat = catalogue.materials[tonumber(key)]
+                local x = 15 + (i - 1) % 4 * 99
+                local y = 45 + math.floor((i - 1) / 4) * 55
+                if mat then
+                    image(reward, resources, mat.sheet_id, mat.image_id, x, y, 42, 40, 400)
+                end
+                bodyText(
+                    reward,
+                    resources,
+                    "Amount" .. i,
+                    "+" .. tostring(result.materials[key]),
+                    x + 42,
+                    y,
+                    54,
+                    40,
+                    401,
+                    0.85,
+                    false
+                )
+            end
+            local button = nativeButton(
+                reward,
+                resources,
+                "CollectedOK",
+                "btn_long_blue",
+                "OK",
+                142,
+                163,
+                132,
+                38,
+                function()
+                    reward:Destroy()
+                end
+            )
+            button.ZIndex = 405
+            for _, child in button:GetDescendants() do
+                if child:IsA("GuiObject") then
+                    child.ZIndex = 406
+                end
+            end
         end
     end
 
@@ -445,8 +480,20 @@ function StoreView.open(parent, resources, initialTab, profile, catalogue, onClo
                 )
             end
 
-            if blueprint.build_seconds and blueprint.build_seconds>0 then
-                bodyText(details,resources,"BuildTime",tostring(blueprint.build_seconds).."s construction",132,103,280,15,240,.75,false)
+            if blueprint.build_seconds and blueprint.build_seconds > 0 then
+                bodyText(
+                    details,
+                    resources,
+                    "BuildTime",
+                    tostring(blueprint.build_seconds) .. "s construction",
+                    132,
+                    103,
+                    280,
+                    15,
+                    240,
+                    0.75,
+                    false
+                )
             end
             if entry.owned then
                 actionLabel = "Build"
