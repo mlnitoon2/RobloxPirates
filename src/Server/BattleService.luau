@@ -271,11 +271,24 @@ local function process(player, command, parameters)
             end
         end
         staged.nextRollAt = os.clock() + 2.5
-        if staged.phase=="over" then
-            local profile=PlayerDataService.getProfile(player)
-            local reward=not staged.debug and staged.won and profile and os.time()-(profile.last_live_reward_at or 0)>=REWARD_COOLDOWN and math.min(staged.bossReward or 25,2147483647-(profile.materials["4"] or 0)) or 0
-            staged.reward=reward
-            for _,packet in packets do if packet.command=="gs_battle_over" then packet.data.gold_reward=reward; packet.data.boss=staged.boss end end
+        if staged.phase == "over" then
+            local profile = PlayerDataService.getProfile(player)
+            local reward = not staged.debug
+                    and staged.won
+                    and profile
+                    and os.time() - (profile.last_live_reward_at or 0) >= REWARD_COOLDOWN
+                    and math.min(
+                        staged.bossReward or 25,
+                        2147483647 - (profile.materials["4"] or 0)
+                    )
+                or 0
+            staged.reward = reward
+            for _, packet in packets do
+                if packet.command == "gs_battle_over" then
+                    packet.data.gold_reward = reward
+                    packet.data.boss = staged.boss
+                end
+            end
         end
     end
     battle = staged

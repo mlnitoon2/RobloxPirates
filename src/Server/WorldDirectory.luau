@@ -383,36 +383,69 @@ local function botFleet(zone, tier, rng)
     end
     return fleet
 end
-local function bossFleet(config,whole)
-    local fleet={}
-    local nextId=2000
-    local count=config.Rafts+(whole and 1 or 0)
-    for i=1,count do
-        local raft={user_raft_id=i,raft_id=5,pos_x=(i-1)%3,pos_y=math.floor((i-1)/3),current_bp=definitions[5].bp,state=0,components={}}
+
+local function bossFleet(config, whole)
+    local fleet = {}
+    local nextId = 2000
+    local count = config.Rafts + (whole and 1 or 0)
+    for i = 1, count do
+        local raft = {
+            user_raft_id = i,
+            raft_id = 5,
+            pos_x = (i - 1) % 3,
+            pos_y = math.floor((i - 1) / 3),
+            current_bp = definitions[5].bp,
+            state = 0,
+            components = {},
+        }
         -- Pack a curated mix of actual weapons through the regular placement
         -- validator. Every boss section has at least one operational fighter.
-        for j=1,math.min(5,#config.Weapons) do
-            local id=config.Weapons[(j+i-2)%#config.Weapons+1]
+        for j = 1, math.min(5, #config.Weapons) do
+            local id = config.Weapons[(j + i - 2) % #config.Weapons + 1]
             if definitions[id] then
-                local placed=false
-                for y=0,5 do
-                    for x=0,5 do
-                        if Rules.canPlace(catalogue,raft,id,x,y,false) then
-                            nextId+=1
-                            table.insert(raft.components,{user_raft_component_id=nextId,component_id=id,pos_x=x,pos_y=y,current_bp=definitions[id].bp,state=0,flipped=0})
-                            placed=true
+                local placed = false
+                for y = 0, 5 do
+                    for x = 0, 5 do
+                        if Rules.canPlace(catalogue, raft, id, x, y, false) then
+                            nextId += 1
+                            table.insert(
+                                raft.components,
+                                {
+                                    user_raft_component_id = nextId,
+                                    component_id = id,
+                                    pos_x = x,
+                                    pos_y = y,
+                                    current_bp = definitions[id].bp,
+                                    state = 0,
+                                    flipped = 0,
+                                }
+                            )
+                            placed = true
                             break
                         end
                     end
-                    if placed then break end
+                    if placed then
+                        break
+                    end
                 end
             end
         end
-        if #raft.components==0 then
-            nextId+=1
-            table.insert(raft.components,{user_raft_component_id=nextId,component_id=6,pos_x=2,pos_y=2,current_bp=definitions[6].bp,state=0,flipped=0})
+        if #raft.components == 0 then
+            nextId += 1
+            table.insert(
+                raft.components,
+                {
+                    user_raft_component_id = nextId,
+                    component_id = 6,
+                    pos_x = 2,
+                    pos_y = 2,
+                    current_bp = definitions[6].bp,
+                    state = 0,
+                    flipped = 0,
+                }
+            )
         end
-        table.insert(fleet,raft)
+        table.insert(fleet, raft)
     end
     return fleet
 end
@@ -494,22 +527,41 @@ local function zoneBots(zone)
         row.battle_points = bp(row)
         table.insert(result, row)
     end
-    local config=Bosses[zone]
-    if config and #candidates>0 then
-        local bestIndex,bestDistance=1,-1
-        for index,candidate in candidates do
-            local nearest=math.huge
-            for _,existing in result do
-                nearest=math.min(nearest,(candidate[1]-existing.map_x)^2+(candidate[2]-existing.map_y)^2)
+    local config = Bosses[zone]
+    if config and #candidates > 0 then
+        local bestIndex, bestDistance = 1, -1
+        for index, candidate in candidates do
+            local nearest = math.huge
+            for _, existing in result do
+                nearest = math.min(
+                    nearest,
+                    (candidate[1] - existing.map_x) ^ 2 + (candidate[2] - existing.map_y) ^ 2
+                )
             end
-            if nearest>bestDistance then bestIndex,bestDistance=index,nearest end
+            if nearest > bestDistance then
+                bestIndex, bestDistance = index, nearest
+            end
         end
-        local pos=candidates[bestIndex]
-        for mode=0,1 do
-            local whole=mode==1
-            local row={user_id=-10000-zone*100-90-mode,display_name=config.Name,zone=zone,map_x=pos[1],map_y=pos[2],safe=0,bot=true,boss=true,bot_tier=4,fleet_battle=whole,available=true,boss_reward=math.floor(config.Gold*(whole and 1.5 or 1)),rafts=bossFleet(config,whole)}
-            row.battle_points=bp(row)
-            table.insert(result,row)
+        local pos = candidates[bestIndex]
+        for mode = 0, 1 do
+            local whole = mode == 1
+            local row = {
+                user_id = -10000 - zone * 100 - 90 - mode,
+                display_name = config.Name,
+                zone = zone,
+                map_x = pos[1],
+                map_y = pos[2],
+                safe = 0,
+                bot = true,
+                boss = true,
+                bot_tier = 4,
+                fleet_battle = whole,
+                available = true,
+                boss_reward = math.floor(config.Gold * (whole and 1.5 or 1)),
+                rafts = bossFleet(config, whole),
+            }
+            row.battle_points = bp(row)
+            table.insert(result, row)
         end
     end
     return result

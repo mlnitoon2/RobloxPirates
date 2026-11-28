@@ -732,7 +732,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
         )
         enemyMeter(
             selectedBP(enemy, b.enemyRaft, b.whole),
-            enemy and ((b.boss and "BOSS: " or "")..enemy.playerName),
+            enemy and ((b.boss and "BOSS: " or "") .. enemy.playerName),
             b.whole and "fleet" or b.enemyRaft
         )
         title.Visible = (b.phase == "Over" and b.animationRemaining <= 0) or b.phase == "Desynced"

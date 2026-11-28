@@ -134,24 +134,28 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
                 scanExpires = os.clock() + seconds
                 task.delay(seconds, function()
                     if not closed and generation == scanGeneration then
-                        local bosses={}
-                        for _,row in worldShips do if row.boss then table.insert(bosses,row) end end
+                        local bosses = {}
+                        for _, row in worldShips do
+                            if row.boss then
+                                table.insert(bosses, row)
+                            end
+                        end
                         worldShips = bosses
                         sonar = {}
                         scannedZone = nil
                         render()
                     end
                 end)
-            elseif
-                (command == "world_map" or command == "gs_map_move")
-            then
+            elseif command == "world_map" or command == "gs_map_move" then
                 local known = {}
                 for _, row in sonar do
                     known[row.user_id] = true
                 end
                 worldShips = {}
                 for _, row in result and result.infos or {} do
-                    if row.boss or (scannedZone==profile.data.world.zone and known[row.user_id]) then
+                    if
+                        row.boss or (scannedZone == profile.data.world.zone and known[row.user_id])
+                    then
                         table.insert(worldShips, row)
                     end
                 end
@@ -161,7 +165,7 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
             end
             if command == "zone_goto" or command == "set_fleet_battle" then
                 table.clear(sonar)
-                worldShips=result and result.infos or {}
+                worldShips = result and result.infos or {}
                 scannedZone = nil
                 closeDialog()
             end
@@ -386,31 +390,53 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
         for _, pirate in worldShips do
             if pirate.zone == world.zone then
                 local x, y = (pirate.map_x + 100) / 200 * w, (pirate.map_y + 100) / 200 * h
-                local cell = pirate.boss and resources:cell("xml_resources/texture_boss.xml","boss_skull") or resources:cell(SHEET, "sonar_enemy")
+                local cell = pirate.boss
+                        and resources:cell("xml_resources/texture_boss.xml", "boss_skull")
+                    or resources:cell(SHEET, "sonar_enemy")
                 if cell then
                     local sprite = Hydra.Sprite.new(map, resources)
                     sprite:setCell(cell)
                     local remaining = math.max(0, scanExpires - os.clock())
-                    local scale=pirate.boss and 30/math.max(cell.ow or cell.w,cell.oh or cell.h) or 1
-                    sprite:pose(x-18,y-16,scale,scale,0,pirate.boss and 1 or math.min(1,remaining/1.2),242)
-                    if not pirate.boss then TweenService:Create(
-                        sprite.gui,
-                        TweenInfo.new(
-                            math.min(1.2, remaining),
-                            Enum.EasingStyle.Linear,
-                            Enum.EasingDirection.Out,
-                            0,
-                            false,
-                            math.max(0, remaining - 1.2)
-                        ),
-                        { ImageTransparency = 1 }
-                    ):Play() end
+                    local scale = pirate.boss and 30 / math.max(
+                        cell.ow or cell.w,
+                        cell.oh or cell.h
+                    ) or 1
+                    sprite:pose(
+                        x - 18,
+                        y - 16,
+                        scale,
+                        scale,
+                        0,
+                        pirate.boss and 1 or math.min(1, remaining / 1.2),
+                        242
+                    )
+                    if not pirate.boss then
+                        TweenService
+                            :Create(
+                                sprite.gui,
+                                TweenInfo.new(
+                                    math.min(1.2, remaining),
+                                    Enum.EasingStyle.Linear,
+                                    Enum.EasingDirection.Out,
+                                    0,
+                                    false,
+                                    math.max(0, remaining - 1.2)
+                                ),
+                                { ImageTransparency = 1 }
+                            )
+                            :Play()
+                    end
                 end
                 local label = Instance.new("TextLabel")
                 label.Name = "SonarPirate"
                 label.BackgroundTransparency = 1
-                label.Text = (pirate.boss and "BOSS: " or "")..pirate.display_name .. "\n" .. pirate.battle_points .. " BP"
-                label.TextColor3 = pirate.boss and Color3.fromRGB(255,205,95) or Color3.new(1, 1, 1)
+                label.Text = (pirate.boss and "BOSS: " or "")
+                    .. pirate.display_name
+                    .. "\n"
+                    .. pirate.battle_points
+                    .. " BP"
+                label.TextColor3 = pirate.boss and Color3.fromRGB(255, 205, 95)
+                    or Color3.new(1, 1, 1)
                 label.Font = Enum.Font.SourceSansBold
                 label.TextSize = 10
                 label.TextXAlignment = Enum.TextXAlignment.Left
@@ -423,18 +449,20 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
                 label.Parent = map
                 local remaining = math.max(0, scanExpires - os.clock())
                 label.TextTransparency = pirate.boss and 0 or 1 - math.min(1, remaining / 1.2)
-                if not pirate.boss then TweenService:Create(
-                    label,
-                    TweenInfo.new(
-                        math.min(1.2, remaining),
-                        Enum.EasingStyle.Linear,
-                        Enum.EasingDirection.Out,
-                        0,
-                        false,
-                        math.max(0, remaining - 1.2)
-                    ),
-                    { TextTransparency = 1 }
-                ):Play() end
+                if not pirate.boss then
+                    TweenService:Create(
+                        label,
+                        TweenInfo.new(
+                            math.min(1.2, remaining),
+                            Enum.EasingStyle.Linear,
+                            Enum.EasingDirection.Out,
+                            0,
+                            false,
+                            math.max(0, remaining - 1.2)
+                        ),
+                        { TextTransparency = 1 }
+                    ):Play()
+                end
                 touch(map, "Pirate" .. pirate.user_id, 28, 28, x - 14, y - 14, 250, function()
                     if not dialog and (pirate.boss or os.clock() < scanExpires) then
                         request("gs_map_move", { map_x = pirate.map_x, map_y = pirate.map_y })
@@ -670,7 +698,11 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
         sonarCount.Text = tostring(profile.data.materials["12"] or 0)
         sonarCount.Parent = root
         render()
-        task.defer(function() if not closed then request("world_map",{}) end end)
+        task.defer(function()
+            if not closed then
+                request("world_map", {})
+            end
+        end)
         task.spawn(function()
             while not closed do
                 if scannedZone and not busy and not dialog and not profile.busy then
