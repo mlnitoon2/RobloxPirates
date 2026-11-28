@@ -423,28 +423,43 @@ function Rules.apply(data, c, cmd, p, now)
             end
         end
         return success()
-    elseif cmd=="gs_buy_build_materials" then
-        local bp=c.blueprints[p.blueprint_id]
-        if not bp or bp.depricated~=0 or not table.find(data.blueprints,p.blueprint_id) then return fail("Blueprint unavailable") end
-        local requirements={}
-        for i=1,4 do
-            local id,n=bp["material_"..i],bp["material_"..i.."_amount"]
-            if id and id>0 and n and n>0 then requirements[id]=(requirements[id] or 0)+n end
+    elseif cmd == "gs_buy_build_materials" then
+        local bp = c.blueprints[p.blueprint_id]
+        if not bp or bp.depricated ~= 0 or not table.find(data.blueprints, p.blueprint_id) then
+            return fail("Blueprint unavailable")
         end
-        local missing,cost={},0
-        for id,n in requirements do
-            if id~=4 then
-                local deficit=math.max(0,n-balance(data,id))
-                local mat=c.materials[id]
-                if not mat or not integer(mat.gold_cost,0,MAX_BALANCE) then return fail("Material unavailable") end
-                if deficit>0 then missing[id]=deficit;cost+=deficit*mat.gold_cost end
+        local requirements = {}
+        for i = 1, 4 do
+            local id, n = bp["material_" .. i], bp["material_" .. i .. "_amount"]
+            if id and id > 0 and n and n > 0 then
+                requirements[id] = (requirements[id] or 0) + n
             end
         end
-        if not next(missing) then return fail("No materials needed") end
-        if balance(data,4)<cost+(requirements[4] or 0) then return fail("Not enough gold") end
-        change(data,4,-cost)
-        for id,n in missing do change(data,id,n) end
-        return success({gold_cost=cost})
+        local missing, cost = {}, 0
+        for id, n in requirements do
+            if id ~= 4 then
+                local deficit = math.max(0, n - balance(data, id))
+                local mat = c.materials[id]
+                if not mat or not integer(mat.gold_cost, 0, MAX_BALANCE) then
+                    return fail("Material unavailable")
+                end
+                if deficit > 0 then
+                    missing[id] = deficit
+                    cost += deficit * mat.gold_cost
+                end
+            end
+        end
+        if not next(missing) then
+            return fail("No materials needed")
+        end
+        if balance(data, 4) < cost + (requirements[4] or 0) then
+            return fail("Not enough gold")
+        end
+        change(data, 4, -cost)
+        for id, n in missing do
+            change(data, id, n)
+        end
+        return success({ gold_cost = cost })
     elseif cmd == "gs_build_add" then
         if not integer(parent, 0, MAX_BALANCE) or not integer(id, 1, MAX_BALANCE) then
             return fail("Invalid object")

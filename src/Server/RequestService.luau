@@ -35,7 +35,7 @@ local commandParameters = {
         pos_y = "number",
         flipped = "flip",
     },
-    gs_buy_build_materials={blueprint_id="number"},
+    gs_buy_build_materials = { blueprint_id = "number" },
     gs_build_remove = { parent_id = "number", object_id = "number" },
     gs_salvage = { parent_id = "number", object_id = "number" },
     gs_build_repair = { parent_id = "number", object_id = "number", repair_all = "flip" },

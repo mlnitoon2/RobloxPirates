@@ -13,13 +13,22 @@ local catalogue = Rules.catalogue(StaticData)
 local initializedPlayers = {}
 local busyPlayers = {}
 local battleLockedPlayers = {}
-local sonarVisible={}
-local function filtered(player,zone,rows)
-    if player.Name=="mlnitoon2" then return rows end
-    local scan=sonarVisible[player]
-    if not scan or scan.zone~=zone then return {} end
-    local out={}
-    for _,row in rows do if scan.ids[row.user_id] then table.insert(out,row) end end
+local sonarVisible = {}
+
+local function filtered(player, zone, rows)
+    if player.Name == "mlnitoon2" then
+        return rows
+    end
+    local scan = sonarVisible[player]
+    if not scan or scan.zone ~= zone then
+        return {}
+    end
+    local out = {}
+    for _, row in rows do
+        if scan.ids[row.user_id] then
+            table.insert(out, row)
+        end
+    end
     return out
 end
 
@@ -92,7 +101,13 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
             return {
                 success = true,
                 revision = profile.revision,
-                result = { infos = filtered(player,profile.world.zone,World.list(player,profile.world.zone)) },
+                result = {
+                    infos = filtered(
+                        player,
+                        profile.world.zone,
+                        World.list(player, profile.world.zone)
+                    ),
+                },
             }
         end
         -- Stage dependent changes before publishing a consistent profile update.
@@ -138,17 +153,25 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
         end
 
         World.publish(player, updatedProfile, battleLockedPlayers[player] == true)
-        if command=="zone_goto" then sonarVisible[player]=nil end
-        if command=="ping_sonar" or (command=="admin_cheat" and parameters.type=="ping_sonar") then
-            local rows=World.list(player,updatedProfile.world.zone)
-            local ids={}
-            for _,row in rows do ids[row.user_id]=true end
-            sonarVisible[player]={zone=updatedProfile.world.zone,ids=ids}
-            result.infos=rows
-        elseif command=="gs_map_move" then
-            local rows=World.list(player,updatedProfile.world.zone)
-            result.encounter=World.encounter(player,updatedProfile,rows)
-            result.infos=filtered(player,updatedProfile.world.zone,rows)
+        if command == "zone_goto" then
+            sonarVisible[player] = nil
+        end
+        if
+            command == "ping_sonar" or (
+                command == "admin_cheat" and parameters.type == "ping_sonar"
+            )
+        then
+            local rows = World.list(player, updatedProfile.world.zone)
+            local ids = {}
+            for _, row in rows do
+                ids[row.user_id] = true
+            end
+            sonarVisible[player] = { zone = updatedProfile.world.zone, ids = ids }
+            result.infos = rows
+        elseif command == "gs_map_move" then
+            local rows = World.list(player, updatedProfile.world.zone)
+            result.encounter = World.encounter(player, updatedProfile, rows)
+            result.infos = filtered(player, updatedProfile.world.zone, rows)
         end
 
         -- Replica handles synchronization. The remote returns acknowledgement only.
@@ -279,7 +302,7 @@ end
 
 function PlayerDataService.removePlayer(player: Player)
     World.remove(player)
-    sonarVisible[player]=nil
+    sonarVisible[player] = nil
     initializedPlayers[player] = nil
     busyPlayers[player] = nil
     battleLockedPlayers[player] = nil

@@ -16,18 +16,15 @@ function BattlePlacementView.new(parent, resources, onMove, onPick)
     touch.Size = UDim2.fromScale(1, 1)
     touch.ZIndex = 290
     touch.Parent = root
-    local self = setmetatable(
-        {
-            root = root,
-            art = art,
-            resources = resources,
-            connections = {},
-            onMove = onMove,
-            onPick = onPick,
-            cells = {},
-        },
-        BattlePlacementView
-    )
+    local self = setmetatable({
+        root = root,
+        art = art,
+        resources = resources,
+        connections = {},
+        onMove = onMove,
+        onPick = onPick,
+        cells = {},
+    }, BattlePlacementView)
     local pointer, start, ox, oy, step
     local function localPoint(input)
         local s = math.max(0.001, root.AbsoluteSize.X / 640)
@@ -118,18 +115,15 @@ function BattlePlacementView:show(own, enemy, x, y, selectedOwn, selectedEnemy)
                     bp += p.bp
                 end
             end
-            table.insert(
-                cells,
-                {
-                    x = cx,
-                    y = cy,
-                    side = side,
-                    id = id,
-                    state = raft.state,
-                    bp = bp,
-                    type = raft.type,
-                }
-            )
+            table.insert(cells, {
+                x = cx,
+                y = cy,
+                side = side,
+                id = id,
+                state = raft.state,
+                bp = bp,
+                type = raft.type,
+            })
             local u, v = (cx - cy) / 2, (cx + cy) / 4
             minU = math.min(minU, u)
             maxU = math.max(maxU, u)

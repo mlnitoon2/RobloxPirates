@@ -431,7 +431,7 @@ function ClientController.start(ownerScript: LocalScript)
         cancelBuild = Widgets.frame(scene, "NativeBuildCancel", 510, 345, 64, 49, nil, 245)
         Hud.button(cancelBuild, resources, "Cancel", "btn_return", "", 0, 0, 64, 49, function()
             buildMode, selectedComponent = "Select", nil
-            placementWorld=nil
+            placementWorld = nil
             placementPreview:hide()
             needsRedraw = true
         end)
@@ -597,7 +597,7 @@ function ClientController.start(ownerScript: LocalScript)
             return
         elseif input.KeyCode == Enum.KeyCode.Escape and buildMode ~= "Select" then
             buildMode, selectedComponent = "Select", nil
-            placementWorld=nil
+            placementWorld = nil
             placementPreview:hide()
             needsRedraw = true
             return

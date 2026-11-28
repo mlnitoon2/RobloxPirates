@@ -118,7 +118,10 @@ function MapView.open(parent, resources, _kind, profile, catalogue, onClose, _on
                 scannedZone = profile.data.world.zone
                 sonar = result and result.infos or {}
                 worldShips = sonar
-            elseif (command=="world_map" or command=="gs_map_move") and scannedZone==profile.data.world.zone then
+            elseif
+                (command == "world_map" or command == "gs_map_move")
+                and scannedZone == profile.data.world.zone
+            then
                 local known = {}
                 for _, row in sonar do
                     known[row.user_id] = true

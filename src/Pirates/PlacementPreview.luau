@@ -170,7 +170,15 @@ function PlacementPreview:show(fleet, ocean, definition, worldPosition, ignoredI
             local c = ghost.cell
             local scale = definition.type == 0 and ocean.unit * 6 * ocean.zoom / 192 or ocean.zoom
             local w, h = (c.ow or c.w) * scale, (c.oh or c.h) * scale
-            ghost:pose(center.X+(definition.flipped==1 and w/2 or -w/2),center.Y-h/2,definition.flipped==1 and -scale or scale,scale,0,.8,85)
+            ghost:pose(
+                center.X + (definition.flipped == 1 and w / 2 or -w / 2),
+                center.Y - h / 2,
+                definition.flipped == 1 and -scale or scale,
+                scale,
+                0,
+                0.8,
+                85
+            )
         end
     end
     return valid, raft, position
