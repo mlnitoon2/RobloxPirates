@@ -4,6 +4,7 @@ local RunService = game:GetService("RunService")
 local Hydra = require(ReplicatedStorage.Hydra)
 local Widgets = require(script.Parent.Widgets)
 local BattleRafts = require(script.Parent.BattleRafts)
+local BattleMenus = require(script.Parent.BattleMenus)
 local BattleView = {}
 
 local MENU_SHEET = "xml_resources/rp_menu.xml"
@@ -42,6 +43,10 @@ end
 function BattleView.open(parent, resources, gameClient, catalogue, onClose)
     local b = gameClient.battle
     local frame = Widgets.frame(parent, "Battle", 0, 0, 640, 400, Color3.fromRGB(36, 133, 168), 200)
+    local battleMenus = BattleMenus.new(frame, resources, b)
+    local triedResult = false
+    local triedPositioning = false
+    local lastPlacementState
     local title = Widgets.text(frame, "Heading", "", 0, 5, 640, 34, 240)
     local info = Widgets.text(frame, "Info", "", 0, 39, 640, 28, 240)
     local ownMeter = makeMeter(frame, resources, 5, "green")
@@ -75,6 +80,7 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
         closed = true
         connection:Disconnect()
         clearDice()
+        battleMenus:destroy()
         ownScene:destroy()
         enemyScene:destroy()
         frame:Destroy()
@@ -191,6 +197,25 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
         if b.phase == "Idle" then
             close()
             return
+        end
+        if b.phase == "Positioning" then
+            if not triedPositioning then
+                triedPositioning = true
+                battleMenus:showPositioning()
+            end
+            local placementState = b.positioned and 1 or 0
+            if battleMenus.positioning and lastPlacementState ~= placementState then
+                lastPlacementState = placementState
+                battleMenus:setPlacementState(placementState)
+            end
+        else
+            battleMenus:hidePositioning()
+            triedPositioning = false
+            lastPlacementState = nil
+        end
+        if b.phase == "Over" and b.animationRemaining <= 0 and not triedResult then
+            triedResult = true
+            if battleMenus:showResult() then controls.Visible = false end
         end
         if b.phase == "Over" and b.lastResult and b.lastResult.winner ~= nil then
             title.Text = b.lastResult.draw and "Draw"

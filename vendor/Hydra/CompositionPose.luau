@@ -55,15 +55,18 @@ local function prepare(comp)
     if metadata[comp] then
         return metadata[comp]
     end
-    local order, parents, names = {}, {}, {}
+    local order, parents, names, byOrder = {}, {}, {}, {}
     for i, l in ipairs(comp.layers) do
         order[i] = i
+        byOrder[l.order] = byOrder[l.order] or i
         names[l.name] = names[l.name] or i
     end
     for i, l in ipairs(comp.layers) do
         local index, name = string.match(l.parent or "", "^(%-?%d+):(.+)$")
         local n = tonumber(index)
-        if n and comp.layers[n + 1] and comp.layers[n + 1].name == name then
+        if l.parentIndex and l.parentIndex >= 0 then
+            parents[i] = byOrder[l.parentIndex]
+        elseif n and comp.layers[n + 1] and comp.layers[n + 1].name == name then
             parents[i] = n + 1
         elseif name then
             parents[i] = names[name]
@@ -81,7 +84,7 @@ local function prepare(comp)
 end
 
 function Pose.evaluate(layer, t)
-    local k = layer.keys
+    local k = layer.keys or {}
     local x, y = sample(k.position, t, { 0, 0 })
     local ax, ay = sample(k.anchor, t, { 0, 0 })
     local sx, sy = sample(k.scale, t, { 100, 100 })
@@ -100,7 +103,48 @@ function Pose.evaluate(layer, t)
     }
 end
 
-function Pose.draws(comp, group, time)
+function Pose.multiply(a, b)
+    return multiply(a, b)
+end
+
+function Pose.resolve(c, t, outer, alpha)
+    outer = outer or identity
+    alpha = alpha or 100
+    local layers = c.layers or {}
+    local poses, state = {}, {}
+    local cached = prepare(c)
+    local parents, order = cached.parents, cached.order
+    for i, l in ipairs(layers) do
+        poses[i] = Pose.evaluate(l, t)
+    end
+    local function resolve(i)
+        if state[i] then
+            return state[i] == 2
+        end
+        state[i] = 1
+        local p = poses[i]
+        local parent = parents[i]
+        if parent then
+            if not resolve(parent) then
+                state[i] = 3
+                return false
+            end
+            p.matrix = multiply(poses[parent].matrix, p.matrix)
+            p.opacity *= poses[parent].opacity / 100
+        else
+            p.matrix = multiply(outer, p.matrix)
+            p.opacity *= alpha / 100
+        end
+        state[i] = 2
+        return true
+    end
+    for i, pose in ipairs(poses) do
+        pose.valid = resolve(i)
+    end
+    return poses, order
+end
+
+function Pose.draws(comp, group, time, outer, alpha)
     local draws = {}
     local effects = {}
     local stack = {}
@@ -110,36 +154,10 @@ function Pose.draws(comp, group, time)
         end
         stack[c] = true
         local layers = c.layers
-        local poses, state = {}, {}
-        local cached = prepare(c)
-        local parents, order = cached.parents, cached.order
-        for i, l in ipairs(layers) do
-            poses[i] = Pose.evaluate(l, t)
-        end
-        local function resolve(i)
-            if state[i] then
-                return state[i] == 2
-            end
-            state[i] = 1
-            local p = poses[i]
-            local parent = parents[i]
-            if parent then
-                if not resolve(parent) then
-                    state[i] = 3
-                    return false
-                end
-                p.matrix = multiply(poses[parent].matrix, p.matrix)
-                p.opacity *= poses[parent].opacity / 100
-            else
-                p.matrix = multiply(outer, p.matrix)
-                p.opacity *= alpha / 100
-            end
-            state[i] = 2
-            return true
-        end
+        local poses, order = Pose.resolve(c, t, outer, alpha)
         for _, i in ipairs(order) do
             local l, p = layers[i], poses[i]
-            if resolve(i) and p.opacity > 0 then
+            if p.valid and p.opacity > 0 then
                 if l.type == 2 and l.child and group then
                     local child = group[l.child]
                     if child and t >= l.start and (l.endTime <= l.start or t < l.endTime) then
@@ -162,13 +180,7 @@ function Pose.draws(comp, group, time)
                         time = t,
                         key = instancePath .. ":" .. i,
                     })
-                elseif
-                    l.type ~= 4
-                    and l.type ~= 5
-                    and not string.match(l.name, "%.psi$")
-                    and l.path ~= "gfx/fx/particle_fire.png"
-                    and l.path ~= "gfx/fx/particle_puff.png"
-                then
+                elseif l.type ~= 4 and l.type ~= 5 and not string.match(l.name, "%.psi$") then
                     local m = p.matrix
                     table.insert(draws, {
                         name = l.name,
@@ -192,7 +204,7 @@ function Pose.draws(comp, group, time)
         end
         stack[c] = nil
     end
-    visit(comp, time, identity, 100, 0, comp.name or "root")
+    visit(comp, time, outer or identity, alpha or 100, 0, comp.name or "root")
     return draws, effects
 end
 return Pose

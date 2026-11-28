@@ -1,8 +1,8 @@
 # Raft Pirates — Roblox port
 
-![Estimated client progress](https://img.shields.io/badge/Client_port-67%25-orange)
+![Estimated client progress](https://img.shields.io/badge/Client_port-69%25-orange)
 
-**Estimated client port progress: 67%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
+**Estimated client port progress: 69%.** See [scope and calculation](PROGRESS.md). This excludes the server and is not a verified parity score.
 
 Raft Pirates, reconstructed for Roblox using HydraLuau. The repository remains named RobloxPirates. In-game branding retains the original Raft Pirates title. This is an in-development Roblox client and server, not a finished game.
 
@@ -40,6 +40,8 @@ Connect the plugin and press Play. HydraLuau is vendored at a recorded commit so
 Pass 5 replaces preview build objects and prices with the imported private-server catalogue. Server-backed construction, purchases, world state and tutorial progression are partially implemented. Snapshot battles are now available; live two-player combat, full progression and dynamic menus remain incomplete. Shop and inventory use PlayerState-backed data when the static pack is installed. Static menu data is included but not a verified recreation. PlayerState is required for persistence; the original combat backend and complete SmartBlox responses remain unfinished.
 
 ## Pass 11
+
+Original battle positioning HUD and battle-over popup mounted through Hydra with native bindings and fallback controls when required art is missing. Daring and safe-water HUD actions now use the existing PlayerState-backed commands. Hydra world-space animation transforms are vendored.
 
 Persistent live component damage and material plunder. Provisional allocation: operational components in persistent ID order absorb damage before the hull; ordinary materials transfer at 5% capped at 25 each, excluding premium and utility currencies. Both use the existing idempotent PlayerState round receipt. These formulas are not recovered original mechanics.
 

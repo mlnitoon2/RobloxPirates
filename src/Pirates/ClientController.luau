@@ -226,6 +226,10 @@ function ClientController.start(ownerScript: LocalScript)
                 showGrid = not showGrid
                 needsRedraw = true
             end,
+            SafeFlag = function() panel("Map") end,
+            DaringMeter = function()
+                if not overlay and not dive and not battleOverlay then request("daring_advance", {}) end
+            end,
         })
         Widgets.text(scene, "Hint", "Tap to build or select • Drag to pan", 12, 311, 480, 24, 240)
         Widgets.button(scene, "Battle", "Battle", 500, 309, 130, 30, function()

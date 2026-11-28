@@ -31,6 +31,12 @@ function AEAnim.new(parent, resources, composition, group)
         loop = false,
         origin = Vector2.zero,
         scale = 1,
+        rotation = 0,
+        hflip = false,
+        vflip = false,
+        tint = Color3.new(1, 1, 1),
+        alpha = 1,
+        pickID = 0,
         z = 1,
     }, AEAnim)
     self.parentConnection = parent.Destroying:Connect(function()
@@ -38,6 +44,22 @@ function AEAnim.new(parent, resources, composition, group)
     end)
     self:seek(0)
     return self
+end
+
+function AEAnim:outerMatrix()
+    local xScale = self.scale * (self.hflip and -1 or 1)
+    local yScale = self.scale * (self.vflip and -1 or 1)
+    local cosine, sine = math.cos(math.rad(self.rotation)), math.sin(math.rad(self.rotation))
+    local xOffset = self.hflip and self.comp.width * self.scale or 0
+    local yOffset = self.vflip and self.comp.height * self.scale or 0
+    return {
+        cosine * xScale,
+        sine * xScale,
+        -sine * yScale,
+        cosine * yScale,
+        self.origin.X + cosine * xOffset - sine * yOffset,
+        self.origin.Y + sine * xOffset + cosine * yOffset,
+    }
 end
 
 function AEAnim:seek(t, dt)
@@ -54,8 +76,12 @@ function AEAnim:seek(t, dt)
             or math.clamp(math.floor(self.time * c.fps + 1e-5) + 1, 1, #c.frames)
         frame = c.frames[index]
     end
+    local outer = self:outerMatrix()
     local textSeen = {}
-    for i, d in ipairs(frame) do
+    for i, source in ipairs(frame) do
+        local d = table.clone(source)
+        local m = Pose.multiply(outer, { d.a, d.b, d.c, d.d, d.tx, d.ty })
+        d.a, d.b, d.c, d.d, d.tx, d.ty = table.unpack(m)
         local sprite = self.sprites[i]
         if not sprite then
             sprite = Sprite.new(self.parent, self.resources)
@@ -77,16 +103,14 @@ function AEAnim:seek(t, dt)
             local width, height =
                 override.width or math.max(1, d.cropW), override.height or math.max(1, d.cropH)
             local cx, cy = width / 2, height / 2
-            label.Position = UDim2.fromOffset(
-                self.origin.X + (d.tx + d.a * cx + d.c * cy) * self.scale,
-                self.origin.Y + (d.ty + d.b * cx + d.d * cy) * self.scale
-            )
-            label.Size = UDim2.fromOffset(width * sx * self.scale, height * sy * self.scale)
+            label.Position =
+                UDim2.fromOffset(d.tx + d.a * cx + d.c * cy, d.ty + d.b * cx + d.d * cy)
+            label.Size = UDim2.fromOffset(width * sx, height * sy)
             label.Rotation = math.deg(math.atan2(d.b, d.a))
             label.Text = override.text
             label.TextScaled = true
             label.TextColor3 = override.color or Color3.new(1, 1, 1)
-            label.TextTransparency = 1 - math.clamp(d.opacity / 100, 0, 1)
+            label.TextTransparency = 1 - math.clamp(d.opacity / 100 * self.alpha, 0, 1)
             label.ZIndex = self.z + i
             label.Visible = self.visible
             textSeen[i] = true
@@ -110,14 +134,18 @@ function AEAnim:seek(t, dt)
             local sy = sx > 1e-8 and (d.a * d.d - d.b * d.c) / sx or 0
             local angle = math.deg(math.atan2(d.b, d.a))
             sprite:pose(
-                self.origin.X + d.tx * self.scale,
-                self.origin.Y + d.ty * self.scale,
-                sx * self.scale,
-                sy * self.scale,
+                d.tx,
+                d.ty,
+                sx,
+                sy,
                 angle,
-                self.visible and d.opacity / 100 or 0,
+                self.visible and d.opacity / 100 * self.alpha or 0,
                 self.z + i,
-                Color3.fromRGB(d.r or 255, d.g or 255, d.blue or 255)
+                Color3.new(
+                    (d.r or 255) / 255 * self.tint.R,
+                    (d.g or 255) / 255 * self.tint.G,
+                    (d.blue or 255) / 255 * self.tint.B
+                )
             )
         end
     end
@@ -176,7 +204,8 @@ function AEAnim:updateEffects(effects, dt)
                 end
             end
             if state.particle then
-                local pos = self.origin + Vector2.new(e.matrix[5], e.matrix[6]) * self.scale
+                local matrix = Pose.multiply(self:outerMatrix(), e.matrix)
+                local pos = Vector2.new(matrix[5], matrix[6])
                 if active and not state.active then
                     state.particle:fireAt(pos)
                 elseif not active and state.active then
@@ -185,6 +214,8 @@ function AEAnim:updateEffects(effects, dt)
                 state.particle.scale = self.scale
                 state.particle.z = self.z
                 state.particle:setVisible(self.visible)
+                state.particle.color = self.tint
+                state.particle.alpha = self.alpha * e.opacity / 100
                 state.particle:setPosition(pos, false)
                 state.particle:tick(dt)
             end
@@ -300,6 +331,77 @@ end
 function AEAnim:AddRemap(layer, path, sprite)
     self.remaps[layer] = { path = path, sprite = sprite }
     self:seek(self.time)
+end
+
+function AEAnim:getLayerTransform(name)
+    if not self.comp.layers then
+        return nil
+    end
+    local poses = Pose.resolve(self.comp, self.time, self:outerMatrix(), 100 * self.alpha)
+    for index, layer in ipairs(self.comp.layers) do
+        if layer.name == name and poses[index].valid then
+            return poses[index].matrix
+        end
+    end
+end
+
+function AEAnim:getLayerPosition(name)
+    local m = self:getLayerTransform(name)
+    if m then
+        return Vector2.new(m[5], m[6])
+    end
+end
+
+function AEAnim:getLayerSize(name)
+    if not self.comp.layers then
+        return nil
+    end
+    for _, layer in self.comp.layers do
+        if layer.name == name then
+            local child = layer.child and self.group and self.group[layer.child]
+            if child then
+                return Vector2.new(child.width, child.height)
+            end
+            local pose = Pose.evaluate(layer, self.time)
+            if pose.cropW > 0 and pose.cropH > 0 then
+                return Vector2.new(pose.cropW, pose.cropH)
+            end
+        end
+    end
+end
+
+function AEAnim:SetRotation(rotation)
+    self.rotation = rotation
+    self:seek(self.time)
+end
+
+function AEAnim:SetPriority(priority)
+    self.z = priority
+    self:seek(self.time)
+end
+
+function AEAnim:setHFlip(value)
+    self.hflip = value == true
+    self:seek(self.time)
+end
+
+function AEAnim:setVFlip(value)
+    self.vflip = value == true
+    self:seek(self.time)
+end
+
+function AEAnim:SetColorProper(r, g, b, a)
+    self.tint = Color3.fromRGB(r, g, b)
+    self.alpha = math.clamp(a / 255, 0, 1)
+    self:seek(self.time)
+end
+
+function AEAnim:SetPickID(id)
+    self.pickID = id
+end
+
+function AEAnim:GetPickID()
+    return self.pickID
 end
 
 function AEAnim:getLayerPose(name)

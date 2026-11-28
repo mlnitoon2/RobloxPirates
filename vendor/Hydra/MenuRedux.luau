@@ -334,6 +334,10 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
             p.width = p.width or w or 0
             p.height = p.height or h or 0
             p.visible = p.visible == nil and 1 or p.visible
+            function object:size()
+                return self:getSize()
+            end
+
             function object:getSize()
                 return Vector2.new(tonumber(p.width) or 0, tonumber(p.height) or 0)
             end
@@ -524,13 +528,27 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 label.TextColor3 =
                     Color3.new(tonumber(p.red) or 1, tonumber(p.green) or 1, tonumber(p.blue) or 1)
                 label.TextSize = math.max(10, math.floor(20 * (tonumber(p.size) or 1)))
-                label.Size = UDim2.fromScale(1, 1)
-                label.ZIndex = 160
+                local textSize = attr(child(c, "size"))
+                local textWidth = val(textSize.w or textSize.width, width, height, w or 180)
+                local textHeight = val(textSize.h or textSize.height, width, height, h or 30)
+                p.width = p.width or textWidth
+                p.height = p.height or textHeight
+                label.Size = UDim2.fromOffset(p.width, p.height)
+                label.ZIndex = (actions.zOffset or 0) + 160
                 label.Parent = frame
                 local bitmap
                 local function redraw()
                     local font = (resources.data.fonts or {})[p.font or ""]
                     label.Text = localization:getText(tostring(p.text or ""))
+                    label.Size = UDim2.fromOffset(
+                        tonumber(p.width) or textWidth,
+                        tonumber(p.height) or textHeight
+                    )
+                    label.TextWrapped = p.multiline == 1
+                    label.TextScaled = p.autoScale == 1
+                    label.TextXAlignment = p.alignment == 0 and Enum.TextXAlignment.Left
+                        or p.alignment == 2 and Enum.TextXAlignment.Right
+                        or Enum.TextXAlignment.Center
                     if font and resources:image(font.image) ~= "" then
                         if bitmap and bitmap.font ~= font then
                             bitmap:destroy()
@@ -587,8 +605,8 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                     end
                 end
                 textComponent.gui = label
-                w = w or 180
-                h = h or 30
+                w = w or textWidth
+                h = h or textHeight
                 redraw()
             elseif c.tag == "aeComponent" then
                 local group = (resources.data.animations or {})[p.animationName or ""]
@@ -777,6 +795,7 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
         local sibling = reference
             and (
                 string.match(reference, '^element:parent%(%)%["([^"]+)"%]')
+                or string.match(reference, '^element%["([^"]+)"%]')
                 or (
                     reference ~= "SCREEN"
                     and reference ~= "PARENT"
@@ -787,6 +806,7 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
             )
         if sibling then
             local target = context.elements[l.prefix .. sibling]
+                or context.elements[l.key .. "/" .. sibling]
             if target and target ~= frame then
                 solve(target)
                 local size = dimensions[target]
@@ -863,6 +883,12 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                 return 1
             end,
             print = function() end,
+            show = function(object)
+                object("visible"):SetInt(1)
+            end,
+            hide = function(object)
+                object("visible"):SetInt(0)
+            end,
             Vector2 = Vector2.new,
             playSoundFx = function(path)
                 soundEngine:play(path)

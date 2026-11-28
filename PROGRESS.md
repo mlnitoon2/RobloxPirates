@@ -1,3 +1,3 @@
-# Estimated client port progress: 67%
+# Estimated client port progress: 69%
 
-Implementation estimate, not verified runtime parity. Pass 11 adds persistent component damage, bounded material plunder and round receipts. Exact original live PvP formulas and cross-profile crash recovery remain unresolved.
+Engineering estimate, not Studio-verified parity. Pass 11 implements persistent component damage, bounded material plunder, original battle positioning HUD and result popup integration, and additional normal HUD actions. Exact original live PvP mechanics, combat layout, cross-profile crash recovery, and complete assets remain outstanding.

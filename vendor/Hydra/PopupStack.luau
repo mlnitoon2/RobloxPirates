@@ -51,6 +51,7 @@ function PopupStack:push(name, overrides)
         actions[key] = value
     end
     actions.menuName = name
+    actions.zOffset = (actions.zOffset or 0) + #self.entries * 200
     actions.onPush = function(nextName)
         self:push(nextName)
     end
