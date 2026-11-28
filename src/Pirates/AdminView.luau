@@ -63,15 +63,15 @@ function AdminView.open(parent, resources, _kind, profile, catalogue, onClose)
     button("Repair fleet", 190, 132, 170, function()
         action("admin_repair", {})
     end)
-    local resetConfirmed=false
-    button("Restore starter fleet",16,174,344,function()
+    local resetConfirmed = false
+    button("Restore starter fleet", 16, 174, 344, function()
         if not resetConfirmed then
-            resetConfirmed=true
-            status.Text="Click again to remove built rafts and restore starter fleet"
+            resetConfirmed = true
+            status.Text = "Click again to remove built rafts and restore starter fleet"
             return
         end
-        resetConfirmed=false
-        action("admin_reset_fleet",{})
+        resetConfirmed = false
+        action("admin_reset_fleet", {})
     end)
     local closed = false
     local function close()

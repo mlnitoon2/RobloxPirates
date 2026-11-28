@@ -89,17 +89,30 @@ function RaftRenderer:draw(raft, ocean)
         end
         local p = ocean:WorldToScreen(raft.position + c.position + offset)
         local cell
-        if c.definition.id==3 and c.dive_finish and c.state==0 and raft.state==0 then
-            local remaining=math.max(0,c.dive_finish-os.time())
-            if remaining>0 then
-                local meterFrame=self.resources:raw("gfx/HUD/dive_game_meter_frame.png")
-                local meterFill=self.resources:raw("gfx/HUD/dive_game_meter.png")
-                local at=p+Vector2.new(0,-64*ocean.zoom)
-                local fraction=math.clamp(remaining/8,0,1)
-                drawCell("diveMeter"..id,meterFrame,at,ocean.zoom,104)
+        if c.definition.id == 3 and c.dive_finish and c.state == 0 and raft.state == 0 then
+            local remaining = math.max(0, c.dive_finish - os.time())
+            if remaining > 0 then
+                local meterFrame = self.resources:raw("gfx/HUD/dive_game_meter_frame.png")
+                local meterFill = self.resources:raw("gfx/HUD/dive_game_meter.png")
+                local at = p + Vector2.new(0, -64 * ocean.zoom)
+                local fraction = math.clamp(remaining / 8, 0, 1)
+                drawCell("diveMeter" .. id, meterFrame, at, ocean.zoom, 104)
                 if meterFill then
-                    local cropped=self.resources:clipCell(meterFill,0,meterFill.h*(1-fraction),meterFill.w,meterFill.h*fraction)
-                    drawCell("diveFill"..id,cropped,at-Vector2.new(meterFill.w*ocean.zoom/2,meterFill.h*ocean.zoom/2),ocean.zoom,105,true)
+                    local cropped = self.resources:clipCell(
+                        meterFill,
+                        0,
+                        meterFill.h * (1 - fraction),
+                        meterFill.w,
+                        meterFill.h * fraction
+                    )
+                    drawCell(
+                        "diveFill" .. id,
+                        cropped,
+                        at - Vector2.new(meterFill.w * ocean.zoom / 2, meterFill.h * ocean.zoom / 2),
+                        ocean.zoom,
+                        105,
+                        true
+                    )
                 end
             end
         end

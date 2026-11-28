@@ -28,7 +28,8 @@ function TitleView.mount(parent, resources, onLogin)
         local top = Menu.child(def, "topElement")
         local bg = Menu.child(top, "bg")
         Menu.setSize(bg, 640, 400)
-        Menu.child(bg,"Sprite").props={spriteName="gfx/menu/menu_overlay",width=640,height=400,visible=0}
+        Menu.child(bg, "Sprite").props =
+            { spriteName = "gfx/menu/menu_overlay", width = 640, height = 400, visible = 0 }
         local logo = Menu.child(top, "TitleImg")
         local cell =
             assert(resources:raw("gfx/menu/title_raft_pirates.png"), "Missing title texture")
