@@ -2,7 +2,7 @@
 from pathlib import Path
 from urllib.request import Request,urlopen
 from datetime import datetime
-import argparse,hashlib,json,shutil,sys
+import argparse,hashlib,json,shutil,sys,re
 
 ROOT=Path(__file__).resolve().parents[1]
 REPO="mlnitoon2/RobloxPirates"
@@ -25,6 +25,19 @@ def get(url):
     with urlopen(Request(url,headers={"User-Agent":"RaftPiratesLocalUpdater"}),timeout=60) as r:
         return r.read()
 
+def merge_products(upstream, local):
+    # Product names are stable keys. Preserve configured IDs across catalogue
+    # additions, but use upstream grant definitions; never silently drop IDs.
+    pattern = re.compile(r'Name\s*=\s*"([^"]+)"(?:(?!\bName\s*=).)*?DevProductID\s*=\s*(\d+)', re.S)
+    old = dict(pattern.findall(local.decode("utf-8")))
+    new = dict(pattern.findall(upstream.decode("utf-8")))
+    if not old or not new or any(name not in new and int(id_) for name,id_ in old.items()):
+        raise ValueError("Unable to safely merge local developer products; back up and merge manually")
+    def replace(match):
+        name, id_ = match.group(1), match.group(2)
+        return match.group(0)[:match.start(2)-match.start()] + (old.get(name,id_) if int(old.get(name,"0")) else id_)
+    return pattern.sub(replace, upstream.decode("utf-8")).encode("utf-8")
+
 def main():
     if not (ROOT/"default.project.json").is_file(): sys.exit("Run in your existing RobloxPirates directory.")
     try:
@@ -35,12 +48,12 @@ def main():
         hashes={x["path"]:x["sha"] for x in tree["tree"] if x["type"]=="blob"}
         payload={}
         for path in update_paths(hashes):
-            if path == "src/Pirates/DevProducts.luau" and (ROOT/path).is_file():
-                print("Preserved local developer product configuration",path)
-                continue
             data=get(f"https://raw.githubusercontent.com/{REPO}/{revision}/{path}")
             actual=hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()
             if actual!=hashes[path]: raise ValueError("Integrity check failed: "+path)
+            if path == "src/Pirates/DevProducts.luau" and (ROOT/path).is_file():
+                data=merge_products(data,(ROOT/path).read_bytes())
+                print("Merged developer products; preserved configured IDs")
             payload[path]=data
             print("Verified",path)
     except Exception as e:

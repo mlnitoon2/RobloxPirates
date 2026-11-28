@@ -383,7 +383,7 @@ function PlayerDataService.grantProduct(player, purchaseId, product)
     if not ok or not accepted then
         return false
     end
-    PlayerState.SaveData(player)
+    session:Save()
     while session:IsActive() and os.clock() < deadline do
         if saved() then
             return true
