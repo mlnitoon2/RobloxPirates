@@ -4,8 +4,8 @@ PlacementPreview.__index = PlacementPreview
 local VALID_COLOR = Color3.fromRGB(98, 219, 103)
 local INVALID_COLOR = Color3.fromRGB(231, 66, 55)
 
-function PlacementPreview.new(parent, resources)
-    return setmetatable({ parent = parent, resources = resources, tiles = {} }, PlacementPreview)
+function PlacementPreview.new(parent)
+    return setmetatable({ parent = parent, tiles = {} }, PlacementPreview)
 end
 
 function PlacementPreview:hide()

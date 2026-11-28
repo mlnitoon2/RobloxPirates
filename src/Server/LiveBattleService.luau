@@ -37,6 +37,8 @@ local function eligible(first, second)
         return false
     end
 
+    if PlayerDataService.isBattleLocked(first) or PlayerDataService.isBattleLocked(second) then return false end
+
     local firstProfile = PlayerDataService.getProfile(first)
     local secondProfile = PlayerDataService.getProfile(second)
 

@@ -140,7 +140,7 @@ function ClientController.start(ownerScript: LocalScript)
         scene.BackgroundTransparency = 0
         board = Widgets.frame(scene, "Ocean", 0, 0, 640, 400, nil, 2)
         fleet = FleetView.new(board, resources, catalogue)
-        placementPreview = PlacementPreview.new(board, resources)
+        placementPreview = PlacementPreview.new(board)
         fleet:load(playerProfile.data)
         local ownedBlueprints = catalogue:owned(playerProfile.data)
         selectedDefinition = ownedBlueprints[1] and catalogue.objects[ownedBlueprints[1].object_id]
@@ -449,6 +449,9 @@ function ClientController.start(ownerScript: LocalScript)
         if needsRedraw and fleet and not overlay and not dive and not battleOverlay then
             needsRedraw = false
             draw()
+        end
+        if gameClient.liveBattle and gameClient.battle.phase ~= "Idle" and overlay then
+            overlay.close()
         end
         if gameClient.battle.phase == "Idle" or battleOverlay or dive or overlay or not fleet then
             return

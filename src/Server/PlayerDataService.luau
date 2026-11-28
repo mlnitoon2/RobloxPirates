@@ -128,6 +128,10 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
     return response
 end
 
+function PlayerDataService.isBattleLocked(player: Player): boolean
+    return battleLockedPlayers[player] == true
+end
+
 function PlayerDataService.tryLockBattle(player: Player): boolean
     if
         busyPlayers[player]

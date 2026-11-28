@@ -6,6 +6,10 @@
 
 Raft Pirates, reconstructed for Roblox using HydraLuau. The repository remains named RobloxPirates. In-game branding retains the original Raft Pirates title. This is an in-development Roblox client and server, not a finished game.
 
+## Naming
+
+The game is **Raft Pirates**. `RobloxPirates` is only the repository and technical project identifier. Set the published Roblox experience title to Raft Pirates in Creator Dashboard; this repository does not change an existing published experience's metadata.
+
 ## Setup and asset installation
 
 Follow [SETUP.md](SETUP.md) for the complete Windows/Rojo walkthrough, APK conversion, automatic Open Cloud uploader, SmartBlox installation, and publishing instructions.

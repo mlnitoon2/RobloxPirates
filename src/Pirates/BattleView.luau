@@ -185,7 +185,11 @@ function BattleView.open(parent, resources, gameClient, onClose)
             close()
             return
         end
-        title.Text = b.phase .. "  |  " .. (b.attacker and "Attacker" or "Defender")
+        if b.phase == "Over" and b.lastResult and b.lastResult.winner ~= nil then
+            title.Text = b.lastResult.draw and "Draw" or (b.lastResult.winner and "Victory" or "Defeat")
+        else
+            title.Text = b.phase .. "  |  " .. (b.attacker and "Attacker" or "Defender")
+        end
         local enemy = gameClient.opponent
         ownMeter(gameClient.player:currentBP())
         enemyMeter(enemy and enemy:currentBP() or 0)
