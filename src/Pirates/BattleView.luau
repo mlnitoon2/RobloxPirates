@@ -198,6 +198,9 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             if (b.lastResult.gold_reward or 0) > 0 then
                 title.Text ..= "  +" .. b.lastResult.gold_reward .. " gold"
             end
+            local totalPlunder = 0
+            for _, amount in b.lastResult.plunder_materials or {} do totalPlunder += amount end
+            if totalPlunder > 0 then title.Text ..= "  +" .. totalPlunder .. " materials" end
         else
             title.Text = b.phase .. "  |  " .. (b.attacker and "Attacker" or "Defender")
         end

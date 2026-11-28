@@ -123,9 +123,31 @@ function LiveBattleRules.submit(match, side, count, roll)
     end
 
     local targets = {}
+    local componentTargets = {}
 
     for sideIndex, raft in match.targets do
-        raft.current_bp = math.max(0, raft.current_bp - damage[sideIndex])
+        -- Provisional allocation: operational components absorb damage first.
+        -- Stable original component IDs determine the order, never client input.
+        local remaining = damage[sideIndex]
+        local components = table.clone(raft.components)
+        table.sort(components, function(left, right)
+            return left.user_raft_component_id < right.user_raft_component_id
+        end)
+        for _, component in components do
+            if remaining <= 0 then break end
+            if component.state ~= 0 or component.current_bp <= 0 then continue end
+            local absorbed = math.min(component.current_bp, remaining)
+            component.current_bp -= absorbed
+            remaining -= absorbed
+            if component.current_bp == 0 then component.state = 2 end
+            table.insert(componentTargets, {
+                user_raft = raft.user_raft_id,
+                user_raft_component_id = component.user_raft_component_id,
+                current_bp = component.current_bp,
+                state = component.state,
+            })
+        end
+        raft.current_bp = math.max(0, raft.current_bp - remaining)
         if raft.current_bp == 0 then
             raft.state = 2
         end
@@ -138,6 +160,8 @@ function LiveBattleRules.submit(match, side, count, roll)
 
     results[1].target_raft = targets[2]
     results[1].other_target_raft = targets[1]
+    results[1].target_components = componentTargets
+    results[1].target_component = componentTargets[1]
 
     if match.targets[1].state == 2 or match.targets[2].state == 2 then
         match.phase = "over"
@@ -153,10 +177,15 @@ end
 
 function LiveBattleRules.damageForSide(match, side)
     local target = match.targets[side]
+    local components = {}
+    for _, component in target.components do
+        table.insert(components, {id = component.user_raft_component_id, bp = component.current_bp})
+    end
     return {
         {
             id = match.originalIds[side][target.user_raft_id],
             bp = target.current_bp,
+            components = components,
         },
     }
 end

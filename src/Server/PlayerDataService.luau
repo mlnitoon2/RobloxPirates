@@ -154,7 +154,8 @@ function PlayerDataService.commitBattleRound(
     matchId: string,
     round: number,
     changes,
-    gold: number
+    gold: number,
+    materials
 )
     if busyPlayers[player] or not battleLockedPlayers[player] then
         return false, 0
@@ -174,7 +175,7 @@ function PlayerDataService.commitBattleRound(
 
         local updatedProfile = PlayerState.Clone(profile, true)
         local accepted, changed, amount =
-            BattleSettlement.apply(updatedProfile, matchId, round, changes, gold, os.time())
+            BattleSettlement.apply(updatedProfile, matchId, round, changes, gold, os.time(), materials)
         if not accepted then
             return false, 0
         end

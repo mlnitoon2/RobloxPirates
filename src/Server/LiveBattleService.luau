@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local PlayerDataService = require(script.Parent.PlayerDataService)
 local RequestService = require(script.Parent.RequestService)
 local LiveBattleRules = require(script.Parent.LiveBattleRules)
+local PlunderRules = require(script.Parent.PlunderRules)
 
 local LiveBattleService = {}
 
@@ -153,7 +154,8 @@ local function settleRound(session)
                 session.id,
                 pending.round,
                 pending.changes[side],
-                pending.rewards[side]
+                pending.rewards[side],
+                pending.materials[side]
             )
             if ok then
                 pending.committed[side] = true
@@ -190,6 +192,7 @@ local function settleRound(session)
                 winner = match.winner == side,
                 draw = match.winner == 0,
                 gold_reward = pending.gold[side] or 0,
+                plunder_materials = match.winner == side and pending.materials[side] or {},
             })
         end
     end
@@ -325,13 +328,19 @@ local function process(player, command, parameters)
 
         if results then
             local rewards = { 0, 0 }
+            local materials = {{}, {}}
             if match.phase == "over" and match.winner ~= 0 then
                 local winnerProfile = PlayerDataService.getProfile(session.players[match.winner])
                 if
                     winnerProfile
                     and os.time() - (winnerProfile.last_live_reward_at or 0) >= REWARD_COOLDOWN
                 then
-                    rewards[match.winner] = WIN_REWARD
+                    local loser = 3 - match.winner
+                    local loserProfile = PlayerDataService.getProfile(session.players[loser])
+                    if loserProfile then
+                        materials[match.winner], materials[loser] = PlunderRules.plan(winnerProfile, loserProfile)
+                        rewards[match.winner] = WIN_REWARD
+                    end
                 end
             end
 
@@ -344,6 +353,7 @@ local function process(player, command, parameters)
                     LiveBattleRules.damageForSide(match, 2),
                 },
                 rewards = rewards,
+                materials = materials,
                 committed = {},
                 gold = {},
             }

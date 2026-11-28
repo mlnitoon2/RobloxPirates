@@ -154,15 +154,12 @@ function Player:HandleBattleOutcome(results)
                 end
             end
         end
-        local part = row.target_component
-        local parent = part and self.rafts[part.user_raft]
-        local component = parent and parent.components[part.user_raft_component_id]
-        if component then
-            if part.current_bp ~= nil then
-                component.bp = math.max(0, part.current_bp)
-            end
-            if part.state ~= nil then
-                component.state = part.state
+        for _, part in row.target_components or {row.target_component} do
+            local parent = part and self.rafts[part.user_raft]
+            local component = parent and parent.components[part.user_raft_component_id]
+            if component then
+                if part.current_bp ~= nil then component.bp = math.max(0, part.current_bp) end
+                if part.state ~= nil then component.state = part.state end
             end
         end
     end
