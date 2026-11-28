@@ -92,7 +92,7 @@ local function makeCluster(self, id, group, cells, anchor, ocean, scale, z, stat
             a:play(false)
         end
     end
-    cluster.tick = require(game:GetService("ReplicatedStorage").Hydra.FrameScheduler).connect(
+    cluster.tick = Hydra.FrameScheduler.connect(
         function(dt)
             if self.active[id] ~= cluster then
                 return

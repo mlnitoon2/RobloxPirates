@@ -7,6 +7,9 @@ local ConstructionArt = require(script.Parent.ConstructionArt)
 local RaftRenderer = {}
 RaftRenderer.__index = RaftRenderer
 
+local RAFT_CELLS = {}
+for y=0,5 do for x=0,5 do table.insert(RAFT_CELLS,Vector2.new(x,y)) end end
+
 function RaftRenderer.new(parent, resources, zOffset)
     return setmetatable({
         parent = parent,
@@ -158,17 +161,14 @@ function RaftRenderer:draw(raft, ocean)
             or Vector2.new((minX + maxX) / 2, (minY + maxY) / 2)
         local p = ocean:WorldToScreen(raft.position + c.position + offset)
         if self.zOffset == 0 and raft.state ~= 2 then
-            local cells = {}
-            for _, point in c.definition.cells do
-                table.insert(cells, c.flipped == 1 and Vector2.new(point.Y, point.X) or point)
-            end
+            -- FleetView already applies the saved flip to definition.cells.
             self.construction:draw(
                 id,
                 c.state,
                 c.finish_at,
                 raft.position + c.position,
                 ocean,
-                cells,
+                c.definition.cells,
                 scale,
                 165
             )
@@ -433,19 +433,13 @@ function RaftRenderer:draw(raft, ocean)
             or "RAFT " .. raft.bp .. "/" .. raft.maxBP .. " BP"
     end
     if self.zOffset == 0 then
-        local cells = {}
-        for y = 0, 5 do
-            for x = 0, 5 do
-                table.insert(cells, Vector2.new(x, y))
-            end
-        end
         self.construction:draw(
             "raft",
             raft.state,
             raft.finish_at,
             raft.position,
             ocean,
-            cells,
+            RAFT_CELLS,
             scale,
             165
         )
