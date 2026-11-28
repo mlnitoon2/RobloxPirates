@@ -12,7 +12,19 @@ function BitmapFont.new(parent, resources, font)
     )
 end
 
-function BitmapFont:draw(text, width, height, scale, multiline, autoScale, alignment, color, z, alpha, verticalCenter)
+function BitmapFont:draw(
+    text,
+    width,
+    height,
+    scale,
+    multiline,
+    autoScale,
+    alignment,
+    color,
+    z,
+    alpha,
+    verticalCenter
+)
     local font = self.font
     scale = math.max(0.001, scale or 1)
     local chars = {}

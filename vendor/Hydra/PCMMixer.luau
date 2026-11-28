@@ -5,17 +5,14 @@ Mixer.__index = Mixer
 function Mixer.new(rate)
     rate = rate or 44100
     assert(rate >= 1000 and rate <= 384000 and rate % 1 == 0)
-    return setmetatable(
-        {
-            rate = rate,
-            voices = {},
-            completion = {},
-            nextId = 1,
-            master = 1,
-            globallyPaused = false,
-        },
-        Mixer
-    )
+    return setmetatable({
+        rate = rate,
+        voices = {},
+        completion = {},
+        nextId = 1,
+        master = 1,
+        globallyPaused = false,
+    }, Mixer)
 end
 
 function Mixer:play(sound, loop, volume, pan)

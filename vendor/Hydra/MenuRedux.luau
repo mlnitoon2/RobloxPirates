@@ -767,18 +767,25 @@ function MenuRedux.mount(root, resources, definition, actions, width, height)
                         tonumber(p.width) or textWidth,
                         tonumber(p.height) or textHeight
                     )
-                    local textW, textH = tonumber(p.width) or textWidth, tonumber(p.height) or textHeight
+                    local textW, textH =
+                        tonumber(p.width) or textWidth, tonumber(p.height) or textHeight
                     local pa = anchor(textPosition.hAnchor, textPosition.vAnchor)
                     local oa = anchor(textOrientation.hAnchor, textOrientation.vAnchor)
-                    local x = (w or textW) * pa.X - textW * oa.X + (tonumber(p.xOffset) or val(textOrientation.xOffset, width, height, 0))
-                    local y = (h or textH) * pa.Y - textH * oa.Y + (tonumber(p.yOffset) or val(textOrientation.yOffset, width, height, 0))
+                    local x = (w or textW) * pa.X
+                        - textW * oa.X
+                        + (tonumber(p.xOffset) or val(textOrientation.xOffset, width, height, 0))
+                    local y = (h or textH) * pa.Y
+                        - textH * oa.Y
+                        + (tonumber(p.yOffset) or val(textOrientation.yOffset, width, height, 0))
                     label.Position = UDim2.fromOffset(x, y)
                     local alpha = math.clamp(tonumber(p.alpha) or 1, 0, 1)
                     label.TextTransparency = 1 - alpha
                     label.TextSize = math.max(1, math.floor(20 * (tonumber(p.size) or 1)))
                     label.TextWrapped = p.multiline == 1 or p.multiline == true
                     label.TextScaled = p.autoScale == 1 or p.autoScale == true
-                    label.TextYAlignment = (p.verticalCenter == 1 or p.verticalCenter == true) and Enum.TextYAlignment.Center or Enum.TextYAlignment.Top
+                    label.TextYAlignment = (p.verticalCenter == 1 or p.verticalCenter == true)
+                            and Enum.TextYAlignment.Center
+                        or Enum.TextYAlignment.Top
                     label.TextXAlignment = p.alignment == 0 and Enum.TextXAlignment.Left
                         or p.alignment == 2 and Enum.TextXAlignment.Right
                         or Enum.TextXAlignment.Center

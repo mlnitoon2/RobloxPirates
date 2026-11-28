@@ -145,16 +145,13 @@ local function parse(lines)
                 local body = parseBlock()
                 assert(lines[index] == "end", "Unclosed generic loop")
                 index += 1
-                table.insert(
-                    nodes,
-                    {
-                        kind = "genericFor",
-                        variables = variables,
-                        iterator = iterator,
-                        iterable = iterable,
-                        body = body,
-                    }
-                )
+                table.insert(nodes, {
+                    kind = "genericFor",
+                    variables = variables,
+                    iterator = iterator,
+                    iterable = iterable,
+                    body = body,
+                })
             elseif variable then
                 local first, last, step = bounds:match("^(.-),%s*(.-),%s*(.+)$")
                 if not first then
