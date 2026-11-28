@@ -22,10 +22,10 @@ local function packet(command, data)
 end
 
 local function copyRaft(raft)
-    local result=table.clone(raft)
-    result.components={}
+    local result = table.clone(raft)
+    result.components = {}
     for _, component in raft.components or {} do
-        table.insert(result.components,table.clone(component))
+        table.insert(result.components, table.clone(component))
     end
     return result
 end

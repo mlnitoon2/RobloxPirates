@@ -80,9 +80,9 @@ function ProfileClient:request(command, parameters)
         return false, response.message or "Request rejected"
     end
 
-    if type(response.revision)~="number" then
-        self.busy=false
-        return false,"Missing profile revision"
+    if type(response.revision) ~= "number" then
+        self.busy = false
+        return false, "Missing profile revision"
     end
 
     -- Wait for the acknowledged revision to arrive through PlayerState Replica.
