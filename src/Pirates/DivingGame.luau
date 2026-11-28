@@ -4,18 +4,24 @@ DivingGame.__index = DivingGame
 
 -- Deterministic simulation shared by the client and server. All arithmetic
 -- remains within exactly representable integers on both runtimes.
-DivingGame.STEP=1/30
+DivingGame.STEP = 1 / 30
+
 function DivingGame.random(seed)
-    local state=math.floor(seed or 1)%2147483647
-    if state<=0 then state=1 end
-    return {NextInteger=function(_,lo,hi)
-        state=(state*16807)%2147483647
-        return lo+state%(hi-lo+1)
-    end}
+    local state = math.floor(seed or 1) % 2147483647
+    if state <= 0 then
+        state = 1
+    end
+    return {
+        NextInteger = function(_, lo, hi)
+            state = (state * 16807) % 2147483647
+            return lo + state % (hi - lo + 1)
+        end,
+    }
 end
 
 function DivingGame.new(seed, duration)
-    local self = setmetatable({ rng = DivingGame.random(seed), duration = duration or 20 }, DivingGame)
+    local self =
+        setmetatable({ rng = DivingGame.random(seed), duration = duration or 20 }, DivingGame)
     self:Reset()
     return self
 end
@@ -192,55 +198,76 @@ function DivingGame:tick(dt)
         end
     end
     if self.remaining <= 0.000001 then
-        self.remaining=0
+        self.remaining = 0
         self:SaveYourself()
     end
 end
 -- Record one printable character per 30 Hz step. The recorded target is
 -- an input, not a score; the same movement speed and collisions are replayed.
+
 function DivingGame:recordStep()
-    self:moveDiver(self.direction,DivingGame.STEP)
-    local n=math.clamp(math.floor((self.targetX-238)/2+0.5),0,82)
-    self.targetX=238+n*2
-    local direction=self.direction
-    self.direction=0
+    self:moveDiver(self.direction, DivingGame.STEP)
+    local n = math.clamp(math.floor((self.targetX - 238) / 2 + 0.5), 0, 82)
+    self.targetX = 238 + n * 2
+    local direction = self.direction
+    self.direction = 0
     self:tick(DivingGame.STEP)
-    if not self.finished then self.direction=direction end
-    return string.char(33+n)
+    if not self.finished then
+        self.direction = direction
+    end
+    return string.char(33 + n)
 end
-function DivingGame.replay(seed,duration,trace)
-    if type(trace)~="string" or #trace>math.floor(duration*30+0.5) then return nil end
-    local sim=DivingGame.new(seed,duration)
-    for i=1,#trace do
-        local n=string.byte(trace,i)-33
-        if n<0 or n>82 or sim.finished then return nil end
-        sim.targetX=238+n*2
+
+function DivingGame.replay(seed, duration, trace)
+    if type(trace) ~= "string" or #trace > math.floor(duration * 30 + 0.5) then
+        return nil
+    end
+    local sim = DivingGame.new(seed, duration)
+    for i = 1, #trace do
+        local n = string.byte(trace, i) - 33
+        if n < 0 or n > 82 or sim.finished then
+            return nil
+        end
+        sim.targetX = 238 + n * 2
         sim:tick(DivingGame.STEP)
     end
     return sim.gears
 end
 -- One weighted salvage roll for each collected gear. Every original material
 -- can drop, but diamonds, clocks and sonar are much less common.
-local loot={
-    {1,16,2,5}, {2,22,3,7}, {3,19,2,6}, {4,12,3,9},
-    {5,7,1,4}, {6,5,1,3}, {7,6,1,4}, {8,6,1,4},
-    {9,1,1,1}, {10,4,1,3}, {11,1,1,1}, {12,1,1,1},
+local loot = {
+    { 1, 16, 2, 5 },
+    { 2, 22, 3, 7 },
+    { 3, 19, 2, 6 },
+    { 4, 12, 3, 9 },
+    { 5, 7, 1, 4 },
+    { 6, 5, 1, 3 },
+    { 7, 6, 1, 4 },
+    { 8, 6, 1, 4 },
+    { 9, 1, 1, 1 },
+    { 10, 4, 1, 3 },
+    { 11, 1, 1, 1 },
+    { 12, 1, 1, 1 },
 }
-function DivingGame.rewards(gears,seed,multiplier,vip)
-    local rng=DivingGame.random(seed)
-    local grants={}
-    for _=1,gears do
-        local roll=rng:NextInteger(1,100)
-        for _,row in loot do
-            roll-=row[2]
-            if roll<=0 then
-                local key=tostring(row[1])
-                grants[key]=(grants[key] or 0)+rng:NextInteger(row[3],row[4])*(multiplier or 1)
+
+function DivingGame.rewards(gears, seed, multiplier, vip)
+    local rng = DivingGame.random(seed)
+    local grants = {}
+    for _ = 1, gears do
+        local roll = rng:NextInteger(1, 100)
+        for _, row in loot do
+            roll -= row[2]
+            if roll <= 0 then
+                local key = tostring(row[1])
+                grants[key] = (grants[key] or 0)
+                    + rng:NextInteger(row[3], row[4]) * (multiplier or 1)
                 break
             end
         end
     end
-    if vip and grants["4"] then grants["4"]=math.floor(grants["4"]*1.25) end
+    if vip and grants["4"] then
+        grants["4"] = math.floor(grants["4"] * 1.25)
+    end
     return grants
 end
 return DivingGame

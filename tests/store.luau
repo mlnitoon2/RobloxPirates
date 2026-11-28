@@ -70,9 +70,15 @@ local damaged = {
         },
     },
 }
-local cat = { objects = { [5] = { battle_points = 1000 }, [6] = { battle_points = 200 }, [7] = {
-    battle_points = 300,
-} } }
+local cat = {
+    objects = {
+        [5] = { battle_points = 1000 },
+        [6] = { battle_points = 200 },
+        [7] = {
+            battle_points = 300,
+        },
+    },
+}
 assert(ProductGrant.apply(damaged, "repair", { RepairAll = true }, cat))
 assert(
     damaged.rafts[1].current_bp == 1000

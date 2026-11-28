@@ -138,8 +138,8 @@ function GameClient:startSnapshotBattle(userId, ownProfile, debugBattle)
     if self.battle.phase ~= "Idle" then
         return false, "Battle already active"
     end
-    self.liveBattle=false
-    self.nativeBattle=false
+    self.liveBattle = false
+    self.nativeBattle = false
     self.player:initWithProfile(ownProfile)
     self.nativeBattle = true
     local success, message = self:requestBattle(
@@ -193,8 +193,8 @@ function GameClient:handleBattleData(command, packet)
     end
     if self.battle.phase == "Idle" then
         self.opponent = nil
-        self.liveBattle=false
-        self.nativeBattle=false
+        self.liveBattle = false
+        self.nativeBattle = false
     end
 end
 

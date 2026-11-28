@@ -9,7 +9,7 @@ local sheet = "xml_resources/rp_diving.xml"
 
 function DiveView.open(root, canvas, resources, onClose, duration, seed)
     local sim = DivingGame.new(seed, duration)
-    local trace,accumulator={},0
+    local trace, accumulator = {}, 0
     local layer = Widgets.frame(root, "Dive", 0, 0, 640, 400, nil, 200)
     local shade = Hydra.Sprite.new(layer, resources)
     shade:setCell(resources:raw("gfx/menu/menu_overlay.png"))
@@ -141,7 +141,7 @@ function DiveView.open(root, canvas, resources, onClose, duration, seed)
         end
         sound:destroy()
         layer:Destroy()
-        onClose(sim.gears,table.concat(trace))
+        onClose(sim.gears, table.concat(trace))
     end
     -- Native DivingGame::Render positions/scales from the original library.
     local left, right = art("diving_arrow", layer), art("diving_arrow", layer)
@@ -252,10 +252,10 @@ function DiveView.open(root, canvas, resources, onClose, duration, seed)
             if closed then
                 return
             end
-            accumulator+=math.min(dt,0.25)
-            while accumulator>=DivingGame.STEP and not sim.finished do
-                accumulator-=DivingGame.STEP
-                table.insert(trace,sim:recordStep())
+            accumulator += math.min(dt, 0.25)
+            while accumulator >= DivingGame.STEP and not sim.finished do
+                accumulator -= DivingGame.STEP
+                table.insert(trace, sim:recordStep())
             end
             if sim.mineHit and not explosion then
                 explosion = art("diving_explosion001", panel)

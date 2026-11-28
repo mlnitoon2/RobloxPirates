@@ -126,13 +126,21 @@ function RequestService.handle(player: Player, command: unknown, parameters: unk
             return { success = false, message = "Invalid numeric parameter" }
         end
 
-        if actualType == "string" and #value > (command=="dive_collect" and key=="trace" and 1200 or 120) then
+        if
+            actualType == "string"
+            and #value > (command == "dive_collect" and key == "trace" and 1200 or 120)
+        then
             return { success = false, message = "Invalid string parameter" }
         end
     end
 
     for key in pairs(schema) do
-        if key ~= "flipped" and key ~= "repair_all" and key ~= "trace" and parameters[key] == nil then
+        if
+            key ~= "flipped"
+            and key ~= "repair_all"
+            and key ~= "trace"
+            and parameters[key] == nil
+        then
             return { success = false, message = "Missing parameter" }
         end
     end

@@ -379,10 +379,12 @@ local function process(player, command, parameters)
 
     local session = sessions[player]
     if not session then
-        if command=="gs_battle_retreat" then
-            local invitation=invitations[player]
-            if invitation then cancelInvite(invitation) end
-            send(player,"gs_battle_retreat")
+        if command == "gs_battle_retreat" then
+            local invitation = invitations[player]
+            if invitation then
+                cancelInvite(invitation)
+            end
+            send(player, "gs_battle_retreat")
             return success()
         end
         return fail("No active battle")
