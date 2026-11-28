@@ -19,6 +19,7 @@ function Battle:reset()
     self.animationRemaining = 0
     self.opponentTime = 0
     self.pendingSwap = nil
+    self.waitingRetaliation = false
     self.message = ""
     self.haveOpponent = false
     self.ownRaft = nil
@@ -108,6 +109,7 @@ function Battle:dice(count, weaponId, targetId)
         or self.needReady
         or self.animationRemaining > 0
         or self.pendingSwap
+        or self.waitingRetaliation
         or count % 1 ~= 0
         or count < 1
         or count > 8
@@ -182,7 +184,8 @@ function Battle:swapStance()
     self.sync += 1
     self.attacker = packet.attacker == true
     self.needReady = true
-    self.swap = true
+    self.swap = packet.retaliation_offer ~= true or packet.can_retaliate == true
+    self.waitingRetaliation = packet.retaliation_offer == true and not self.swap
     if self.phase == "Positioning" then
         self.positioned = not self.attacker
     end
@@ -320,8 +323,9 @@ function Battle:handle(command, p)
         self.animationRemaining = #self.rolls > 0 and 2.5 or 0
         self.sync += 1
         self.needReady = true
-    elseif command == "gs_battle_client_ready" and self.pending == command then
+    elseif command == "gs_battle_client_ready" and (self.pending == command or p.retaliation_confirmed == true) then
         self.needReady = false
+        self.waitingRetaliation = false
         self.swap = false
         self.allowAutoAttack = p.allowAutoAttack_ ~= false and p.allow_auto_attack ~= false
         if not self.allowAutoAttack then
@@ -329,6 +333,10 @@ function Battle:handle(command, p)
         end
     elseif command == "gs_swap_stance" and p.sync_counter ~= nil then
         self.pendingSwap = p
+        if p.retaliation_offer then
+            self.pending = nil
+            self.autoAttack = false
+        end
     end
     if
         self.pending == command

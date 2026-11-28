@@ -120,10 +120,11 @@ function LiveBattleRules.ready(match, side, confirm)
     if match.phase ~= "fight" or match.ready[side] then
         return false
     end
-    if match.confirmSwap and confirm ~= true then
+    if match.confirmSwap and (not match.retaliationSide or side == match.retaliationSide) and confirm ~= true then
         return false
     end
     match.ready[side] = true
+    if match.retaliationSide == side then match.retaliationAccepted = true end
     return true
 end
 
@@ -174,6 +175,7 @@ end
 function LiveBattleRules.submit(match, side, count, roll, weaponId, targetId)
     if
         match.phase ~= "fight"
+        or (match.retaliationSide ~= nil and not match.retaliationAccepted)
         or not match.ready[side]
         or match.submissions[side]
         or type(count) ~= "number"
@@ -310,6 +312,18 @@ function LiveBattleRules.swapStance(match)
     match.attackSide = 3 - match.attackSide
     match.confirmSwap = true
     match.sync += 1
+    return true
+end
+
+-- The original popup offers retaliation on enemy retreat. One offer per encounter is provisional.
+function LiveBattleRules.offerRetaliation(match, side)
+    if match.phase ~= "fight" or match.attackSide ~= side or match.retaliationSide then return false end
+    match.ready = {}
+    match.submissions = {}
+    match.selections = {}
+    if not LiveBattleRules.swapStance(match) then return false end
+    match.retaliationSide = match.attackSide
+    match.retaliationAccepted = false
     return true
 end
 

@@ -261,6 +261,19 @@ local function process(player, command, parameters)
     local sync = match.sync
 
     if command == "gs_battle_retreat" then
+        if parameters.sync_counter == sync and LiveBattleRules.offerRetaliation(match, side) then
+            session.nextRollAt = math.max(session.nextRollAt, os.clock())
+            session.expiresAt = os.clock() + INVITE_SECONDS
+            for participantSide, participant in session.players do
+                send(participant, "gs_swap_stance", {
+                    sync_counter = sync,
+                    attacker = participantSide == match.attackSide,
+                    retaliation_offer = true,
+                    can_retaliate = participantSide == match.retaliationSide,
+                })
+            end
+            return success()
+        end
         closeSession(session, command)
         return success()
     elseif command == "gs_battle_plunder" then
@@ -313,6 +326,15 @@ local function process(player, command, parameters)
             or not LiveBattleRules.ready(match, side, parameters.confirm_swap_stance)
         then
             return fail("Not ready")
+        end
+        if match.retaliationSide and not match.retaliationAccepted then return success() end
+        if match.retaliationSide == side then
+            local formerAttacker = 3 - side
+            if not match.ready[formerAttacker] then LiveBattleRules.ready(match, formerAttacker, false) end
+            send(session.players[formerAttacker], "gs_battle_client_ready", { sync_counter = sync, retaliation_confirmed = true })
+            session.expiresAt = os.clock() + MATCH_SECONDS
+            -- Require explicit confirmation only on the first retaliatory round.
+            match.confirmSwap = false
         end
         send(player, command, { sync_counter = sync })
     elseif command == "gs_battle_attack" or command == "gs_battle_defend" then

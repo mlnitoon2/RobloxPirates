@@ -42,6 +42,9 @@ end
 -- Finalize any pending battle while the profile is still loaded.
 PlayerState.BeforeRelease:Connect(onPlayerRemoving)
 PlayerState.ProfileUnloaded:Connect(onPlayerRemoving)
+Players.PlayerRemoving:Connect(function(player)
+    if not PlayerState.IsPlayerDataReady(player) then loadingPlayers[player] = nil end
+end)
 Players.PlayerAdded:Connect(onPlayerAdded)
 
 for _, player in Players:GetPlayers() do
