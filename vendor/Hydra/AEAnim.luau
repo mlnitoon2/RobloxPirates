@@ -408,7 +408,9 @@ function AEAnim:GetPickID()
 end
 
 function AEAnim:pick(point)
-    if not self.visible or self.destroyed then return nil end
+    if not self.visible or self.destroyed then
+        return nil
+    end
     for index = #self.sprites, 1, -1 do
         local sprite = self.sprites[index]
         if self.pickLayers and self.pickLayers[index] and sprite:hitTest(point) then

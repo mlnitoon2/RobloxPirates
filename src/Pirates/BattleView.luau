@@ -179,36 +179,68 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
                 end
                 if gameClient.liveBattle then
                     local function choices(player, raftId, weaponsOnly)
-                        local list = {{id = 0, name = "Auto"}}
+                        local list = { { id = 0, name = "Auto" } }
                         local raft = player and player.rafts[raftId]
                         for _, part in raft and raft.components or {} do
                             local def = catalogue.objects[part.type]
                             local id = part.type
-                            local weapon = id == 2 or id == 4 or (type(id)=="number" and id>=6 and id<=39 and id~=13 and id~=14 and id~=39)
-                            if def and part.state == 0 and part.bp > 0 and (not weaponsOnly or weapon) then
-                                table.insert(list, {id=part.id,name=def.name})
+                            local weapon = id == 2
+                                or id == 4
+                                or (
+                                    type(id) == "number"
+                                    and id >= 6
+                                    and id <= 39
+                                    and id ~= 13
+                                    and id ~= 14
+                                    and id ~= 39
+                                )
+                            if
+                                def
+                                and part.state == 0
+                                and part.bp > 0
+                                and (not weaponsOnly or weapon)
+                            then
+                                table.insert(list, { id = part.id, name = def.name })
                             end
                         end
-                        table.sort(list,function(left,right) return left.id<right.id end)
+                        table.sort(list, function(left, right)
+                            return left.id < right.id
+                        end)
                         return list
                     end
-                    local weapons = choices(gameClient.player,b.ownRaft,true)
-                    local targets = choices(gameClient.opponent,b.enemyRaft,false)
+                    local weapons = choices(gameClient.player, b.ownRaft, true)
+                    local targets = choices(gameClient.opponent, b.enemyRaft, false)
                     local function selector(name, items, selectedId, x, setter)
-                        local index=1
-                        for i,item in items do if item.id==selectedId then index=i;break end end
+                        local index = 1
+                        for i, item in items do
+                            if item.id == selectedId then
+                                index = i
+                                break
+                            end
+                        end
                         setter(items[index].id)
                         local control
-                        control=button(name,name..": "..items[index].name,x,77,195,function()
-                            index=index%#items+1
-                            setter(items[index].id)
-                            control.Text=name..": "..items[index].name
-                        end)
+                        control = button(
+                            name,
+                            name .. ": " .. items[index].name,
+                            x,
+                            77,
+                            195,
+                            function()
+                                index = index % #items + 1
+                                setter(items[index].id)
+                                control.Text = name .. ": " .. items[index].name
+                            end
+                        )
                     end
-                    selector("Weapon",weapons,weaponId,5,function(id) weaponId=id end)
-                    selector("Target",targets,targetId,205,function(id) targetId=id end)
-                    button("Roll",b.attacker and "Attack" or "Defend",405,77,225,function()
-                        b:dice(count,weaponId,targetId)
+                    selector("Weapon", weapons, weaponId, 5, function(id)
+                        weaponId = id
+                    end)
+                    selector("Target", targets, targetId, 205, function(id)
+                        targetId = id
+                    end)
+                    button("Roll", b.attacker and "Attack" or "Defend", 405, 77, 225, function()
+                        b:dice(count, weaponId, targetId)
                     end)
                 else
                     button("Roll", b.attacker and "Attack" or "Defend", 210, 80, 220, function()
@@ -314,8 +346,12 @@ function BattleView.open(parent, resources, gameClient, catalogue, onClose)
             lastResultSequence = b.resultSequence
             local row = b.rolls[1] or {}
             if gameClient.liveBattle then
-                ownScene:fire(b.resultAttacker and row.attack_component_id or row.defend_component_id)
-                enemyScene:fire(b.resultAttacker and row.defend_component_id or row.attack_component_id)
+                ownScene:fire(
+                    b.resultAttacker and row.attack_component_id or row.defend_component_id
+                )
+                enemyScene:fire(
+                    b.resultAttacker and row.defend_component_id or row.attack_component_id
+                )
             else
                 ownScene:fire()
                 enemyScene:fire()

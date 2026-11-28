@@ -92,7 +92,11 @@ end
 
 local function findOperational(raft, id)
     for _, component in raft.components do
-        if component.user_raft_component_id == id and component.state == 0 and component.current_bp > 0 then
+        if
+            component.user_raft_component_id == id
+            and component.state == 0
+            and component.current_bp > 0
+        then
             return component
         end
     end
@@ -100,7 +104,9 @@ end
 
 local function isWeapon(component)
     local id = component.component_id
-    return id == 2 or id == 4 or (type(id) == "number" and id >= 6 and id <= 39 and id ~= 13 and id ~= 14 and id ~= 39)
+    return id == 2
+        or id == 4
+        or (type(id) == "number" and id >= 6 and id <= 39 and id ~= 13 and id ~= 14 and id ~= 39)
 end
 
 function LiveBattleRules.submit(match, side, count, roll, weaponId, targetId)
@@ -116,23 +122,32 @@ function LiveBattleRules.submit(match, side, count, roll, weaponId, targetId)
         return false
     end
 
-    local own, enemy = match.targets[side], match.targets[3-side]
+    local own, enemy = match.targets[side], match.targets[3 - side]
     local weapon
     if weaponId and weaponId ~= 0 then
         weapon = findOperational(own, weaponId)
-        if not weapon or not isWeapon(weapon) then return false end
+        if not weapon or not isWeapon(weapon) then
+            return false
+        end
     else
         for _, component in own.components do
-            if component.state == 0 and component.current_bp > 0 and isWeapon(component)
-                and (not weapon or component.user_raft_component_id < weapon.user_raft_component_id) then
+            if
+                component.state == 0
+                and component.current_bp > 0
+                and isWeapon(component)
+                and (not weapon or component.user_raft_component_id < weapon.user_raft_component_id)
+            then
                 weapon = component
             end
         end
     end
-    if targetId and targetId ~= 0 and not findOperational(enemy, targetId) then return false end
+    if targetId and targetId ~= 0 and not findOperational(enemy, targetId) then
+        return false
+    end
 
     match.selections = match.selections or {}
-    match.selections[side] = {weapon = weapon and weapon.user_raft_component_id or 0, target = targetId or 0}
+    match.selections[side] =
+        { weapon = weapon and weapon.user_raft_component_id or 0, target = targetId or 0 }
     match.submissions[side] = count
     if not match.submissions[1] or not match.submissions[2] then
         return true
@@ -160,10 +175,14 @@ function LiveBattleRules.submit(match, side, count, roll, weaponId, targetId)
         -- Stable original component IDs determine the order, never client input.
         local remaining = damage[sideIndex]
         local components = table.clone(raft.components)
-        local preferred = match.selections[3-sideIndex].target
+        local preferred = match.selections[3 - sideIndex].target
         table.sort(components, function(left, right)
-            if left.user_raft_component_id == preferred then return right.user_raft_component_id ~= preferred end
-            if right.user_raft_component_id == preferred then return false end
+            if left.user_raft_component_id == preferred then
+                return right.user_raft_component_id ~= preferred
+            end
+            if right.user_raft_component_id == preferred then
+                return false
+            end
             return left.user_raft_component_id < right.user_raft_component_id
         end)
         for _, component in components do

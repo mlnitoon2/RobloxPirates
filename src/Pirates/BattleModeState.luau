@@ -110,8 +110,12 @@ function Battle:dice(count, weaponId, targetId)
         return false
     end
     local parameters = { [self.attacker and "attack_dice" or "defend_dice"] = count }
-    if weaponId then parameters.weapon_id = weaponId end
-    if targetId then parameters.target_component_id = targetId end
+    if weaponId then
+        parameters.weapon_id = weaponId
+    end
+    if targetId then
+        parameters.target_component_id = targetId
+    end
     return self:action(self.attacker and "gs_battle_attack" or "gs_battle_defend", parameters)
 end
 

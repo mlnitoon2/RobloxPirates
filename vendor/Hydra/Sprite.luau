@@ -42,7 +42,7 @@ function Sprite:pose(x, y, sx, sy, rotation, opacity, z, color)
     local dy = ((c.oy or 0) + c.h / 2) * sy
     local g = self.gui
     local cosine, sine = math.cos(angle), math.sin(angle)
-    self.matrix = {cosine*sx,sine*sx,-sine*sy,cosine*sy,x,y}
+    self.matrix = { cosine * sx, sine * sx, -sine * sy, cosine * sy, x, y }
     g.Position = UDim2.fromOffset(
         x + dx * math.cos(angle) - dy * math.sin(angle),
         y + dx * math.sin(angle) + dy * math.cos(angle)
@@ -68,32 +68,59 @@ end
 
 function Sprite:containsPoint(point)
     local cell = self.cell
-    if not cell or not self.matrix or not self.gui.Visible or self.gui.ImageTransparency >= 1 then return false end
-    return Picking.contains(self.matrix, point.X, point.Y, cell.ox or 0, cell.oy or 0, cell.w, cell.h)
+    if not cell or not self.matrix or not self.gui.Visible or self.gui.ImageTransparency >= 1 then
+        return false
+    end
+    return Picking.contains(
+        self.matrix,
+        point.X,
+        point.Y,
+        cell.ox or 0,
+        cell.oy or 0,
+        cell.w,
+        cell.h
+    )
 end
 
 -- Screen-space picking respects ancestor visibility and axis-aligned clips.
+
 function Sprite:hitTest(screenPoint)
     local gui = self.gui
-    if not gui.Visible or gui.ImageTransparency >= 1 or gui.AbsoluteSize.X <= 0 or gui.AbsoluteSize.Y <= 0 then return false end
+    if
+        not gui.Visible
+        or gui.ImageTransparency >= 1
+        or gui.AbsoluteSize.X <= 0
+        or gui.AbsoluteSize.Y <= 0
+    then
+        return false
+    end
     local ancestor = gui.Parent
     while ancestor do
         if ancestor:IsA("GuiObject") then
-            if not ancestor.Visible then return false end
+            if not ancestor.Visible then
+                return false
+            end
             if ancestor.ClipsDescendants then
                 local point, size = ancestor.AbsolutePosition, ancestor.AbsoluteSize
-                if screenPoint.X < point.X or screenPoint.Y < point.Y or screenPoint.X >= point.X+size.X or screenPoint.Y >= point.Y+size.Y then return false end
+                if
+                    screenPoint.X < point.X
+                    or screenPoint.Y < point.Y
+                    or screenPoint.X >= point.X + size.X
+                    or screenPoint.Y >= point.Y + size.Y
+                then
+                    return false
+                end
             end
         elseif ancestor:IsA("ScreenGui") and not ancestor.Enabled then
             return false
         end
         ancestor = ancestor.Parent
     end
-    local half = gui.AbsoluteSize/2
+    local half = gui.AbsoluteSize / 2
     local delta = screenPoint - (gui.AbsolutePosition + half)
     local angle = math.rad(gui.AbsoluteRotation)
-    local x = delta.X*math.cos(angle)+delta.Y*math.sin(angle)
-    local y = -delta.X*math.sin(angle)+delta.Y*math.cos(angle)
+    local x = delta.X * math.cos(angle) + delta.Y * math.sin(angle)
+    local y = -delta.X * math.sin(angle) + delta.Y * math.cos(angle)
     return math.abs(x) < half.X and math.abs(y) < half.Y
 end
 

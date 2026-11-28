@@ -180,7 +180,9 @@ end
 
 function RaftRenderer:playAttack(componentId)
     for id, animation in self.animations do
-        if componentId ~= nil and id ~= componentId then continue end
+        if componentId ~= nil and id ~= componentId then
+            continue
+        end
         local group = animation.group
         local names = {}
         for name in group or {} do
