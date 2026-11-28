@@ -27,7 +27,7 @@ function Battle:reset()
     self.waitingRetaliation = false
     self.message = ""
     self.haveOpponent = false
-    self.opponent=nil
+    self.opponent = nil
     self.ownRaft = nil
     self.enemyRaft = nil
     self.swap = false

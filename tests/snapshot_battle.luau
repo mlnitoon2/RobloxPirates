@@ -219,10 +219,27 @@ end) < Combat.botDice(strong.rafts, weak.rafts, 8, 4, function()
 end))
 print("Independent bot decision and difficulty checks passed")
 
-local retreatBattle=BattleRules.new(armedProfile(2,1000),armedProfile(1,100),true,{BATTLE_DAMAGE_PER_PIP=30})
-retreatBattle.sync=8
-local retreatOK,retreatPackets,completion=BattleRules.apply(retreatBattle,"gs_battle_retreat",{sync_counter=1},function() return 3 end)
-assert(retreatOK and completion=="end" and retreatPackets[1].command=="gs_battle_retreat")
-local nextBattle=BattleRules.new(armedProfile(2,1000),armedProfile(1,100),true,{BATTLE_DAMAGE_PER_PIP=30})
-assert(nextBattle.sync==0)
+local retreatBattle = BattleRules.new(
+    armedProfile(2, 1000),
+    armedProfile(1, 100),
+    true,
+    { BATTLE_DAMAGE_PER_PIP = 30 }
+)
+retreatBattle.sync = 8
+local retreatOK, retreatPackets, completion = BattleRules.apply(
+    retreatBattle,
+    "gs_battle_retreat",
+    { sync_counter = 1 },
+    function()
+        return 3
+    end
+)
+assert(retreatOK and completion == "end" and retreatPackets[1].command == "gs_battle_retreat")
+local nextBattle = BattleRules.new(
+    armedProfile(2, 1000),
+    armedProfile(1, 100),
+    true,
+    { BATTLE_DAMAGE_PER_PIP = 30 }
+)
+assert(nextBattle.sync == 0)
 print("Retreat accepts stale dice sync; fresh battle starts clean")
