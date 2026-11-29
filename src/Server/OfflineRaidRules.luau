@@ -110,6 +110,18 @@ function Raid.recordDamage(record, changes)
         end
     end
     record.row.battle_points = bp
+    record.row.raid_revision=record.seq or 0
+    local armed=false
+    for _,raft in record.row.rafts do
+        if raft.state==0 and raft.current_bp>0 and raft.raft_id~=1 and raft.raft_id~=41 then
+            for _,part in raft.components do
+                local id=part.component_id
+                if part.state==0 and part.current_bp>0 and (id==2 or id==4 or (id>=6 and id<=38 and id~=13 and id~=14)) then armed=true;break end
+            end
+        end
+        if armed then break end
+    end
+    record.row.available=armed
 end
 
 function Raid.apply(profile, record)
