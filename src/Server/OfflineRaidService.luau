@@ -2,6 +2,7 @@ local DataStoreService = game:GetService("DataStoreService")
 local RunService = game:GetService("RunService")
 local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 local PlayerState = require(ReplicatedStorage.Libraries.PlayerState.PlayerStateServer)
 
 local Rules = require(script.Parent.OfflineRaidRules)
@@ -32,6 +33,7 @@ end
 
 -- Reserve the login before PlayerState.Init. Do not load a profile while
 -- another server is in the middle of committing its offline damage.
+
 function Raid.beginLogin(player)
     local token = game.JobId .. ":" .. HttpService:GenerateGUID(false)
     local deadline = os.clock() + 25
@@ -39,7 +41,9 @@ function Raid.beginLogin(player)
         local now = os.time()
         local ok, record = update(player.UserId, function(old)
             local row = old or { seq = 0, pending = {} }
-            if row.writing and row.writing.expires > now then return nil end
+            if row.writing and row.writing.expires > now then
+                return nil
+            end
             row.writing = nil
             row.session = token
             row.online = true
@@ -50,7 +54,9 @@ function Raid.beginLogin(player)
             sessions[player] = token
             return true
         end
-        if not player.Parent then return false end
+        if not player.Parent then
+            return false
+        end
         task.wait(1)
     until os.clock() >= deadline
     return false
@@ -59,7 +65,9 @@ end
 function Raid.open(player, profile)
     local id = player.UserId
     local token = sessions[player]
-    if not token then return false end
+    if not token then
+        return false
+    end
     -- Obtain the actual configured store/key from PlayerState, rather than
     -- guessing the DataStore name or bypassing the profile session lock.
     local active = PlayerState.GetProfile(player)
@@ -72,7 +80,9 @@ function Raid.open(player, profile)
     end
     local ack = profile.offline_damage_seq or 0
     local ok, record = update(id, function(old)
-        if not old or old.session ~= token or not old.online then return nil end
+        if not old or old.session ~= token or not old.online then
+            return nil
+        end
         local row = old
         -- Only prune damage whose receipt was already present in the loaded
         -- saved profile, never merely because it was applied in memory.
@@ -132,7 +142,9 @@ function Raid.acquire(owner, match, expected, zone, whole)
         then
             return nil
         end
-        if old.writing and old.writing.expires > now then return nil end
+        if old.writing and old.writing.expires > now then
+            return nil
+        end
         if old.lease and old.lease.match ~= match and old.lease.expires > now then
             return nil
         end
@@ -147,36 +159,55 @@ end
 -- SetOfflineData can queue unconditional writes to another active server.
 -- Instead use PlayerState.GetProfile's real ProfileStore to take an exclusive
 -- offline session and modify only the damage fields of the latest profile.
+
 local function saveOffline(owner, record)
-    if not profileStore or not keyPrefix then return false end
+    if not profileStore or not keyPrefix then
+        return false
+    end
     local key = keyPrefix .. "_" .. tostring(owner)
-    local seen, view = pcall(function() return profileStore:GetAsync(key) end)
-    if not seen or not view or view.Session then return false end
+    local seen, view = pcall(function()
+        return profileStore:GetAsync(key)
+    end)
+    if not seen or not view or view.Session then
+        return false
+    end
     local deadline = os.clock() + 5
     local ok, profile = pcall(function()
         return profileStore:StartSessionAsync(key, {
-            Cancel = function() return os.clock() >= deadline end,
+            Cancel = function()
+                return os.clock() >= deadline
+            end,
         })
     end)
-    if not ok or not profile then return false end
+    if not ok or not profile then
+        return false
+    end
     local success, valid = pcall(function()
         local pirates = profile.Data.Pirates
-        if type(pirates) ~= "table" or type(pirates.rafts) ~= "table" then return false end
+        if type(pirates) ~= "table" or type(pirates.rafts) ~= "table" then
+            return false
+        end
         if Rules.apply(pirates, record) then
             pirates.revision = (pirates.revision or 0) + 1
         end
         return (pirates.offline_damage_seq or 0) >= (record.seq or 0)
     end)
     profile:EndSession()
-    if not success or not valid then return false end
+    if not success or not valid then
+        return false
+    end
     -- EndSession starts an asynchronous save. Verify the persisted receipt
     -- through the public PlayerState API before acknowledging combat.
     deadline = os.clock() + 18
     repeat
         task.wait(1)
         local readOK, data = pcall(PlayerState.GetOfflineData, owner)
-        if readOK and type(data) == "table" and type(data.Pirates) == "table"
-            and (data.Pirates.offline_damage_seq or 0) >= (record.seq or 0) then
+        if
+            readOK
+            and type(data) == "table"
+            and type(data.Pirates) == "table"
+            and (data.Pirates.offline_damage_seq or 0) >= (record.seq or 0)
+        then
             return true
         end
     until os.clock() >= deadline
@@ -187,12 +218,22 @@ function Raid.commit(owner, match, round, changes)
     local now = os.time()
     local writer = HttpService:GenerateGUID(false)
     local ok, record = update(owner, function(old)
-        if not old or old.online then return nil end
-        if old.writing and old.writing.expires > now then return nil end
+        if not old or old.online then
+            return nil
+        end
+        if old.writing and old.writing.expires > now then
+            return nil
+        end
         local already = old.lastMatch == match and (old.lastRound or 0) >= round
         if not already then
-            if not old.lease or old.lease.match ~= match or old.lease.expires <= now
-                or not Rules.eligible(old.row, now) then return nil end
+            if
+                not old.lease
+                or old.lease.match ~= match
+                or old.lease.expires <= now
+                or not Rules.eligible(old.row, now)
+            then
+                return nil
+            end
             Rules.recordDamage(old, changes)
             old.lastMatch = match
             old.lastRound = round
@@ -201,17 +242,23 @@ function Raid.commit(owner, match, round, changes)
         old.writing = { token = writer, expires = now + 90 }
         return old
     end)
-    if not ok then return false, "retry" end
+    if not ok then
+        return false, "retry"
+    end
     if not record or not record.writing or record.writing.token ~= writer then
         return false, "closed"
     end
     local saved = saveOffline(owner, record)
     local finished, final = update(owner, function(old)
-        if not old or not old.writing or old.writing.token ~= writer then return nil end
+        if not old or not old.writing or old.writing.token ~= writer then
+            return nil
+        end
         old.writing = nil
         return old
     end)
-    if not saved or not finished or not final then return false, "retry" end
+    if not saved or not finished or not final then
+        return false, "retry"
+    end
     return true, final.row
 end
 
