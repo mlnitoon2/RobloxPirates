@@ -262,28 +262,60 @@ morale.roundsFought = 1
 assert(BattleRules.forfeitChance(morale) == 0)
 print("Low-BP surrender chance and boss exclusion passed")
 
-local Raid=require("../src/Server/OfflineRaidRules")
-local now=700000
-local rows={}
-for i=1,50 do
-    rows[-i]={user_id=-i,owner_id=i,zone=1,offline_at=now-100,safe=0,available=true,battle_points=100,rafts={},fleet_battle=false}
+local Raid = require("../src/Server/OfflineRaidRules")
+local now = 700000
+local rows = {}
+for i = 1, 50 do
+    rows[-i] = {
+        user_id = -i,
+        owner_id = i,
+        zone = 1,
+        offline_at = now - 100,
+        safe = 0,
+        available = true,
+        battle_points = 100,
+        rafts = {},
+        fleet_battle = false,
+    }
 end
-rows[-51]={user_id=-51,owner_id=51,offline_at=now-Raid.WEEK,safe=0,available=true,battle_points=100,rafts={}}
-local sample=Raid.sample(rows,"server-a",1,false,now,8)
-local again=Raid.sample(rows,"server-a",1,false,now,8)
-local other=Raid.sample(rows,"server-b",1,false,now,8)
-local count,different=0,false
-for id in sample do count+=1;assert(again[id]);if not other[id] then different=true end end
-assert(count==8 and different and not sample[-51])
-assert(not Raid.eligible(rows[-51],now))
-local record={seq=0,pending={},row={rafts=armedProfile(2,1000).rafts}}
-Raid.recordDamage(record,{{id=1,bp=800,components={{id=7,bp=400}}}})
-assert(record.seq==1 and record.row.rafts[1].components[1].current_bp==400)
-local defender=armedProfile(2,1000)
-assert(Raid.apply(defender,record) and defender.rafts[1].current_bp==800 and defender.rafts[1].components[1].current_bp==400)
-defender.rafts[1].current_bp=1000
-assert(not Raid.apply(defender,record) and defender.rafts[1].current_bp==1000)
-Raid.recordDamage(record,{{id=1,bp=800,components={{id=7,bp=0}}}})
-assert(Raid.apply(defender,record) and defender.rafts[1].current_bp==1000 and defender.rafts[1].components[1].state==2)
-assert(record.seq==2)
+rows[-51] = {
+    user_id = -51,
+    owner_id = 51,
+    offline_at = now - Raid.WEEK,
+    safe = 0,
+    available = true,
+    battle_points = 100,
+    rafts = {},
+}
+local sample = Raid.sample(rows, "server-a", 1, false, now, 8)
+local again = Raid.sample(rows, "server-a", 1, false, now, 8)
+local other = Raid.sample(rows, "server-b", 1, false, now, 8)
+local count, different = 0, false
+for id in sample do
+    count += 1
+    assert(again[id])
+    if not other[id] then
+        different = true
+    end
+end
+assert(count == 8 and different and not sample[-51])
+assert(not Raid.eligible(rows[-51], now))
+local record = { seq = 0, pending = {}, row = { rafts = armedProfile(2, 1000).rafts } }
+Raid.recordDamage(record, { { id = 1, bp = 800, components = { { id = 7, bp = 400 } } } })
+assert(record.seq == 1 and record.row.rafts[1].components[1].current_bp == 400)
+local defender = armedProfile(2, 1000)
+assert(
+    Raid.apply(defender, record)
+        and defender.rafts[1].current_bp == 800
+        and defender.rafts[1].components[1].current_bp == 400
+)
+defender.rafts[1].current_bp = 1000
+assert(not Raid.apply(defender, record) and defender.rafts[1].current_bp == 1000)
+Raid.recordDamage(record, { { id = 1, bp = 800, components = { { id = 7, bp = 0 } } } })
+assert(
+    Raid.apply(defender, record)
+        and defender.rafts[1].current_bp == 1000
+        and defender.rafts[1].components[1].state == 2
+)
+assert(record.seq == 2)
 print("Offline raid expiry, stable server sampling and durable damage receipts passed")
