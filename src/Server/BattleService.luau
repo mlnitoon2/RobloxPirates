@@ -332,7 +332,10 @@ local function process(player, command, parameters)
             if not ok then
                 if row == "closed" then
                     clearBattle(player)
-                    return { success = true, packets = { { command = "gs_battle_retreat", data = {} } } }
+                    return {
+                        success = true,
+                        packets = { { command = "gs_battle_retreat", data = {} } },
+                    }
                 end
                 return { success = false, message = "Unable to save raid damage; retry" }
             end

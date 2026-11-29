@@ -115,8 +115,10 @@ function World.publishOffline(row)
     end
     local id = row.user_id
     ghostLocal[id] = row
-    local slot=ghostCache[row.zone]
-    if slot then slot.rows[id]=row end
+    local slot = ghostCache[row.zone]
+    if slot then
+        slot.rows[id] = row
+    end
     local count, oldest, oldestTime = 0, nil, math.huge
     for key, item in ghostLocal do
         count += 1
@@ -135,10 +137,21 @@ function World.publishOffline(row)
         return
     end
     local ok, err = pcall(function()
-        ghostStore(row.zone):UpdateAsync(tostring(id),function(old)
-            if old and (old.offline_at>row.offline_at or (old.generation==row.generation and (old.raid_revision or 0)>(row.raid_revision or 0))) then return nil end
-            return row,row.offline_at
-        end,remaining)
+        ghostStore(row.zone):UpdateAsync(tostring(id), function(old)
+            if
+                old
+                and (
+                    old.offline_at > row.offline_at
+                    or (
+                        old.generation == row.generation
+                        and (old.raid_revision or 0) > (row.raid_revision or 0)
+                    )
+                )
+            then
+                return nil
+            end
+            return row, row.offline_at
+        end, remaining)
     end)
     if not ok then
         report(err)
@@ -205,9 +218,11 @@ local function ghosts(zone)
     end
     -- The shared index is authoritative for discovery in published servers;
     -- local copies are only a fallback if the index read failed.
-    local result={}
-    for id,row in current.rows do
-        if OfflineRules.eligible(row,os.time()) then result[id]=row end
+    local result = {}
+    for id, row in current.rows do
+        if OfflineRules.eligible(row, os.time()) then
+            result[id] = row
+        end
     end
     return result
 end

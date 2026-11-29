@@ -71,7 +71,7 @@ function Raid.close(player, row)
             row.offline_at = now
             row.updated = now
             row.generation = token
-            row.raid_revision=old.seq or 0
+            row.raid_revision = old.seq or 0
         end
         return old
     end)
