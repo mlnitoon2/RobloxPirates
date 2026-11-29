@@ -10,6 +10,7 @@ local BattleRules = require(script.Parent.BattleRules)
 local Salvage = require(script.Parent.BattleSalvage)
 local Blueprints = require(ReplicatedStorage.StaticData.blueprints)
 local World = require(script.Parent.WorldDirectory)
+local OfflineRaid=require(script.Parent.OfflineRaidService)
 
 local BattleService = {}
 
@@ -76,6 +77,7 @@ local function startBattle(player, opponentUserId, debugBattle)
     end
 
     local opponentProfile
+    local offlineRow
     if debugBattle then
         local opponent = Players:GetPlayerByUserId(opponentUserId)
         if opponent and opponent ~= player then
@@ -127,6 +129,7 @@ local function startBattle(player, opponentUserId, debugBattle)
             then
                 return { success = false, message = "Sail to that pirate first" }
             end
+            if row.snapshot then offlineRow=row end
             opponentProfile = {
                 display_name = row.display_name,
                 perks = { vip = row.vip == true },
@@ -163,6 +166,27 @@ local function startBattle(player, opponentUserId, debugBattle)
     if not enemyAlive then
         return { success = false, message = "Opponent has no operational fighters" }
     end
+    local battleId=HttpService:GenerateGUID(false)
+    if not PlayerDataService.tryLockBattle(player) then
+        return {success=false,message="Player data busy"}
+    end
+    if offlineRow then
+        local fresh=OfflineRaid.acquire(offlineRow.owner_id,battleId,offlineRow.generation,ownProfile.world.zone,ownProfile.world.fleet_battle==true)
+        local eligible=false
+        if fresh and PlayerDataService.isReady(player) then
+            for _,raft in fresh.rafts do
+                if BattleRules.combatRaft(raft) then eligible=true;break end
+            end
+        end
+        if not eligible then
+            OfflineRaid.release(offlineRow.owner_id,battleId)
+            PlayerDataService.setBattleLocked(player,false)
+            return {success=false,message="Pirate unavailable or already in battle"}
+        end
+        opponentProfile.rafts=fresh.rafts
+        opponentProfile.display_name=fresh.display_name
+        opponentProfile.perks={vip=fresh.vip==true}
+    end
     local battle = BattleRules.new(
         PlayerState.Clone(ownProfile, true),
         PlayerState.Clone(opponentProfile, true),
@@ -177,12 +201,14 @@ local function startBattle(player, opponentUserId, debugBattle)
     battle.bossReward = opponentProfile.boss_reward or (battle.snapshot and 35 or 25)
     battle.whole = not battle.debug and ownProfile.world.fleet_battle == true
     battle.fairFight = not battle.debug or opponentUserId < 0
-    battle.id = HttpService:GenerateGUID(false)
+    battle.id = battleId
+    if offlineRow then
+        battle.offlineOwner=offlineRow.owner_id
+        battle.offlineOriginalIds={}
+        for index,raft in opponentProfile.rafts do battle.offlineOriginalIds[index]=raft.user_raft_id end
+    end
     battle.expiresAt = os.clock() + BATTLE_TIMEOUT
     battle.nextRollAt = 0
-    if not PlayerDataService.tryLockBattle(player) then
-        return { success = false, message = "Player data busy" }
-    end
     battles[player] = battle
 
     return { success = true, packets = BattleRules.startPackets(battle) }
@@ -194,6 +220,7 @@ local function clearBattle(player)
     end
     local battle = battles[player]
     battles[player] = nil
+    if battle.offlineOwner then OfflineRaid.release(battle.offlineOwner,battle.id) end
     PlayerDataService.setBattleLocked(player, false)
     if not battle.debug then
         PlayerDataService.leaveEncounter(player)
@@ -230,8 +257,14 @@ local function process(player, command, parameters)
     if command == "gs_battle_plunder" and os.clock() < battle.nextRollAt then
         return { success = false, message = "Wait for dice playback" }
     end
+    local pending=battle.pendingOffline
+    local isRoll=command=="gs_battle_attack" or command=="gs_battle_defend"
+    if pending and not isRoll and command~="gs_battle_retreat" then
+        return {success=false,message="Retry the interrupted roll first"}
+    end
     -- Stage combat so failed persistence cannot advance the authoritative round.
     local staged = table.clone(battle)
+    staged.pendingOffline=nil
     staged.ownRafts = PlayerState.Clone(battle.ownRafts, true)
     staged.opponentRafts = PlayerState.Clone(battle.opponentRafts, true)
     if battle.ownRaft then
@@ -254,11 +287,35 @@ local function process(player, command, parameters)
         return random:NextInteger(1, 100)
     end)
 
+    if pending and isRoll then
+        if command~=pending.command or parameters.sync_counter~=battle.sync then
+            return {success=false,message="Retry the interrupted roll"}
+        end
+        accepted,staged,packets,completion=true,pending.staged,pending.packets,pending.completion
+    end
     if not accepted then
         return { success = false, message = packets }
     end
 
-    if command == "gs_battle_attack" or command == "gs_battle_defend" then
+    if isRoll then
+        if staged.offlineOwner then
+            battle.pendingOffline=pending or {staged=staged,packets=packets,completion=completion,command=command}
+            local changes={}
+            for i,raft in staged.opponentRafts do
+                local parts={}
+                for _,part in raft.components do table.insert(parts,{id=part.user_raft_component_id,bp=part.current_bp}) end
+                table.insert(changes,{id=staged.offlineOriginalIds[i],bp=raft.current_bp,components=parts})
+            end
+            local ok,row=OfflineRaid.commit(staged.offlineOwner,staged.id,staged.sync,changes)
+            if not ok then
+                if row=="closed" then
+                    clearBattle(player)
+                    return {success=true,packets={{command="gs_battle_retreat",data={}}}}
+                end
+                return {success=false,message="Unable to save raid damage; retry"}
+            end
+            if row then World.publishOffline(row) end
+        end
         if not staged.debug then
             local changes = {}
             for _, raft in staged.ownRafts do

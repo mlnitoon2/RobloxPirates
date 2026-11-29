@@ -22,7 +22,11 @@ function Raid.rank(job, zone, id)
         hash = (hash * 33 + string.byte(key, i)) % 2147483647
     end
     -- Mix nearby user IDs so adjacent IDs don't always cluster.
-    return (hash * 48271) % 2147483647
+    hash=bit32.bxor(hash,bit32.rshift(hash,16))
+    hash=(hash*65599)%4294967296
+    hash=bit32.bxor(hash,bit32.rshift(hash,13))
+    hash=(hash*65599)%4294967296
+    return bit32.bxor(hash,bit32.rshift(hash,16))
 end
 
 function Raid.sample(rows, job, zone, whole, now, limit)
