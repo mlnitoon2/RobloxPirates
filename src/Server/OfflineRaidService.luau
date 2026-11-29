@@ -201,10 +201,15 @@ local function saveOffline(owner, record)
     deadline = os.clock() + 18
     repeat
         task.wait(1)
-        local readOK, stored = pcall(function() return profileStore:GetAsync(key) end)
+        local readOK, stored = pcall(function()
+            return profileStore:GetAsync(key)
+        end)
         local data = readOK and stored and not stored.Session and stored.Data
-        if type(data) == "table" and type(data.Pirates) == "table"
-            and (data.Pirates.offline_damage_seq or 0) >= (record.seq or 0) then
+        if
+            type(data) == "table"
+            and type(data.Pirates) == "table"
+            and (data.Pirates.offline_damage_seq or 0) >= (record.seq or 0)
+        then
             return true
         end
     until os.clock() >= deadline
