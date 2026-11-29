@@ -17,6 +17,7 @@ local materials: { [string]: number } = {
 return {
     Pirates = {
         revision = 0,
+        offline_damage_seq=0,
         battle_receipt = { match_id = "", round = 0, gold = 0 },
         last_live_reward_at = 0,
         product_receipts = {} :: { [string]: boolean },

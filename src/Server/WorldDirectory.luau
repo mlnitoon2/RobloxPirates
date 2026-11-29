@@ -11,20 +11,24 @@ local BossFleet = require(script.Parent.BossFleet)
 local Crew = require(script.Parent.CrewGenerator)
 local Rules = require(script.Parent.Rules)
 local catalogue = Rules.catalogue(Static)
+local OfflineRaid=require(script.Parent.OfflineRaidService)
+local OfflineRules=require(script.Parent.OfflineRaidRules)
 local World = {}
 local TTL = 50
 local localRows = {}
 local cache = {}
 local pending = {}
 local lastZone = {}
-local ghostCache, ghostLocal, ghostWrites = {}, {}, {}
+local ghostCache, ghostLocal = {}, {}
+local JOB_SEED=game.JobId~="" and game.JobId or HttpService:GenerateGUID(false)
+local MAX_OFFLINE_PER_ZONE=8
 local lastLiveWrite = {}
 local MAX_LOCAL_GHOSTS = 100
 local GHOST_TTL = 7 * 24 * 60 * 60
 local GHOST_BASE = 1000000000000
 
 local function ghostStore(zone)
-    return MemoryStoreService:GetSortedMap("PirateGhostsV1_" .. zone)
+    return MemoryStoreService:GetSortedMap("PirateOfflineV2_" .. zone)
 end
 
 local function ghostID(id)
@@ -105,58 +109,38 @@ local function public(row)
     }
 end
 
-local function saveGhost(row, force)
-    if row.safe ~= 0 or not row.rafts or row.battle_points <= 0 or not row.available then
-        return
+function World.publishOffline(row)
+    if not row or not row.offline_at then return end
+    local id=row.user_id
+    ghostLocal[id]=row
+    local count,oldest,oldestTime=0,nil,math.huge
+    for key,item in ghostLocal do
+        count+=1
+        if key~=id and item.offline_at<oldestTime then oldest,oldestTime=key,item.offline_at end
     end
-    local ghost = table.clone(row)
-    ghost.user_id = ghostID(row.user_id)
-    ghost.owner_id = row.user_id
-    ghost.snapshot = true
-    ghost.job_id = nil
-    ghost.updated = os.time()
-    ghostLocal[ghost.user_id] = ghost
-    local count, oldest, oldestTime = 0, nil, math.huge
-    for id, item in ghostLocal do
-        count += 1
-        if id ~= ghost.user_id and item.updated < oldestTime then
-            oldest, oldestTime = id, item.updated
-        end
-    end
-    if count > MAX_LOCAL_GHOSTS and oldest then
-        ghostLocal[oldest] = nil
-    end
-    if RunService:IsStudio() then
-        return
-    end
-    local previous = ghostWrites[row.user_id]
-    if previous and (previous.pending or (not force and os.clock() - previous.at < 60)) then
-        return
-    end
-    ghostWrites[row.user_id] = { at = os.clock(), pending = true }
-    task.spawn(function()
-        local ok, err = pcall(function()
-            ghostStore(ghost.zone):SetAsync(
-                tostring(ghost.user_id),
-                ghost,
-                GHOST_TTL,
-                ghost.updated
-            )
-        end)
-        local state = ghostWrites[row.user_id]
-        if state then
-            state.pending = false
-        end
-        if not ok then
-            report(err)
-        end
+    if count>MAX_LOCAL_GHOSTS and oldest then ghostLocal[oldest]=nil end
+    if RunService:IsStudio() then return end
+    local remaining=GHOST_TTL-(os.time()-row.offline_at)
+    if remaining<=0 then return end
+    local ok,err=pcall(function()
+        ghostStore(row.zone):SetAsync(tostring(id),row,remaining,row.offline_at)
     end)
+    if not ok then report(err) end
+end
+
+function World.removeOffline(row)
+    ghostLocal[row.user_id]=nil
+    local slot=ghostCache[row.zone]
+    if slot then slot.rows[row.user_id]=nil end
+    if RunService:IsStudio() then return end
+    local ok,err=pcall(function() ghostStore(row.zone):RemoveAsync(tostring(row.user_id)) end)
+    if not ok then report(err) end
 end
 
 local function ghosts(zone)
     local rows = {}
     for id, row in ghostLocal do
-        if os.time() - row.updated > GHOST_TTL then
+        if not OfflineRules.eligible(row,os.time()) then
             ghostLocal[id] = nil
         elseif row.zone == zone then
             rows[id] = row
@@ -170,7 +154,7 @@ local function ghosts(zone)
         local slot = { at = os.clock(), rows = current and current.rows or {} }
         ghostCache[zone] = slot
         local ok, items = pcall(function()
-            return ghostStore(zone):GetRangeAsync(Enum.SortDirection.Descending, 30)
+            return ghostStore(zone):GetRangeAsync(Enum.SortDirection.Descending, 100)
         end)
         if ok then
             local data = {}
@@ -178,6 +162,7 @@ local function ghosts(zone)
                 local row = item.value
                 if
                     type(row) == "table"
+                    and OfflineRules.eligible(row,os.time())
                     and row.snapshot == true
                     and row.zone == zone
                     and row.rafts
@@ -194,7 +179,7 @@ local function ghosts(zone)
         current = slot
     end
     for id, row in current.rows do
-        if not rows[id] and os.time() - row.updated < GHOST_TTL then
+        if not rows[id] and OfflineRules.eligible(row,os.time()) then
             rows[id] = row
         end
     end
@@ -227,7 +212,6 @@ function World.publish(player, profile, locked)
         row.rafts = nil
         row.available = false
     end
-    saveGhost(row, false)
     if RunService:IsStudio() or id <= 0 then
         return
     end
@@ -275,11 +259,18 @@ end
 function World.remove(player)
     local id = player.UserId
     local row = localRows[id]
-    if row then
-        saveGhost(row, true)
-    end
     localRows[id] = nil
-    ghostWrites[id] = nil
+    local offline
+    if row and row.safe==0 and row.rafts and row.battle_points>0 then
+        offline=table.clone(row)
+        offline.user_id=ghostID(id)
+        offline.owner_id=id
+        offline.snapshot=true
+        offline.job_id=nil
+        offline.available=true
+    end
+    local saved=OfflineRaid.close(player,offline)
+    if saved then World.publishOffline(saved) end
     lastLiveWrite[id] = nil
     local zone = lastZone[id] or (row and row.zone)
     lastZone[id] = nil
@@ -651,16 +642,12 @@ function World.list(player, zone)
     for _, bot in zoneBots(zone) do
         rows[bot.user_id] = bot
     end
-    local ghostCount = 0
-    for id, row in ghosts(zone) do
-        if row.owner_id ~= player.UserId and not rows[row.owner_id] and ghostCount < 20 then
-            rows[id] = row
-            ghostCount += 1
-        end
-    end
     local result = {}
     local own = localRows[player.UserId]
     local whole = own and own.fleet_battle == true or false
+    for id,row in OfflineRules.sample(ghosts(zone),JOB_SEED,zone,whole,os.time(),MAX_OFFLINE_PER_ZONE) do
+        if row.owner_id~=player.UserId and not localRows[row.owner_id] and not rows[row.owner_id] then rows[id]=row end
+    end
     for _, row in rows do
         if (row.fleet_battle == true) == whole then
             table.insert(result, public(row))
@@ -681,8 +668,9 @@ function World.lookup(player, zone, id)
         return row.zone == zone and row or nil
     end
     if id < -GHOST_BASE then
-        local ghost = ghosts(zone)[id]
-        if ghost and ghost.owner_id ~= player.UserId and ghost.zone == zone then
+        local own=localRows[player.UserId]
+        local ghost=OfflineRules.sample(ghosts(zone),JOB_SEED,zone,own and own.fleet_battle==true or false,os.time(),MAX_OFFLINE_PER_ZONE)[id]
+        if ghost and ghost.owner_id ~= player.UserId and not localRows[ghost.owner_id] and ghost.zone == zone then
             return ghost
         end
         return nil

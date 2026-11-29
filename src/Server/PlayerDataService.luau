@@ -8,6 +8,7 @@ local BattleSettlement = require(script.Parent.BattleSettlement)
 local ProductGrant = require(script.Parent.ProductGrant)
 local PassService = require(script.Parent.PassService)
 local World = require(script.Parent.WorldDirectory)
+local OfflineRaid=require(script.Parent.OfflineRaidService)
 
 local PlayerDataService = {}
 
@@ -40,6 +41,9 @@ function PlayerDataService.initialize(player: Player): boolean
     end
 
     local updatedProfile = PlayerState.Clone(profile, true)
+    local opened,oldRow=OfflineRaid.open(player,updatedProfile)
+    if not opened then return false end
+    if oldRow then World.removeOffline(oldRow) end
     updatedProfile.perks = PassService.refresh(player)
     Rules.applyVIPDaily(updatedProfile, os.time())
     Rules.initialize(updatedProfile, catalogue, os.time(), player.DisplayName)
@@ -123,6 +127,7 @@ function PlayerDataService.execute(player: Player, command: string, parameters: 
             updatedProfile.materials["11"] = profile.materials["11"] or 0
             updatedProfile.redeemed_codes = PlayerState.Clone(profile.redeemed_codes or {}, true)
             updatedProfile.vip_daily_day = profile.vip_daily_day
+            updatedProfile.offline_damage_seq=profile.offline_damage_seq or 0
             updatedProfile.perks = PassService.get(player)
             Rules.initialize(updatedProfile, catalogue, os.time(), player.DisplayName)
             accepted, result = true, {}

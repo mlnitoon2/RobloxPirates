@@ -53,7 +53,6 @@ function BattleLobby.open(parent, gameClient, playerProfile, onClose)
                 "Pirate",
                 (opponent.vip and "[VIP] " or "")
                     .. opponent.displayName
-                    .. (opponent.snapshot and " (Ghost)" or "")
                     .. " • "
                     .. opponent.battlePoints
                     .. " BP",
@@ -69,7 +68,7 @@ function BattleLobby.open(parent, gameClient, playerProfile, onClose)
             Widgets.button(
                 list,
                 "Challenge",
-                opponent.snapshot and "Fight Ghost" or "Challenge",
+                "Challenge",
                 420,
                 y + 4,
                 160,
